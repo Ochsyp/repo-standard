@@ -19,24 +19,24 @@ standard only after the checks in CONTRIBUTING.md, Release contract.
 ## Known exposure
 
 A change here reaches every repository at its next sync. The owner's review of each pull request
-here, of the release pull request and of each sync pull request is the gate; CONTRIBUTING.md,
-Releasing, says who publishes a release.
+here and of each sync pull request is the gate; CONTRIBUTING.md, Releasing, says who publishes a
+release.
 
 The seal tool is code from this repository that runs with the offline release key. A stolen
 token that pushed to `main` here and published a release could offer a changed tool. So the
 owner installs a new version only from a verified asset (CONTRIBUTING.md, Release contract), and
 `tools/status` reports direct pushes. The tool itself:
-- reads GitHub with `gh`, GET only;
 - asks the key's passphrase only in its own dialog, with no ssh agent;
-- fetches into mirrors of its own, where no hook runs and no file of a repository is run;
+- fetches the repository it seals into mirrors of its own, where no hook runs and no file of a
+  repository is run;
 - verifies each new seal for `maintainer` against the hosts' allowed signers before the push;
-- pushes that one tag, never with force, so it cannot move a seal.
+- pushes that one tag to that repository, never with force, so it cannot move a seal.
 
 ## Network
 
 The hooks make no connection. CI downloads the tools and actions that Trust model names.
-`tools/sync` and `tools/status` read GitHub with `gh`, GET only. Known exposure above lists the
-seal tool's connections.
+`tools/sync`, `tools/status` and the seal tool read GitHub with `gh`, GET only. The seal tool
+also fetches and pushes, as Known exposure above lists.
 
 ## Data that stays private
 

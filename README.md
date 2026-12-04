@@ -22,24 +22,17 @@ repository holds the canonical files at their real paths and publishes immutable
   such as `blocks/SECURITY.md/reporting@private.md`. A hidden name's leading dot is written as `_`
   there (`blocks/_github/dependabot.yml/`), since git refuses a folder named `.gitattributes`.
 - `tools/manifest`: writes `.github/standard/MANIFEST`. `tools/consumer-suite`: builds a scratch
-  consumer, of a public or a private shape, that holds only what the MANIFEST vendors plus files
-  of its own. `tests/` holds the tests of `tools/`.
-- `tools/sync`: brings a published release into a repository (CONTRIBUTING.md, Changing the
-  standard). `--init` adopts a repository (CONTRIBUTING.md, Adopting a repository).
-  `tools/status`: the read-only audit of the repositories, run regularly.
+  consumer (CONTRIBUTING.md, Checks). `tests/` holds the tests of `tools/`.
+- `tools/sync` (CONTRIBUTING.md, Changing the standard and Adopting a repository) and
+  `tools/status`, the read-only audit of the repositories (SECURITY.md, Automated checks).
 - `tools/release-seal`, `tools/release-seal.ps1` and `tools/release-seal-askpass`: the seal tool
-  of the repositories with `SEAL=yes`, its dialog and its passphrase dialog, released as assets
-  (CONTRIBUTING.md, Release contract).
-- `templates/`: the starters of an adoption: the config, CHANGELOG.md, CONTRIBUTING.md,
-  SECURITY.md, tests/helpers.bash and ci/ per stack.
-- `ci/test` and `ci/test.ps1` (Windows) and `ci/system` (Linux): this repository's CI stages.
-- CONTRIBUTING.md and SECURITY.md: how this repository is changed and released, and its trust
-  model.
+  of the repositories with `SEAL=yes`, its dialog and its passphrase dialog (CONTRIBUTING.md,
+  Release contract).
+- `templates/`: the starters of an adoption (CONTRIBUTING.md, Adopting a repository).
+- `ci/test`, `ci/test.ps1` and `ci/system`: this repository's CI stages (CONTRIBUTING.md, Checks).
+- CONTRIBUTING.md and SECURITY.md: how this repository is changed, checked and released, and its
+  trust model.
 
 ## Releases
 
 The releases and their notes are on GitHub's Releases page and in `CHANGELOG.md`.
-
-## Checks
-
-The checks to run before a pull request, and the jobs CI runs, are in CONTRIBUTING.md, Checks.
