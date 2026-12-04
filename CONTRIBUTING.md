@@ -81,7 +81,7 @@ URL. Anywhere else, such as a clone made from a local path, turn them on once af
 - CI: `ci.yml` runs the job `standard` (Linux: every suite of the standard, the lint, the privacy
   packs, the MANIFEST and the pull request checks), the stage `test` (Windows: `ci/test`, the
   suites of the code that runs on Windows, then `ci/test.ps1` as above), the stage `system`
-  (Linux: `ci/system`, the suites, lint included, in a scratch consumer of each shape) and
+  (Linux: `ci/system`, the consumer check above for each shape, lint included) and
   `hooks-windows`. `secret-scan.yml` runs the secret scan (SECURITY.md, Automated checks).
   `release.yml` also runs the double build of Releasing, step 1, for any pull request that
   touches the release files. CI fails on any skipped test. Locally a test may skip only for a
@@ -105,8 +105,7 @@ config enables the `base` pack and adds no exemption and no accepted finding.
 
 ## Adopting a repository
 
-A repository adopts the standard once, in one pull request. `tools/sync --init` writes what it
-can and its notes name the rest; these steps cover both. `OWNER`, `NAME`, `TAG-CLONE` and
+A repository adopts the standard once, in one pull request. `OWNER`, `NAME`, `TAG-CLONE` and
 `PATH-TO` stand for the repository's owner and name, the tag clone's folder and a folder of the
 maintainer's machine.
 
@@ -118,25 +117,27 @@ maintainer's machine.
    `sh TAG-CLONE/.github/standard/bin/conf --check .github/standard.conf`, and commit it alone:
    the hooks read it from `HEAD`, and `--init` refuses a config that is not committed. Then run
    `sh TAG-CLONE/tools/sync --init --to .` from the repository's top.
-4. Read sync's notes, which also give what `standard-check`, `privacy-scan` and `release-meta`
-   find in what sync staged. Steps 5 to 8 act on most of them; the others say where an appended
-   block goes and which blobs are above `MAX_BLOB_KB`. sync adds the dependabot `github-actions`
-   entry at `open-pull-requests-limit: 0` itself; the repository's own entries go below it.
+4. Read sync's notes: the lines that repeat a block, where an appended block goes, the
+   `CHANGELOG.md` line, blobs above `MAX_BLOB_KB`, and what `standard-check`, `privacy-scan` and
+   `release-meta` find in what sync staged. sync adds the dependabot `github-actions` entry at
+   `open-pull-requests-limit: 0` itself; the repository's own entries go below it.
 5. Write what only the repository knows:
    - `ci/<stage>` for each stage in `CI_STAGES`, from `templates/ci/<stack>/`;
    - `tests/helpers.bash` from `templates/tests/helpers.bash`, so the tests source the standard's
      `lib.bash` first;
    - a root `VERSION` (`X.Y.Z` or `X.Y.Z-dev`; `VERSION_COPY` keeps other copies equal), and
      `CHANGELOG.md` in the form of `templates/CHANGELOG.md` with sync's line under `### Changed`;
-   - the sections of `CONTRIBUTING.md` and `SECURITY.md` around the blocks, in the order that
-     `templates/` shows, and the README's text about the repository's CI.
+   - the sections of `CONTRIBUTING.md` and `SECURITY.md` around the blocks, in the order of the
+     starters `templates/CONTRIBUTING.md` and `templates/SECURITY.md`, and the README's text about
+     the repository's CI.
 6. Delete what the standard replaces:
    - files in `.githooks/`, `.github/standard/` and `.github/workflows/` that the MANIFEST does not
      list, an old `tests.yml` among them, and `.gitleaks.toml`;
    - the repository's own tests of an older privacy scan;
    - lines of `.gitattributes` and `.editorconfig` that repeat a block.
-7. Test values follow Test data above, and the repository's own `CONTRIBUTING.md`, Test data,
-   names the ones it uses. A real value is replaced, never accepted.
+7. Test values come from the synthetic ranges of Test data above, which the repository's own
+   `CONTRIBUTING.md`, Test data, lists as its starter asks. A real value is replaced, never
+   accepted.
 8. Run until clean: `sh .github/standard/bin/standard-check --local`,
    `sh .githooks/privacy-scan --tracked`, `git tag -l 'v*' | bash .github/standard/bin/release-meta
    check`, and the repository's own tests. Then commit, push and open the pull request; CI must
@@ -181,8 +182,9 @@ machine, never in a repository:
     denylist = PATH-TO/denylist
 ```
 
-The denylist is a file of fixed terms, one per line. The global configuration loads the included
-file for each repository of the standard, with one line for each form of its GitHub URL:
+The denylist is a file of fixed terms, one per line, that never leaves the machine. The global
+configuration loads the included file for each repository of the standard, with one line for
+each form of its GitHub URL:
 
 ```
 [includeIf "hasconfig:remote.*.url:https://github.com/OWNER/NAME.git"]

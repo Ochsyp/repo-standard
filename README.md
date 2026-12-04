@@ -30,8 +30,7 @@ repository holds the canonical files at their real paths and publishes immutable
   Release contract).
 - `templates/`: the starters of an adoption (CONTRIBUTING.md, Adopting a repository).
 - `ci/test`, `ci/test.ps1` and `ci/system`: this repository's CI stages (CONTRIBUTING.md, Checks).
-- CONTRIBUTING.md and SECURITY.md: how this repository is changed, checked and released, and its
-  trust model.
+- CONTRIBUTING.md and SECURITY.md: the contributor guide and the security policy.
 
 ## Releases
 
