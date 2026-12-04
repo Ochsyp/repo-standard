@@ -7,6 +7,14 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- README.md, CONTRIBUTING.md and SECURITY.md say each thing once. The README's Checks section is
+  gone: CONTRIBUTING.md, Checks, takes the facts only the README had. Test data lists every
+  synthetic value that the rule packs never match or exempt. The seal tool's behaviour has one
+  home, and the others link to it; SECURITY.md still states its own trust conditions. The blocks
+  and every copied file are unchanged
+
 ## [1.4.0] - 2026-11-27
 
 ### Added

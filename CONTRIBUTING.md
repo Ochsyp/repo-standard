@@ -67,37 +67,49 @@ URL. Anywhere else, such as a clone made from a local path, turn them on once af
 
 ## Checks
 
-- `bats .github/standard/tests/FILE.bats` for a suite of the standard, one file at a time in Git
-  Bash on Windows, and `bats tests/` for the tests of `tools/`.
+- `bats .github/standard/tests/FILE.bats` for a suite of the standard, such as `hooks.bats`, one
+  file at a time in Git Bash on Windows, and `bats tests/` for the tests of `tools/`.
 - `sh .githooks/privacy-scan --tracked`, `sh tools/manifest --check` and
   `sh .github/standard/bin/standard-check --local`.
-- `sh tools/consumer-suite [--shape private] DIR`, then the standard's suites in DIR: they must
-  pass where only the vendored files exist.
-- On Windows, the tests of the seal dialog: `.github/standard/bin/install-tools pester
-  psscriptanalyzer`, the folder `modules` beside the printed one first on `PSModulePath`, then
+- `sh tools/consumer-suite [--shape private] DIR`, then `bats DIR/.github/standard/tests/`: the
+  standard's suites must pass in a scratch consumer, of a public or a private shape, that holds
+  only what the MANIFEST vendors plus files of its own.
+- On Windows, `ci/test.ps1` under Windows PowerShell 5.1: the smoke test of the pinned PowerShell
+  modules and the Pester tests of the seal dialog. Run `.github/standard/bin/install-tools pester
+  psscriptanalyzer`, put the folder `modules` beside the printed one first on `PSModulePath`, then
   `powershell.exe -NoProfile -File ci/test.ps1`.
-- CI runs `standard` (every suite of the standard on Linux), `test` (Windows: `ci/test`, the
-  suites of the code that runs on Windows, then `ci/test.ps1`: the smoke test of the pinned
-  PowerShell modules and the Pester tests of the seal dialog), `system` (Linux: the scratch
-  consumers, lint included) and `hooks-windows`. It fails on any skipped test. Locally a test may
-  skip only for a missing tool, such as actionlint.
+- CI: `ci.yml` runs the job `standard` (Linux: every suite of the standard, the lint, the privacy
+  packs, the MANIFEST and the pull request checks), the stage `test` (Windows: `ci/test`, the
+  suites of the code that runs on Windows, then `ci/test.ps1` as above), the stage `system`
+  (Linux: `ci/system`, the consumer check above for each shape, lint included) and
+  `hooks-windows`. `secret-scan.yml` runs the secret scan (SECURITY.md, Automated checks).
+  `release.yml` also runs the double build of Releasing, step 1, for any pull request that
+  touches the release files. CI fails on any skipped test. Locally a test may skip only for a
+  missing tool, such as actionlint.
 
 ## Test data
 
-Every value in a test is synthetic: `example.invalid`, `example-owner`, `192.0.2.x`,
-`forbidden-term-example` and blob ids made at run time. Values that look private are built from
-fragments at run time, so no file holds one whole. The config enables the `base` pack, with no
-exemption and no accepted finding.
+Every value in a test is synthetic, and the rule packs in `.githooks/rules/` either never match it
+or exempt it in the pack itself:
+- addresses in `192.0.2.x`;
+- host names under `.invalid`, such as `example.invalid`, and host names whose first label starts
+  with `example-`;
+- e-mail addresses at `example.com` or under `.invalid`;
+- the owner `example-owner` and the denylist term `forbidden-term-example`;
+- disk and VM identifiers that start with `5ca1ab1e`, and MAC addresses that start with
+  `5c-a1-ab-1e` or lie in `00-00-5E-00-53-xx`;
+- blob ids made at run time.
+
+Values that look private are built from fragments at run time, so no file holds one whole. The
+config enables the `base` pack and adds no exemption and no accepted finding.
 
 ## Adopting a repository
 
-A repository adopts the standard once, in one pull request on a branch `chore/standard-X.Y.Z`,
-from a clone of the published tag `vX.Y.Z`. `tools/sync --init` writes what it can and its notes
-name the rest; these steps cover both. `OWNER`, `NAME`, `TAG-CLONE` and `PATH-TO` stand for the
-repository's owner and name, the tag clone's folder and a folder of the maintainer's machine.
+A repository adopts the standard once, in one pull request. `OWNER`, `NAME`, `TAG-CLONE` and
+`PATH-TO` stand for the repository's owner and name, the tag clone's folder and a folder of the
+maintainer's machine.
 
-1. The maintainer's git setup (below) covers the repository's GitHub URL, so the hooks run in
-   every clone of it.
+1. Add the repository's GitHub URL to the maintainer's git setup (below).
 2. Clone the tag into a short temporary folder,
    `git clone --depth 1 --branch vX.Y.Z https://github.com/OWNER/repo-standard.git TAG-CLONE`.
 3. On `chore/standard-X.Y.Z` from an up-to-date `main`, write `.github/standard.conf` from
@@ -115,16 +127,17 @@ repository's owner and name, the tag clone's folder and a folder of the maintain
      `lib.bash` first;
    - a root `VERSION` (`X.Y.Z` or `X.Y.Z-dev`; `VERSION_COPY` keeps other copies equal), and
      `CHANGELOG.md` in the form of `templates/CHANGELOG.md` with sync's line under `### Changed`;
-   - the sections of `CONTRIBUTING.md` and `SECURITY.md` around the blocks, in the order that
-     `templates/` shows, and the README's text about the repository's CI.
+   - the sections of `CONTRIBUTING.md` and `SECURITY.md` around the blocks, in the order of the
+     starters `templates/CONTRIBUTING.md` and `templates/SECURITY.md`, and the README's text about
+     the repository's CI.
 6. Delete what the standard replaces:
    - files in `.githooks/`, `.github/standard/` and `.github/workflows/` that the MANIFEST does not
      list, an old `tests.yml` among them, and `.gitleaks.toml`;
    - the repository's own tests of an older privacy scan;
    - lines of `.gitattributes` and `.editorconfig` that repeat a block.
-7. Test values go into the synthetic ranges of Test data in the repository's `CONTRIBUTING.md`
-   (`192.0.2.x`, `example-`, `*.invalid`, `5ca1ab1e`), or are built from fragments at run time.
-   A real value is replaced, never accepted.
+7. Test values come from the synthetic ranges of Test data above, which the repository's own
+   `CONTRIBUTING.md`, Test data, lists as its starter asks. A real value is replaced, never
+   accepted.
 8. Run until clean: `sh .github/standard/bin/standard-check --local`,
    `sh .githooks/privacy-scan --tracked`, `git tag -l 'v*' | bash .github/standard/bin/release-meta
    check`, and the repository's own tests. Then commit, push and open the pull request; CI must
@@ -149,17 +162,17 @@ repository's owner and name, the tag clone's folder and a folder of the maintain
      'security_and_analysis[secret_scanning_push_protection][status]=enabled'`
    - a public repository only: `gh api --method POST repos/OWNER/NAME/rulesets --input
      TAG-CLONE/templates/github/ruleset.json`
-10. A repository that seals does so only once it is public, in this order: the repository is
-    public; the tag ruleset, `gh api --method POST repos/OWNER/NAME/rulesets --input
-    TAG-CLONE/templates/github/seal-ruleset.json`; then `SEAL=yes` in a `chore/standard-X.Y.Z`
-    pull request. `conf` refuses `SEAL=yes` in a private repository.
+10. A repository that seals does so in this order: the repository is public (`conf` refuses
+    `SEAL=yes` otherwise); the tag ruleset, `gh api --method POST repos/OWNER/NAME/rulesets
+    --input TAG-CLONE/templates/github/seal-ruleset.json`; then `SEAL=yes` in a
+    `chore/standard-X.Y.Z` pull request.
 11. `tools/status` reads the repository, with `--clones NAME=CLONE` for the maintainer's clone;
     every line should say `ok`. Delete the tag clone.
 
 ### The maintainer's git setup
 
-The hooks and the denylists come from the maintainer's global git configuration, never from a
-repository. One included file holds the settings:
+The settings that Workflow and Guard rails above rely on sit in one file on the maintainer's
+machine, never in a repository:
 
 ```
 [core]
@@ -187,18 +200,17 @@ each form of its GitHub URL:
 `git config --global 'includeIf.hasconfig:remote.*.url:https://github.com/OWNER/NAME.git.path'
 PATH-TO/standard.gitconfig` writes the first; the other three follow the same way.
 `tools/status --clones` checks each clone: the hooks on, `privacy.requireDenylist` on, the
-includeIf lines, and the number of denylist terms, never a term.
+includeIf lines, and the number of denylist terms.
 
 ## Changing the standard
 
-1. A change is a pull request here, from a branch off `main`, with a CHANGELOG line, the tests
-   that prove it, and the MANIFEST rebuilt with `sh tools/manifest`. It also rewrites the blocks
-   in this repository's own documents from `blocks/`; stage what it names.
+1. A change brings the tests that prove it and the MANIFEST rebuilt with `sh tools/manifest`.
+   It also rewrites the blocks in this repository's own documents from `blocks/`; stage what it
+   names.
 2. No copy names the owner; CI checks it.
-3. Changes collect on `main` until a release pull request (`chore/release-X.Y.Z`, written with
-   `.github/standard/bin/release-prepare`) raises `VERSION`. PATCH: fixes, pins and new pack
-   rules. MINOR: new optional keys or features. MAJOR: a repository must change a file of its
-   own.
+3. Changes collect on `main` until the next release (Releasing below). PATCH: fixes, pins and
+   new pack rules. MINOR: new optional keys or features. MAJOR: a repository must change a file
+   of its own.
 4. After the owner publishes a release, each repository syncs when its owner next works on it:
    `tools/sync`, run from a clone of the published tag, writes it into a worktree on
    `chore/standard-X.Y.Z`.
@@ -242,10 +254,10 @@ A release `vX.Y.Z` holds:
   byte its file in `tools/` of the archive;
 - `SHA256SUMS`.
 
-`tools/sync` trusts a release only when it is published and immutable. `tools/sync` and
-`tools/status` compare each MANIFEST with the release's `MANIFEST` asset.
+`tools/sync` takes a release only when it is published and immutable and its MANIFEST equals the
+release's `MANIFEST` asset. `tools/status` compares each repository's MANIFEST with that asset.
 
-The seal tool runs on the maintainer's Windows PC, outside every clone. It needs Git for Windows
+The seal tool runs on the maintainer's Windows PC. It needs Git for Windows
 (bash, git, ssh-keygen) and a logged-in `gh`. The maintainer installs or updates it only from a
 published, immutable release:
 
@@ -256,10 +268,9 @@ published, immutable release:
 3. `FOLDER/config` with the lines `SIGNING_KEY=` the offline key's private file and
    `ALLOWED_SIGNERS=` the allowed signers file that the hosts trust, principal `maintainer`.
 4. For each repository with `SEAL=yes`, a shortcut "Seal NAME release" in `FOLDER` itself, beside
-   the three files and outside every clone, with the target
+   the three files, with the target
    `powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File
    "FOLDER\release-seal.ps1" -Repo OWNER/NAME`.
 
-The tool fetches into `FOLDER/mirrors/`, where no hook runs, asks the passphrase only in its own
-dialog, verifies each new seal for `maintainer` before the push, and pushes `seal/vX.Y.Z` alone,
-never with force.
+The tool keeps its mirrors in `FOLDER/mirrors/`, and its seal tag is `seal/vX.Y.Z`. SECURITY.md,
+Known exposure, says what it does and never does.
