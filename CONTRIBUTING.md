@@ -73,9 +73,9 @@ URL. Anywhere else, such as a clone made from a local path, turn them on once af
 - `sh tools/consumer-suite [--shape private] DIR`, then `bats DIR/.github/standard/tests/`: the
   standard's suites must pass where only the vendored files exist, as in a consumer.
 - On Windows, `ci/test.ps1` under Windows PowerShell 5.1: the smoke test of the pinned PowerShell
-  modules and the Pester tests of the seal dialog. Run
-  `.github/standard/bin/install-tools pester psscriptanalyzer`, put the folder `modules` beside the
-  printed one first on `PSModulePath`, then `powershell.exe -NoProfile -File ci/test.ps1`.
+  modules and the Pester tests of the seal dialog. Run `.github/standard/bin/install-tools pester
+  psscriptanalyzer`, put the folder `modules` beside the printed one first on `PSModulePath`, then
+  `powershell.exe -NoProfile -File ci/test.ps1`.
 - CI runs `standard` (Linux: every suite of the standard, the lint, the privacy packs, the
   MANIFEST and the pull request checks), `test` (Windows: `ci/test`, the suites of the code that
   runs on Windows, then `ci/test.ps1` as above), `system` (Linux: the suites, lint included, in a
@@ -196,8 +196,8 @@ includeIf lines, and the number of denylist terms.
    names.
 2. No copy names the owner; CI checks it.
 3. Changes collect on `main` until the next release (Releasing below). PATCH: fixes, pins and
-   new pack rules. MINOR: new optional keys or features. MAJOR: a
-   repository must change a file of its own.
+   new pack rules. MINOR: new optional keys or features. MAJOR: a repository must change a file
+   of its own.
 4. After the owner publishes a release, each repository syncs when its owner next works on it:
    `tools/sync`, run from a clone of the published tag, writes it into a worktree on
    `chore/standard-X.Y.Z`.
