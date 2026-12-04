@@ -14,13 +14,13 @@ then **Report a vulnerability**. Do not open a public issue.
 
 The standard trusts GitHub, the actions of `.github/standard/actions.allow` pinned by commit, and
 the tools that `install-tools` checks by version and SHA-256. A repository takes a release of the
-standard only when it is published and immutable and its MANIFEST equals the release's asset.
+standard only after the checks in CONTRIBUTING.md, Release contract.
 
 ## Known exposure
 
 A change here reaches every repository at its next sync. The owner's review of each pull request
-here, of the release pull request and of each sync pull request is the gate. Only the owner
-publishes a release, in the browser.
+here, of the release pull request and of each sync pull request is the gate; CONTRIBUTING.md,
+Releasing, says who publishes a release.
 
 The seal tool is code from this repository that runs with the offline release key. A stolen
 token that pushed to `main` here and published a release could offer a changed tool. So the
@@ -34,14 +34,14 @@ owner installs a new version only from a verified asset (CONTRIBUTING.md, Releas
 
 ## Network
 
-The hooks make no connection. CI downloads the pinned tools and actions. `tools/sync` and
-`tools/status` read GitHub with `gh`, GET only. The seal tool reads the same way, fetches the
-repository it seals and pushes one tag to it.
+The hooks make no connection. CI downloads the tools and actions that Trust model names.
+`tools/sync` and `tools/status` read GitHub with `gh`, GET only. Known exposure above lists the
+seal tool's connections.
 
 ## Data that stays private
 
-The denylists stay on the maintainer's machine. The hooks and the tools print counts and kinds,
-never a term or a matched value.
+The hooks and the tools print counts and kinds, never a term or a matched value. Automated checks
+below says where the denylist stays.
 
 <!-- standard:begin automated-checks -->
 ## Automated checks

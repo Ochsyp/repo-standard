@@ -1,7 +1,6 @@
 # Contributing
 
-repo-standard holds the standard that the owner's repositories share, and one maintainer runs it.
-Its own changes follow the rules of every repository of the standard.
+Changes to repo-standard follow the rules of every repository of the standard.
 
 <!-- standard:begin workflow -->
 ## Workflow
@@ -71,16 +70,19 @@ URL. Anywhere else, such as a clone made from a local path, turn them on once af
   Bash on Windows, and `bats tests/` for the tests of `tools/`.
 - `sh .githooks/privacy-scan --tracked`, `sh tools/manifest --check` and
   `sh .github/standard/bin/standard-check --local`.
-- `sh tools/consumer-suite [--shape private] DIR`, then the standard's suites in DIR: they must
-  pass where only the vendored files exist.
-- On Windows, the tests of the seal dialog: `.github/standard/bin/install-tools pester
-  psscriptanalyzer`, the folder `modules` beside the printed one first on `PSModulePath`, then
-  `powershell.exe -NoProfile -File ci/test.ps1`.
-- CI runs `standard` (every suite of the standard on Linux), `test` (Windows: `ci/test`, the
-  suites of the code that runs on Windows, then `ci/test.ps1`: the smoke test of the pinned
-  PowerShell modules and the Pester tests of the seal dialog), `system` (Linux: the scratch
-  consumers, lint included) and `hooks-windows`. It fails on any skipped test. Locally a test may
-  skip only for a missing tool, such as actionlint.
+- `sh tools/consumer-suite [--shape private] DIR`, then `bats DIR/.github/standard/tests/`: the
+  standard's suites must pass where only the vendored files exist, as in a consumer.
+- On Windows, `ci/test.ps1` under Windows PowerShell 5.1: the smoke test of the pinned PowerShell
+  modules and the Pester tests of the seal dialog. Run
+  `.github/standard/bin/install-tools pester psscriptanalyzer`, put the folder `modules` beside the
+  printed one first on `PSModulePath`, then `powershell.exe -NoProfile -File ci/test.ps1`.
+- CI runs `standard` (Linux: every suite of the standard, the lint, the privacy packs, the
+  MANIFEST and the pull request checks), `test` (Windows: `ci/test`, the suites of the code that
+  runs on Windows, then `ci/test.ps1` as above), `system` (Linux: the suites, lint included, in a
+  scratch consumer of each shape) and `hooks-windows`. `release.yml` builds any pull request
+  that touches the release files twice and compares the builds, not only a release pull request.
+  CI fails on any skipped test. Locally a test may skip only for a missing tool, such as
+  actionlint.
 
 ## Test data
 
@@ -91,13 +93,12 @@ exemption and no accepted finding.
 
 ## Adopting a repository
 
-A repository adopts the standard once, in one pull request on a branch `chore/standard-X.Y.Z`,
-from a clone of the published tag `vX.Y.Z`. `tools/sync --init` writes what it can and its notes
-name the rest; these steps cover both. `OWNER`, `NAME`, `TAG-CLONE` and `PATH-TO` stand for the
-repository's owner and name, the tag clone's folder and a folder of the maintainer's machine.
+A repository adopts the standard once, in one pull request. `tools/sync --init` writes what it
+can and its notes name the rest; these steps cover both. `OWNER`, `NAME`, `TAG-CLONE` and
+`PATH-TO` stand for the repository's owner and name, the tag clone's folder and a folder of the
+maintainer's machine.
 
-1. The maintainer's git setup (below) covers the repository's GitHub URL, so the hooks run in
-   every clone of it.
+1. Add the repository's GitHub URL to the maintainer's git setup (below).
 2. Clone the tag into a short temporary folder,
    `git clone --depth 1 --branch vX.Y.Z https://github.com/OWNER/repo-standard.git TAG-CLONE`.
 3. On `chore/standard-X.Y.Z` from an up-to-date `main`, write `.github/standard.conf` from
@@ -149,8 +150,8 @@ repository's owner and name, the tag clone's folder and a folder of the maintain
      'security_and_analysis[secret_scanning_push_protection][status]=enabled'`
    - a public repository only: `gh api --method POST repos/OWNER/NAME/rulesets --input
      TAG-CLONE/templates/github/ruleset.json`
-10. A repository that seals does so only once it is public, in this order: the repository is
-    public; the tag ruleset, `gh api --method POST repos/OWNER/NAME/rulesets --input
+10. A repository that seals does so in this order: the repository is public; the tag ruleset,
+    `gh api --method POST repos/OWNER/NAME/rulesets --input
     TAG-CLONE/templates/github/seal-ruleset.json`; then `SEAL=yes` in a `chore/standard-X.Y.Z`
     pull request. `conf` refuses `SEAL=yes` in a private repository.
 11. `tools/status` reads the repository, with `--clones NAME=CLONE` for the maintainer's clone;
@@ -158,8 +159,8 @@ repository's owner and name, the tag clone's folder and a folder of the maintain
 
 ### The maintainer's git setup
 
-The hooks and the denylists come from the maintainer's global git configuration, never from a
-repository. One included file holds the settings:
+The settings that Workflow and Guard rails above rely on sit in one file on the maintainer's
+machine, never in a repository:
 
 ```
 [core]
@@ -169,9 +170,8 @@ repository. One included file holds the settings:
     denylist = PATH-TO/denylist
 ```
 
-The denylist is a file of fixed terms, one per line, that never leaves the machine. The global
-configuration loads the included file for each repository of the standard, with one line for
-each form of its GitHub URL:
+The denylist is a file of fixed terms, one per line. The global configuration loads the included
+file for each repository of the standard, with one line for each form of its GitHub URL:
 
 ```
 [includeIf "hasconfig:remote.*.url:https://github.com/OWNER/NAME.git"]
@@ -187,18 +187,17 @@ each form of its GitHub URL:
 `git config --global 'includeIf.hasconfig:remote.*.url:https://github.com/OWNER/NAME.git.path'
 PATH-TO/standard.gitconfig` writes the first; the other three follow the same way.
 `tools/status --clones` checks each clone: the hooks on, `privacy.requireDenylist` on, the
-includeIf lines, and the number of denylist terms, never a term.
+includeIf lines, and the number of denylist terms.
 
 ## Changing the standard
 
-1. A change is a pull request here, from a branch off `main`, with a CHANGELOG line, the tests
-   that prove it, and the MANIFEST rebuilt with `sh tools/manifest`. It also rewrites the blocks
-   in this repository's own documents from `blocks/`; stage what it names.
+1. A change brings the tests that prove it and the MANIFEST rebuilt with `sh tools/manifest`.
+   It also rewrites the blocks in this repository's own documents from `blocks/`; stage what it
+   names.
 2. No copy names the owner; CI checks it.
-3. Changes collect on `main` until a release pull request (`chore/release-X.Y.Z`, written with
-   `.github/standard/bin/release-prepare`) raises `VERSION`. PATCH: fixes, pins and new pack
-   rules. MINOR: new optional keys or features. MAJOR: a repository must change a file of its
-   own.
+3. Changes collect on `main` until the next release (Releasing below). PATCH: fixes, pins and
+   new pack rules. MINOR: new optional keys or features. MAJOR: a
+   repository must change a file of its own.
 4. After the owner publishes a release, each repository syncs when its owner next works on it:
    `tools/sync`, run from a clone of the published tag, writes it into a worktree on
    `chore/standard-X.Y.Z`.
@@ -256,10 +255,9 @@ published, immutable release:
 3. `FOLDER/config` with the lines `SIGNING_KEY=` the offline key's private file and
    `ALLOWED_SIGNERS=` the allowed signers file that the hosts trust, principal `maintainer`.
 4. For each repository with `SEAL=yes`, a shortcut "Seal NAME release" in `FOLDER` itself, beside
-   the three files and outside every clone, with the target
+   the three files, with the target
    `powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File
    "FOLDER\release-seal.ps1" -Repo OWNER/NAME`.
 
-The tool fetches into `FOLDER/mirrors/`, where no hook runs, asks the passphrase only in its own
-dialog, verifies each new seal for `maintainer` before the push, and pushes `seal/vX.Y.Z` alone,
-never with force.
+The tool keeps its mirrors in `FOLDER/mirrors/`, and its seal tag is `seal/vX.Y.Z`. SECURITY.md,
+Known exposure, says what it does and never does.

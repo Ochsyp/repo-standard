@@ -7,6 +7,13 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- README.md, CONTRIBUTING.md and SECURITY.md say each thing once: the README's Checks point to
+  CONTRIBUTING.md, Checks, which takes the facts only the README had; the seal tool's behaviour
+  and the checks before a release is taken each have one home, and the others link to it. The
+  blocks and every copied file are unchanged
+
 ## [1.4.0] - 2026-11-27
 
 ### Added
