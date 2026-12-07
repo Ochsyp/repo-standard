@@ -307,6 +307,7 @@ block_of() {
     [ "$(block_of "$TGT/CONTRIBUTING.md" releasing)" = \
         "$(cat "$SRC/blocks/CONTRIBUTING.md/releasing.md")" ]
     [[ $stderr == *"sync: note: SECURITY.md: the block sealed-releases is for SEAL=yes only."* ]]
+    [[ $stderr != *"cooldown"* ]]
 }
 
 @test "sync deletes the files the release drops, and refuses a target that is repo-standard itself" {
@@ -376,7 +377,7 @@ own_lines() {
     make_target NAME=example VISIBILITY=public RELEASE_KIND=tar
     printf '%s\n' 'version: 2' 'registries:' '  example:' '    type: npm-registry' 'updates:' \
         '  - package-ecosystem: npm' '    directory: /' '    schedule:' '      interval: weekly' \
-        > "$TGT/.github/dependabot.yml"
+        '    cooldown:' '      default-days: 7' > "$TGT/.github/dependabot.yml"
     printf '%s\n' 'root = true' '' '[*]' 'indent_size = 4' '' '[*.example]' 'indent_size = 4' \
         > "$TGT/.editorconfig"
     printf '%s\n' '* text=auto eol=lf' '*.example binary' > "$TGT/.gitattributes"
@@ -392,6 +393,9 @@ own_lines() {
     [[ $stderr == *"sync: note: .github/dependabot.yml: sync added the github-actions entry for / at open-pull-requests-limit: 0 below the block's end marker."* ]]
     [ "$(grep -A 1 -x -F '# standard:end dependabot' "$TGT/.github/dependabot.yml" | tail -n 1)" = \
         '  - package-ecosystem: github-actions' ]
+    # The standard sets no cooldown since 1.5.0, so one left in an entry is named by its line.
+    at=$(grep -n -x -F '    cooldown:' "$TGT/.github/dependabot.yml" | cut -d: -f1)
+    [[ $stderr == *"sync: note: .github/dependabot.yml: line $at sets a cooldown. The standard sets none, so delete the cooldown with its days."* ]]
     # A setting under another section is no repeat; only root and the section header are.
     at=$(own_lines "$TGT/.editorconfig" 'root = true' '[*]')
     [[ $stderr == *"sync: note: .editorconfig: $at repeat the block's root or a section header."* ]]

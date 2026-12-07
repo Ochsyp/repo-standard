@@ -9,6 +9,10 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ### Changed
 
+- The dependabot block asks for no cooldown: a repository's own entries get an update as soon as
+  it is published. repo-standard's own github-actions entry drops its 7-day cooldown, and
+  `tools/sync` notes on every run a `cooldown:` that a repository's `.github/dependabot.yml`
+  still sets, so its adoption deletes it
 - README.md, CONTRIBUTING.md and SECURITY.md say each thing once. The README's Checks section is
   gone: CONTRIBUTING.md, Checks, takes the facts only the README had. Test data lists every
   synthetic value that the rule packs never match or exempt. The seal tool's behaviour has one

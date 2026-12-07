@@ -25,8 +25,9 @@
 # Paths of this machine are never printed. After that text, --init prints on stderr what the
 # adoption must still fix by hand, then what the target's standard-check, privacy-scan and
 # release-meta find in what sync staged, and points to repo-standard's CONTRIBUTING.md, Adopting
-# a repository. Every run notes a seal-only block left in a file where SEAL is not yes. The notes
-# give line numbers, blob ids, places and kinds, and never quote the repository's own text.
+# a repository. Every run notes a seal-only block left in a file where SEAL is not yes, and a
+# cooldown in .github/dependabot.yml, which the standard no longer sets. The notes give line
+# numbers, blob ids, places and kinds, and never quote the repository's own text.
 # Exit 0; 1 refused; 2 a step that cannot run; 64 usage.
 if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 set -euo pipefail
@@ -496,6 +497,20 @@ if [[ $(conf SEAL) != yes ]]; then
             if ($2 == "seal") seal[target " " name] = 1; else plain[target " " name] = 1
         }
         END { for (b in seal) if (!(b in plain)) print b }' "$manifest")
+fi
+
+# The standard's Dependabot entries set no cooldown since 1.5.0. A cooldown left from an older
+# release is named on every run, so a later sync catches it too.
+if [[ -f $dir/.github/dependabot.yml ]]; then
+    at=$(tr -d '\r' < "$dir/.github/dependabot.yml" |
+        awk '/^[[:space:]]+cooldown:/ { print NR }' | at_lines)
+    if [[ $at == lines* ]]; then
+        note ".github/dependabot.yml: $at set a cooldown. The standard sets none, so delete each" \
+            "cooldown with its days."
+    elif [[ -n $at ]]; then
+        note ".github/dependabot.yml: $at sets a cooldown. The standard sets none, so delete the" \
+            "cooldown with its days."
+    fi
 fi
 
 # The pull request text, checked for the names too.
