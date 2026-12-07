@@ -181,12 +181,12 @@ fi
 # beyond it. With SCOPE blocks (repo-standard): the blocks only. Prints the problems it finds in
 # the copies and writes the selected blocks to $3 as "blob-id entry" lines, "-" for a block that
 # must be absent. A block's seal variant (profile seal) replaces the block of its name where
-# SEAL=yes. A block that exists only as a seal variant must be absent elsewhere. Writes the paths
-# of the copies it compares to $4, for rule 7: under RELEASE_KIND=legacy the release workflows
-# are the repository's own, so neither rule counts them as copies.
+# SEAL=yes. A block that exists only as a seal variant must be absent elsewhere. Writes to $4 the
+# paths of the copies for rule 7: every file entry but a release workflow under
+# RELEASE_KIND=legacy, which is the repository's own there, so neither rule counts it.
 manifest_rules() {
-    SCOPE=$2 VIS=$visibility LIC=$license KIND=$kind SEAL=$seal awk -v tree="$t/tree" -v blocks="$3" \
-        -v copies="$4" '
+    SCOPE=$2 VIS=$visibility LIC=$license KIND=$kind SEAL=$seal awk -v tree="$t/tree" \
+        -v blocks="$3" -v copies="$4" '
         BEGIN {
             while ((getline line < tree) > 0) {
                 split(line, f, "\t"); split(f[1], m, " ")
@@ -217,8 +217,8 @@ manifest_rules() {
                 nb++; bwant[nb] = $3; bentry[nb] = $5; bname[nb] = name; bprof[nb] = p
                 next
             }
-            if (!sel) next
             if (p != "release" || ENVIRON["KIND"] != "legacy") print $5 > copies
+            if (!sel) next
             if (!($5 in oid)) { print "standard-check: " $5 ": missing (the MANIFEST lists it)"; bad++; next }
             if (p == "release" && ENVIRON["KIND"] == "legacy") next
             if (oid[$5] != $3) { print "standard-check: " $5 ": differs from the MANIFEST"; bad++ }
@@ -430,13 +430,21 @@ if [ "$mode" = --ci ] && [ "${EVENT:-}" = pull_request ] && [ -n "${BASE:-}" ]; 
             block=${entry#*#}
             block=${block%%@*}
             grep -q -x -F -e "$target" "$t/changed" || continue
+            # A target that is new or deleted holds no block on that side (status 3).
+            s1=3
+            : > "$t/old"
             if old=$(git rev-parse -q --verify "$mb:$target" 2> /dev/null); then
                 s1=0
                 block_of "$old" "$target" "$block" "$t/old" || s1=$?
-                s2=0
-                block_of "$(oid_of "$target")" "$target" "$block" "$t/new" || s2=$?
-                [ "$s1" != "$s2" ] || ! cmp -s "$t/old" "$t/new" || continue
             fi
+            s2=3
+            : > "$t/new"
+            new=$(oid_of "$target")
+            if [ -n "$new" ]; then
+                s2=0
+                block_of "$new" "$target" "$block" "$t/new" || s2=$?
+            fi
+            [ "$s1" != "$s2" ] || ! cmp -s "$t/old" "$t/new" || continue
             printf '%s#%s\n' "$target" "$block" >> "$t/changed-copies"
         done < "$t/blocks"
         if [ -s "$t/changed-copies" ]; then

@@ -27,7 +27,8 @@ Each version is the GitHub release `vX.Y.Z`.
   "ended with none". A secret scan started by hand on `main` counts like the weekly one
 - `standard-check` rule 7 skips a release workflow under `RELEASE_KIND=legacy`, as rules 2 to 4
   already do: a legacy repository changes its own `release.yml` or `image.yml` on any branch. A
-  refusal of rule 7 now names each copy and block that changed
+  refusal of rule 7 now names each copy and block that changed, and a deleted file that held a
+  block is refused like a changed one, where rule 7 could stop with "cannot read" before
 
 ## [1.4.0] - 2026-11-27
 

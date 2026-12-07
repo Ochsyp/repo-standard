@@ -357,6 +357,7 @@ make_consumer() {
     write_config VISIBILITY=public PRIVACY_RULES=base RELEASE_KIND=legacy
     git -C "$dir" add .github/workflows/release.yml .github/standard.conf
     write_manifest
+    add_seal_blocks
     commit_unchecked "ci: add the legacy release workflow"
     base=$(git -C "$dir" rev-parse HEAD)
     export EVENT=pull_request
@@ -380,6 +381,15 @@ make_consumer() {
     line=$(grep -F 'outside a chore/standard-*' <<< "$stderr")
     [ "$line" = "standard-check: a copy of the standard changes outside a chore/standard-* branch:\
  .githooks/pre-push, .github/dependabot.yml#dependabot" ]
+    # A deleted target loses its blocks; the seal-only block it never held is no change.
+    git -C "$dir" rm -q SECURITY.md
+    commit_unchecked "docs: drop SECURITY.md"
+    BASE=$base HEAD_REF=feat/example HEAD_REPO=o/r REPO=o/r run --separate-stderr sh -c \
+        'cd "$1" && exec sh .github/standard/bin/standard-check --ci' sh "$dir"
+    [ "$status" -eq 1 ]
+    line=$(grep -F 'outside a chore/standard-*' <<< "$stderr")
+    [ "$line" = "standard-check: a copy of the standard changes outside a chore/standard-* branch:\
+ .githooks/pre-push, .github/dependabot.yml#dependabot, SECURITY.md#reporting" ]
 }
 
 @test "--ci on a pull request: loosening needs a chore/privacy-* pull request of its own" {
