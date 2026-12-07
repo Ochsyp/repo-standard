@@ -7,17 +7,19 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-07
+
 ### Changed
 
 - The dependabot block asks for no cooldown: a repository's own entries get an update as soon as
   it is published. repo-standard's own github-actions entry drops its 7-day cooldown, and
   `tools/sync` notes on every run a `cooldown:` that a repository's `.github/dependabot.yml`
   still sets, so its adoption deletes it
-- README.md, CONTRIBUTING.md and SECURITY.md say each thing once. The README's Checks section is
-  gone: CONTRIBUTING.md, Checks, takes the facts only the README had. Test data lists every
-  synthetic value that the rule packs never match or exempt. The seal tool's behaviour has one
-  home, and the others link to it; SECURITY.md still states its own trust conditions. The blocks
-  and every copied file are unchanged
+- README.md, CONTRIBUTING.md and SECURITY.md repeat less. The README's Checks section is gone:
+  CONTRIBUTING.md, Checks, takes the facts only the README had. Test data lists every synthetic
+  value that the rule packs never match or exempt. The seal tool's behaviour has one home, and the
+  others link to it; SECURITY.md still states its own trust conditions. That pass changes no block
+  and no copied file
 - The texts say what an adoption needs. The `standard` block says that a block, like a copy,
   changes only on a `chore/standard-*` branch, and that a pull request that switches `VISIBILITY`
   or `SEAL`, or moves off `RELEASE_KIND=legacy`, is such a change. The `sealed-releases` block lets
@@ -402,7 +404,8 @@ Each version is the GitHub release `vX.Y.Z`.
   request passes; `standard-check` still holds the release pull request to the whole MANIFEST
   (phase 2)
 
-[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Ochsyp/repo-standard/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Ochsyp/repo-standard/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/Ochsyp/repo-standard/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Ochsyp/repo-standard/compare/v1.2.0...v1.3.0
