@@ -327,7 +327,7 @@ make_consumer() {
 }
 
 @test "--ci on a pull request: a copy changes only on a chore/standard-* branch of this repository" {
-    local base
+    local base line
     make_consumer
     base=$(git -C "$REPO" rev-parse main)
     printf '# edited\n' >> "$REPO/.githooks/pre-push"
@@ -343,7 +343,9 @@ make_consumer() {
     HEAD_REF=chore/standard-1.0.1 HEAD_REPO=someone/example REPO=$REPO_SLUG run --separate-stderr \
         sh -c 'cd "$1" && exec sh .github/standard/bin/standard-check --ci' sh "$BATS_TEST_TMPDIR/repo"
     [ "$status" -eq 1 ]
-    [[ $stderr == *"changes on a branch of another repository: .github/standard/MANIFEST,"* ]]
+    line=$(grep -F 'another repository' <<< "$stderr")
+    [ "$line" = "standard-check: a copy of the standard changes on a branch of another repository:\
+ .github/standard/MANIFEST, .githooks/pre-push" ]
     HEAD_REF=chore/standard-1.0.1 HEAD_REPO=$REPO_SLUG REPO=$REPO_SLUG run --separate-stderr \
         sh -c 'cd "$1" && exec sh .github/standard/bin/standard-check --ci' sh "$BATS_TEST_TMPDIR/repo"
     [ "$status" -eq 0 ]
@@ -390,6 +392,17 @@ make_consumer() {
     line=$(grep -F 'outside a chore/standard-*' <<< "$stderr")
     [ "$line" = "standard-check: a copy of the standard changes outside a chore/standard-* branch:\
  .githooks/pre-push, .github/dependabot.yml#dependabot, SECURITY.md#reporting" ]
+    # A copy of a profile the config no longer selects still counts: here the MIT LICENSE.
+    write_config VISIBILITY=public PRIVACY_RULES=base RELEASE_KIND=legacy LICENSE=none
+    git -C "$dir" rm -q LICENSE
+    git -C "$dir" add .github/standard.conf
+    commit_unchecked "chore: drop the licence"
+    BASE=$base HEAD_REF=feat/example HEAD_REPO=o/r REPO=o/r run --separate-stderr sh -c \
+        'cd "$1" && exec sh .github/standard/bin/standard-check --ci' sh "$dir"
+    [ "$status" -eq 1 ]
+    line=$(grep -F 'outside a chore/standard-*' <<< "$stderr")
+    [ "$line" = "standard-check: a copy of the standard changes outside a chore/standard-* branch:\
+ .githooks/pre-push, LICENSE, .github/dependabot.yml#dependabot, SECURITY.md#reporting" ]
 }
 
 @test "--ci on a pull request: loosening needs a chore/privacy-* pull request of its own" {

@@ -1,9 +1,12 @@
 ## The repository standard
 
-Files listed in `.github/standard/MANIFEST` are copies of the repository standard. Never edit
-them here: change repo-standard, release it, and sync with a `chore/standard-X.Y.Z` pull request.
-CI fails when a copy differs or changes on another branch. An exemption, an accepted finding or a
-dropped check comes in a `chore/privacy-*` pull request of its own.
+Files listed in `.github/standard/MANIFEST` are copies of the repository standard, and so is each
+block between `standard:begin` and `standard:end` markers. Never edit them here: change
+repo-standard, release it, and sync with a `chore/standard-X.Y.Z` pull request. CI fails when a
+copy or block differs, or changes on a branch other than `chore/standard-*`. A pull request that
+switches `VISIBILITY` or `SEAL`, or moves off `RELEASE_KIND=legacy`, changes blocks or copies, so
+it comes from a `chore/standard-*` branch too. An exemption, an accepted finding or a dropped
+check comes in a `chore/privacy-*` pull request of its own.
 
 When a private repository goes public, it does so in this order. A pull request sets
 `VISIBILITY=public`, and `tools/sync` writes the public block texts into it. The maintainer

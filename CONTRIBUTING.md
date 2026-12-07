@@ -163,6 +163,9 @@ maintainer's machine.
      'security_and_analysis[secret_scanning_push_protection][status]=enabled'`
    - a public repository only: `gh api --method POST repos/OWNER/NAME/rulesets --input
      TAG-CLONE/templates/github/ruleset.json`
+   - a ruleset that exists already, here or in step 10, takes PUT on its ID instead of POST:
+     `gh api --method PUT repos/OWNER/NAME/rulesets/ID --input FILE`, with the same FILE. `gh api
+     repos/OWNER/NAME/rulesets` lists the rulesets and their IDs.
 10. A repository that seals does so in this order: the repository is public (`conf` refuses
     `SEAL=yes` otherwise); the tag ruleset, `gh api --method POST repos/OWNER/NAME/rulesets
     --input TAG-CLONE/templates/github/seal-ruleset.json`; then `SEAL=yes` in a
