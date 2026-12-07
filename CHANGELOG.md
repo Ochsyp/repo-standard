@@ -30,10 +30,10 @@ Each version is the GitHub release `vX.Y.Z`.
   publishes a release is said once, at the top of Releasing, and the seal variant points to
   `SECURITY.md`, Sealed releases, for what a seal is for. Guard rails no longer repeats where
   release tags come from, and the copied README points to Workflow, step 3, for which pull
-  requests add a `CHANGELOG.md` line, and says where a legacy repository's release steps are. Its rules 2 to 4 name the
-  `actions.allow` exception for a legacy release workflow, and say that the releasing block is not
-  checked under `RELEASE_KIND=legacy`. repo-standard's own `SECURITY.md` says the seal tool's fetch
-  and push, and the release terms, once each
+  requests add a `CHANGELOG.md` line, and says where a legacy repository's release steps are.
+  Its rules 2 to 4 name the `actions.allow` exception for a legacy release workflow, and say that
+  the releasing block is not checked under `RELEASE_KIND=legacy`. repo-standard's own
+  `SECURITY.md` says the seal tool's fetch and push, and the release terms, once each
 - The `standard` block points to rule 10 for what needs a `chore/privacy-*` pull request of its
   own, and names a switch to `RELEASE_KIND=legacy` as one such change
 
