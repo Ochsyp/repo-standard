@@ -18,6 +18,12 @@ Each version is the GitHub release `vX.Y.Z`.
   synthetic value that the rule packs never match or exempt. The seal tool's behaviour has one
   home, and the others link to it; SECURITY.md still states its own trust conditions. The blocks
   and every copied file are unchanged
+- The texts say what an adoption needs. The `standard` block says that a block, like a copy,
+  changes only on a `chore/standard-*` branch, and that a pull request that switches `VISIBILITY`
+  or `SEAL`, or moves off `RELEASE_KIND=legacy`, is such a change. The `sealed-releases` block lets
+  a host that runs a pinned release have the seal verified on the change that moves the pin. The
+  copied README says that under `RELEASE_KIND=legacy` the release workflows are the repository's
+  own. CONTRIBUTING.md, Adopting step 9, gives the PUT line for a ruleset that exists already
 
 ### Fixed
 
