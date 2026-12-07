@@ -26,10 +26,9 @@ holds for the maintainer too.
 
 One pull request holds one phase or one change.
 
-Repository work happens only on a machine with the maintainer's git configuration, never in a
-hosted environment such as a codespace or a cloud workspace. That configuration turns the hooks
-on and loads the denylists for every clone of this repository's GitHub URL. A clone made from a
-local path gets no hooks, so run `git config core.hooksPath .githooks` in it right after cloning.
+Repository work happens only on a machine with the maintainer's git configuration (Guard rails
+below says what it turns on), never in a hosted environment such as a codespace or a cloud
+workspace.
 
 An outside contributor's pull request is reviewed in the browser and through CI. Hooks run from
 the checked-out tree with the maintainer's credentials, even during a fetch, so:
@@ -51,18 +50,18 @@ The hooks in `.githooks/` guard every commit and push:
   a merge.
 - `commit-msg` refuses such a term or hit in the message.
 - `pre-push` refuses a push to `main` or `master`, and a branch or tag name with a term or hit. It
-  refuses every tag push except a `v*` tag under `RELEASE_KIND=legacy`; otherwise release tags
-  come from publishing a release. It also refuses a term or hit in what the pushed commits bring
-  in, which covers rebase, cherry-pick and `am` too.
+  refuses every tag push except a `v*` tag under `RELEASE_KIND=legacy`. It also refuses a term or
+  hit in what the pushed commits bring in, which covers rebase, cherry-pick and `am` too.
 
 The denylists hold names that must never be committed and never leave the maintainer's machine.
 The rule packs in `.githooks/rules/` hold the patterns: private addresses, local host names, MAC
 addresses, home paths and e-mail addresses, and disk and VM identifiers where the config enables
 them. A refusal names the file, the line and the kind of finding, never the value.
 
-The maintainer's git configuration turns the hooks on for every clone of this repository's GitHub
-URL. Anywhere else, such as a clone made from a local path, turn them on once after cloning:
-`git config core.hooksPath .githooks`. Never use `--no-verify`.
+The maintainer's git configuration turns the hooks on and loads the denylists for every clone of
+this repository's GitHub URL. Anywhere else, such as a clone made from a local path, the hooks
+are off: turn them on right after cloning with `git config core.hooksPath .githooks`. Never use
+`--no-verify`.
 <!-- standard:end guard-rails -->
 
 ## Checks
@@ -222,7 +221,7 @@ includeIf lines, and the number of denylist terms.
 <!-- standard:begin releasing -->
 ## Releasing
 
-GitHub Actions builds each release, and the maintainer publishes it in the browser.
+GitHub Actions builds each release, and only the maintainer publishes it, in the browser.
 
 1. `.github/standard/bin/release-prepare` writes the release pull request `chore/release-X.Y.Z`:
    `VERSION`, the `VERSION_COPY` files, and the `CHANGELOG.md` section with its links. Its body
@@ -243,8 +242,8 @@ GitHub Actions builds each release, and the maintainer publishes it in the brows
    clients and updaters ignore it, and ship X.Y.Z+1. For a container image, the tick also moves
    `latest` back.
 
-Only the maintainer publishes a release. No one creates a release tag by hand, and no script or
-automation publishes a release, or edits or deletes a published one.
+No one creates a release tag by hand, and no script or automation publishes a release, or edits
+or deletes a published one.
 <!-- standard:end releasing -->
 
 ## Release contract

@@ -1,8 +1,8 @@
 ## Releasing
 
-GitHub Actions builds each release, and the maintainer publishes it in the browser, then seals
-it: the maintainer's own hosts install a sealed release only. Anyone else downloads and installs
-a release without a seal.
+GitHub Actions builds each release, and only the maintainer publishes it, in the browser, then
+seals it: the maintainer's own hosts install a sealed release only. Anyone else downloads and
+installs a release without a seal.
 
 1. `.github/standard/bin/release-prepare` writes the release pull request `chore/release-X.Y.Z`:
    `VERSION`, the `VERSION_COPY` files, and the `CHANGELOG.md` section with its links. Its body
@@ -33,5 +33,5 @@ a release without a seal.
    ship X.Y.Z+1. To stop a sealed release, use the hold that the Release contract names, and ship
    X.Y.Z+1. For a container image, the pre-release tick also moves `latest` back.
 
-Only the maintainer publishes a release. No one creates a release tag or a seal by hand, and no
-script or automation publishes a release, or edits or deletes a published one.
+No one creates a release tag or a seal by hand, and no script or automation publishes a release,
+or edits or deletes a published one.
