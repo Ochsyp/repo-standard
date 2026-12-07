@@ -11,7 +11,7 @@ file    all      0cbb587f8e8aea0fff4b1e61d129f1ccf7ebaacd  100644  .githooks/rul
 file    all      4a58f0f9a3fb9ce5db8f1413e9755e402ddcddb4  100644  .githooks/rules/disk
 file    all      a34753f7f764dd463fe795f388a243da0b1fcf91  100644  .githooks/rules/vm
 file    all      1fd68eab7ce3eeb367ffab3722137032ca82bdd3  100644  .github/pull_request_template.md
-file    all      f2e16b75ef2a9ba38bc2431caf008cc2c8ef23ba  100644  .github/standard/README.md
+file    all      0de13a219dd87af50c484d3031f65259f6eb6ad9  100644  .github/standard/README.md
 file    all      a29ad273f519ed29d86dd3c3af12f93517b9edba  100644  .github/standard/actions.allow
 file    all      237de99e763079c5c9d02838f8ddbe7f5bbb22d2  100755  .github/standard/bin/changelog-entry
 file    all      f05880fef17a14e3da9945ff34a815ff4e1301b2  100755  .github/standard/bin/conf
@@ -56,7 +56,7 @@ block   public   c19ffcc7d3de1868028091ea14704cc6743b3d63  -       CONTRIBUTING.
 block   release  526f26df598ff04f1ea22670e68f06e01521db94  -       CONTRIBUTING.md#releasing
 block   seal     befd9206a703ef5a9955fb22f696b379bac022a0  -       CONTRIBUTING.md#releasing@seal
 block   all      332ac0ab2ce8f0149703dc247352a6d17c35953d  -       CONTRIBUTING.md#standard
-block   all      599cc9a95fa33b4f9b6dd23d49428644267c1e25  -       CONTRIBUTING.md#workflow
+block   all      1ee7edfd3c2263ed71de857099f82efbd2e0498b  -       CONTRIBUTING.md#workflow
 block   private  294a4f4990494de886e7c044bda468db8fa3f7d5  -       SECURITY.md#automated-checks@private
 block   public   1745eb87759fef0abe8be4b49e8de78aeab87aec  -       SECURITY.md#automated-checks@public
 block   private  c828e6428c3280d2da931787c7880ebadfd14b54  -       SECURITY.md#reporting@private

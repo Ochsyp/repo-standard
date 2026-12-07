@@ -120,7 +120,7 @@ It also checks the contracts of `ci.yml`, `secret-scan.yml` and `release.yml`. A
 
 `bin/release-meta` tells whether a release is unreleased, pending or released, from `VERSION`,
 `CHANGELOG.md` and the tags `vX.Y.Z`. `CONTRIBUTING.md`, Releasing, gives the steps; under
-`RELEASE_KIND=legacy`, the repository's own release text does.
+`RELEASE_KIND=legacy`, the repository's own release text does, where it has one.
 
 ### The secret scan
 

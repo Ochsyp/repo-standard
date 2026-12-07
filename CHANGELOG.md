@@ -25,7 +25,8 @@ Each version is the GitHub release `vX.Y.Z`.
   copied README says that under `RELEASE_KIND=legacy` the release workflows are the repository's
   own. CONTRIBUTING.md, Adopting step 9, gives the PUT line for a ruleset that exists already
 - The blocks repeat less: how the hooks get turned on and the denylists loaded, and what any other
-  clone, such as one made from a local path, needs, live in Guard rails, and Workflow points there.
+  clone of this repository, such as one made from a local path, needs, live in Guard rails, and
+  Workflow points there.
   Guard rails also says what the hooks do there without a denylist. That only the maintainer
   publishes a release is said once, at the top of Releasing, and the seal variant points to
   `SECURITY.md`, Sealed releases, for what a seal is for. Guard rails no longer repeats where
