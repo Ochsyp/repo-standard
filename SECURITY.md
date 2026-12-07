@@ -14,8 +14,7 @@ then **Report a vulnerability**. Do not open a public issue.
 
 The standard trusts GitHub, the actions of `.github/standard/actions.allow` pinned by commit, and
 the tools that `install-tools` checks by version and SHA-256. A repository takes a release of the
-standard only when it is published and immutable and its MANIFEST equals the release's asset
-(CONTRIBUTING.md, Release contract).
+standard only on the terms of CONTRIBUTING.md, Release contract.
 
 ## Known exposure
 
@@ -36,8 +35,8 @@ contract), and `tools/status` reports direct pushes. The tool itself:
 ## Network
 
 The hooks make no connection. CI downloads the tools and actions that Trust model names.
-`tools/sync`, `tools/status` and the seal tool read GitHub with `gh`, GET only; the seal tool also
-fetches the repository it seals and pushes one tag to it.
+`tools/sync`, `tools/status` and the seal tool read GitHub with `gh`, GET only. The seal tool
+also fetches and pushes, as Known exposure says.
 
 ## Data that stays private
 

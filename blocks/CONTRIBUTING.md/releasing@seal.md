@@ -1,8 +1,7 @@
 ## Releasing
 
 GitHub Actions builds each release, and only the maintainer publishes it, in the browser, then
-seals it: the maintainer's own hosts install a sealed release only. Anyone else downloads and
-installs a release without a seal.
+seals it. `SECURITY.md`, Sealed releases, says what the seal is for.
 
 1. `.github/standard/bin/release-prepare` writes the release pull request `chore/release-X.Y.Z`:
    `VERSION`, the `VERSION_COPY` files, and the `CHANGELOG.md` section with its links. Its body

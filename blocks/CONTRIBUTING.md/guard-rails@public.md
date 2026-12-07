@@ -19,6 +19,7 @@ addresses, home paths and e-mail addresses, and disk and VM identifiers where th
 them. A refusal names the file, the line and the kind of finding, never the value.
 
 The maintainer's git configuration turns the hooks on and loads the denylists for every clone of
-this repository's GitHub URL. Anywhere else, such as a clone made from a local path, the hooks
-are off: turn them on right after cloning with `git config core.hooksPath .githooks`. Never use
-`--no-verify`.
+this repository's GitHub URL. In a clone of this repository made from a local path, the hooks are
+off: turn them on once, right after cloning, with `git config core.hooksPath .githooks`. Without
+that configuration they may find no denylist there; then they say so and run only the rule packs.
+Never use `--no-verify`.

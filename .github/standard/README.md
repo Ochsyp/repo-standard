@@ -52,7 +52,8 @@ hooks read the config from `HEAD`, so a change to it takes effect once it is com
    markers. No other file sits in the standard's folders, and a block the config does not select
    is absent. Under `RELEASE_KIND=legacy`, `release.yml` and `image.yml` are the repository's own:
    they must exist but need not equal the `MANIFEST`, and rule 7 does not count them as copies.
-   Workflows, below, still holds them to its rules. The releasing block is not checked there.
+   Workflows, below, holds them to its general rules, except `actions.allow`. The releasing block
+   is not checked under `RELEASE_KIND=legacy`, whether it is there or not.
 5. `LICENSE` exists exactly when `LICENSE=MIT`.
 6. The files the repository owns have their form:
    - `VERSION` is one line `X.Y.Z` or `X.Y.Z-dev`, without leading zeros;
@@ -114,11 +115,12 @@ It also checks the contracts of `ci.yml`, `secret-scan.yml` and `release.yml`. A
   Security.
 - A link block closes the file.
 
-Every pull request adds a line under `## [Unreleased]`, except the three kinds that
-`CONTRIBUTING.md`, Workflow, step 3, names, each with what it does instead.
+`CONTRIBUTING.md`, Workflow, step 3, says which pull requests add a line under
+`## [Unreleased]`, and which three kinds do not.
 
 `bin/release-meta` tells whether a release is unreleased, pending or released, from `VERSION`,
-`CHANGELOG.md` and the tags `vX.Y.Z`. `CONTRIBUTING.md`, Releasing, gives the steps.
+`CHANGELOG.md` and the tags `vX.Y.Z`. `CONTRIBUTING.md`, Releasing, gives the steps; under
+`RELEASE_KIND=legacy`, the repository's own release text does.
 
 ### The secret scan
 

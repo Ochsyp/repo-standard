@@ -24,13 +24,16 @@ Each version is the GitHub release `vX.Y.Z`.
   a host that runs a pinned release have the seal verified on the change that moves the pin. The
   copied README says that under `RELEASE_KIND=legacy` the release workflows are the repository's
   own. CONTRIBUTING.md, Adopting step 9, gives the PUT line for a ruleset that exists already
-- The blocks say each thing once. How the hooks get turned on, and the local-path clone that needs
-  `git config core.hooksPath .githooks`, live in Guard rails, and Workflow points there. That
-  only the maintainer publishes a release is said once, at the top of Releasing. Guard rails no
-  longer repeats where release tags come from, and the copied README points to Workflow, step 3,
-  for the pull requests that add no `CHANGELOG.md` line. The `standard` block names a switch to
-  `RELEASE_KIND=legacy`, and everything else rule 10 counts as loosening, as a `chore/privacy-*`
-  pull request of its own
+- The blocks repeat less: how the hooks get turned on and the denylists loaded, and what a clone
+  made from a local path needs, live in Guard rails, and Workflow points there. Guard rails also
+  says what the hooks do there without a denylist. That only the maintainer publishes a release
+  is said once, at the top of Releasing, and the seal variant points to `SECURITY.md`, Sealed
+  releases, for what a seal is for. Guard rails no longer repeats where release tags come from,
+  and the copied README points to Workflow, step 3, for which pull requests add a `CHANGELOG.md`
+  line, and says where a legacy repository's release steps are. repo-standard's own `SECURITY.md`
+  says the seal tool's fetch and push, and the release terms, once each
+- The `standard` block points to rule 10 for what needs a `chore/privacy-*` pull request of its
+  own, and names a switch to `RELEASE_KIND=legacy` as one such change
 
 ### Fixed
 
