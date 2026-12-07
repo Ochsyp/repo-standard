@@ -76,7 +76,7 @@ repo_ok() {
         printf 'active\n' | gh_reply api "$w" --jq "$JQ_STATE"
         printf '2026-11-09T05:41:00Z\n' |
             gh_reply api "$w/runs?event=schedule&per_page=1" --jq "$JQ_SCHEDULED"
-        : | gh_reply api "$w/runs?event=workflow_dispatch&per_page=1" --jq "$JQ_SCHEDULED"
+        : | gh_reply api "$w/runs?event=workflow_dispatch&branch=main&per_page=1" --jq "$JQ_SCHEDULED"
         printf '2026-11-01T10:00:00Z\n' | gh_reply api --paginate "repos/$r/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES"
         : | gh_reply api --paginate "repos/$r/commits?sha=main&since=2026-11-01T10:00:00Z&per_page=100" --jq "$JQ_DIRECT"
     else
@@ -426,7 +426,7 @@ has_line() {
     has_line example health warn "no weekly secret scan has run yet"
     # A scan started by hand scans the whole history too: it counts like a scheduled one.
     printf '2026-11-12T08:00:00Z\n' |
-        gh_reply api "$w/runs?event=workflow_dispatch&per_page=1" --jq "$JQ_SCHEDULED"
+        gh_reply api "$w/runs?event=workflow_dispatch&branch=main&per_page=1" --jq "$JQ_SCHEDULED"
     run_status --checks health example
     [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
     has_line example health ok
@@ -435,7 +435,7 @@ has_line() {
     run_status --checks health example
     has_line example health ok
     printf '2026-10-01T08:00:00Z\n' |
-        gh_reply api "$w/runs?event=workflow_dispatch&per_page=1" --jq "$JQ_SCHEDULED"
+        gh_reply api "$w/runs?event=workflow_dispatch&branch=main&per_page=1" --jq "$JQ_SCHEDULED"
     run_status --checks health example
     [ "$status" -eq 1 ]
     has_line example health FAIL "the last weekly secret scan ran 39 days ago"

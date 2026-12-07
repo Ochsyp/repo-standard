@@ -21,8 +21,8 @@
 #             refs/tags/seal/*, and none that blocks creating a seal
 #   health    the last ci and secret-scan runs on main and the newest release's verify run are
 #             green, and a run that has not ended yet is a warn; the weekly secret scan is active
-#             and ran, on its schedule or by hand, in the last 8 days; no Dependabot pull request
-#             open more than 14 days; no draft waits to be published
+#             and ran, on its schedule or by hand on main, in the last 8 days; no Dependabot pull
+#             request open more than 14 days; no draft waits to be published
 #   history   commits on main since the adoption that no pull request merged into main brought
 #             in: a direct push, by short SHA only. Where the config says VISIBILITY=public,
 #             GitHub's own signed commits pass without a lookup, since the ruleset blocks direct
@@ -486,10 +486,10 @@ check_health() {
         workflow=repos/$s/actions/workflows/secret-scan.yml
         v=$(ghr api "$workflow" --jq "$JQ_STATE" 2> /dev/null) || v=unreadable
         [[ $v == active ]] || note FAIL "the weekly secret scan is $v"
-        # A scan started by hand scans the whole history too, so the later of the two counts. The
-        # times are ISO 8601 in UTC, so the later one sorts last.
+        # A scan started by hand on main scans its whole history too, so the later of the two
+        # counts. The times are ISO 8601 in UTC, so the later one sorts last.
         if v=$(ghr api "$workflow/runs?event=schedule&per_page=1" --jq "$JQ_SCHEDULED" 2> /dev/null) &&
-            by_hand=$(ghr api "$workflow/runs?event=workflow_dispatch&per_page=1" --jq "$JQ_SCHEDULED" 2> /dev/null)
+            by_hand=$(ghr api "$workflow/runs?event=workflow_dispatch&branch=main&per_page=1" --jq "$JQ_SCHEDULED" 2> /dev/null)
         then
             [[ ! $by_hand > $v ]] || v=$by_hand
         else
