@@ -115,7 +115,7 @@ It also checks the contracts of `ci.yml`, `secret-scan.yml` and `release.yml`. A
 - A link block closes the file.
 
 Every pull request adds a line under `## [Unreleased]`, except the three kinds that
-`CONTRIBUTING.md`, Workflow, step 3, names with what each does instead.
+`CONTRIBUTING.md`, Workflow, step 3, names, each with what it does instead.
 
 `bin/release-meta` tells whether a release is unreleased, pending or released, from `VERSION`,
 `CHANGELOG.md` and the tags `vX.Y.Z`. `CONTRIBUTING.md`, Releasing, gives the steps.
