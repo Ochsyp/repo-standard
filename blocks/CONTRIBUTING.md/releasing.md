@@ -1,6 +1,6 @@
 ## Releasing
 
-GitHub Actions builds each release, and the maintainer publishes it in the browser.
+GitHub Actions builds each release, and only the maintainer publishes it, in the browser.
 
 1. `.github/standard/bin/release-prepare` writes the release pull request `chore/release-X.Y.Z`:
    `VERSION`, the `VERSION_COPY` files, and the `CHANGELOG.md` section with its links. Its body
@@ -21,5 +21,5 @@ GitHub Actions builds each release, and the maintainer publishes it in the brows
    clients and updaters ignore it, and ship X.Y.Z+1. For a container image, the tick also moves
    `latest` back.
 
-Only the maintainer publishes a release. No one creates a release tag by hand, and no script or
-automation publishes a release, or edits or deletes a published one.
+No one creates a release tag by hand, and no script or automation publishes a release, or edits
+or deletes a published one.

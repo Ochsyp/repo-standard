@@ -10,15 +10,16 @@ The hooks in `.githooks/` guard every commit and push:
   a merge.
 - `commit-msg` refuses such a term or hit in the message.
 - `pre-push` refuses a push to `main` or `master`, and a branch or tag name with a term or hit. It
-  refuses every tag push except a `v*` tag under `RELEASE_KIND=legacy`; otherwise release tags
-  come from publishing a release. It also refuses a term or hit in what the pushed commits bring
-  in, which covers rebase, cherry-pick and `am` too.
+  refuses every tag push except a `v*` tag under `RELEASE_KIND=legacy`. It also refuses a term or
+  hit in what the pushed commits bring in, which covers rebase, cherry-pick and `am` too.
 
 The denylists hold names that must never be committed and never leave the maintainer's machine.
 The rule packs in `.githooks/rules/` hold the patterns: private addresses, local host names, MAC
 addresses, home paths and e-mail addresses, and disk and VM identifiers where the config enables
 them. A refusal names the file, the line and the kind of finding, never the value.
 
-The maintainer's git configuration turns the hooks on for every clone of this repository's GitHub
-URL. Anywhere else, such as a clone made from a local path, turn them on once after cloning:
-`git config core.hooksPath .githooks`. Never use `--no-verify`.
+The maintainer's git configuration turns the hooks on and loads the denylists for every clone of
+this repository's GitHub URL. In any other clone of this repository, such as one made from a local
+path, the hooks are off: turn them on once, right after cloning, with
+`git config core.hooksPath .githooks`. Without the maintainer's configuration they may find no
+denylist there; then they say so and run only the rule packs. Never use `--no-verify`.
