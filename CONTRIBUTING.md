@@ -119,8 +119,9 @@ maintainer's machine.
    `sh TAG-CLONE/tools/sync --init --to .` from the repository's top.
 4. Read sync's notes: the lines that repeat a block, where an appended block goes, the
    `CHANGELOG.md` line, blobs above `MAX_BLOB_KB`, a cooldown in `.github/dependabot.yml`, and
-   what `standard-check`, `privacy-scan` and `release-meta` find in what sync staged. sync adds the dependabot `github-actions` entry at
-   `open-pull-requests-limit: 0` itself; the repository's own entries go below it.
+   what `standard-check`, `privacy-scan` and `release-meta` find in what sync staged. sync adds
+   the dependabot `github-actions` entry at `open-pull-requests-limit: 0` itself; the
+   repository's own entries go below it.
 5. Write what only the repository knows:
    - `ci/<stage>` for each stage in `CI_STAGES`, from `templates/ci/<stack>/`;
    - `tests/helpers.bash` from `templates/tests/helpers.bash`, so the tests source the standard's
