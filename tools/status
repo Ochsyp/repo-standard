@@ -20,8 +20,9 @@
 #             SEAL=yes, a tag ruleset that keeps every login from deleting or moving
 #             refs/tags/seal/*, and none that blocks creating a seal
 #   health    the last ci and secret-scan runs on main and the newest release's verify run are
-#             green; the weekly secret scan is active and ran in the last 8 days; no Dependabot
-#             pull request open more than 14 days; no draft waits to be published
+#             green, and a run that has not ended yet is a warn; the weekly secret scan is active
+#             and ran, on its schedule or by hand, in the last 8 days; no Dependabot pull request
+#             open more than 14 days; no draft waits to be published
 #   history   commits on main since the adoption that no pull request merged into main brought
 #             in: a direct push, by short SHA only. Where the config says VISIBILITY=public,
 #             GitHub's own signed commits pass without a lookup, since the ruleset blocks direct
@@ -47,7 +48,9 @@
 RAW='Accept: application/vnd.github.raw'
 JQ_SHA='.sha'
 JQ_TAG='.tag_name'
-JQ_RUN='.workflow_runs[0].conclusion // "none"'
+# A run that has not ended has no conclusion yet; its status, such as queued or in_progress,
+# stands in for it.
+JQ_RUN='.workflow_runs[0] | if . == null then "none" elif .status != "completed" then .status else (.conclusion // "none") end'
 JQ_STATE='.state'
 JQ_SCHEDULED='.workflow_runs[0].created_at // ""'
 JQ_DATES='.[].commit.committer.date'
@@ -236,6 +239,13 @@ emit() {
 days() {
     echo $(( ($(date -u -d "$2" +%s) - $(date -u -d "$1" +%s)) / 86400 ))
 }
+# Whether $1, as JQ_RUN gives it, is the status of a run that has not ended yet.
+running() {
+    case $1 in
+        queued | in_progress | waiting | requested | pending) return 0 ;;
+    esac
+    return 1
+}
 # The file at $2 on main of the repository $1, raw, into the file $3; false when it is missing.
 fetch() {
     ghr api -H "$RAW" "repos/$1/contents/$2?ref=main" > "$3" 2> /dev/null
@@ -392,7 +402,9 @@ check_settings() {
             if [[ -z $rules ]]; then
                 note FAIL "no branch ruleset"
             elif (( is_adopted )); then
-                standard_ruleset_in "$rules" ||
+                # One flaky API answer once read the standard ruleset as another, so a ruleset
+                # that differs is read a second time before it fails.
+                standard_ruleset_in "$rules" || standard_ruleset_in "$(branch_rulesets "$s")" ||
                     note FAIL "the ruleset differs from the standard one"
             elif ! awk -F '\t' '$3 ~ /deletion/ && $3 ~ /non_fast_forward/ &&
                 ($7 == "refs/heads/main" || $7 == "~DEFAULT_BRANCH") { ok = 1 } END { exit !ok }' \
@@ -453,21 +465,37 @@ check_settings() {
 }
 
 check_health() {
-    local r=$1 s=$owner/$1 v workflow number created
+    local r=$1 s=$owner/$1 v by_hand workflow number created
     if adopted "$s"; then
         for workflow in ci secret-scan; do
             v=$(ghr api "repos/$s/actions/workflows/$workflow.yml/runs?branch=main&per_page=1" --jq "$JQ_RUN" 2> /dev/null) || v=unreadable
-            [[ $v == success ]] || note FAIL "$workflow on main ended with $v"
+            if running "$v"; then
+                note warn "$workflow on main has not ended yet ($v)"
+            elif [[ $v != success ]]; then
+                note FAIL "$workflow on main ended with $v"
+            fi
         done
         v=$(ghr api "repos/$s/actions/workflows/release.yml/runs?event=release&per_page=1" --jq "$JQ_RUN" 2> /dev/null) || v=none
-        [[ $v == success || $v == none ]] || note FAIL "verify of the newest release ended with $v"
+        if running "$v"; then
+            note warn "verify of the newest release has not ended yet ($v)"
+        elif [[ $v != success && $v != none ]]; then
+            note FAIL "verify of the newest release ended with $v"
+        fi
         # GitHub switches a schedule off after 60 days without activity, and the last push run
         # stays green, so the weekly history scan is read on its own.
         workflow=repos/$s/actions/workflows/secret-scan.yml
         v=$(ghr api "$workflow" --jq "$JQ_STATE" 2> /dev/null) || v=unreadable
         [[ $v == active ]] || note FAIL "the weekly secret scan is $v"
-        if ! v=$(ghr api "$workflow/runs?event=schedule&per_page=1" --jq "$JQ_SCHEDULED" 2> /dev/null)
+        # A scan started by hand scans the whole history too, so the later of the two counts. The
+        # times are ISO 8601 in UTC, so the later one sorts last.
+        if v=$(ghr api "$workflow/runs?event=schedule&per_page=1" --jq "$JQ_SCHEDULED" 2> /dev/null) &&
+            by_hand=$(ghr api "$workflow/runs?event=workflow_dispatch&per_page=1" --jq "$JQ_SCHEDULED" 2> /dev/null)
         then
+            [[ ! $by_hand > $v ]] || v=$by_hand
+        else
+            v=unreadable
+        fi
+        if [[ $v == unreadable ]]; then
             note FAIL "cannot read the weekly secret scan's runs"
         elif [[ -z $v ]]; then
             note warn "no weekly secret scan has run yet"

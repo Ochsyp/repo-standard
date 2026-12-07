@@ -76,6 +76,7 @@ repo_ok() {
         printf 'active\n' | gh_reply api "$w" --jq "$JQ_STATE"
         printf '2026-11-09T05:41:00Z\n' |
             gh_reply api "$w/runs?event=schedule&per_page=1" --jq "$JQ_SCHEDULED"
+        : | gh_reply api "$w/runs?event=workflow_dispatch&per_page=1" --jq "$JQ_SCHEDULED"
         printf '2026-11-01T10:00:00Z\n' | gh_reply api --paginate "repos/$r/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES"
         : | gh_reply api --paginate "repos/$r/commits?sha=main&since=2026-11-01T10:00:00Z&per_page=100" --jq "$JQ_DIRECT"
     else
@@ -268,6 +269,33 @@ has_line() {
     has_line example settings ok
 }
 
+# One flaky API answer once read the standard ruleset as another. A gh in front of the stub gives
+# that answer to the first read of the ruleset only; the second read decides.
+@test "settings: a ruleset that differs once is read again before it fails" {
+    local flaky=$BATS_TEST_TMPDIR/flaky-bin stub=$REPO_ROOT/.github/standard/tests/stub-bin
+    local other=$'active\t0\tdeletion\t\tfalse\t0\trefs/heads/main\t'
+    VIS=public repo_ok example
+    mkdir -p "$flaky"
+    printf '%s\n' '#!/bin/bash' \
+        'if [[ "$*" == *rulesets/7* && ! -e $FLAKED ]]; then' \
+        '    : > "$FLAKED"; printf "%s\n" "$OTHER"; exit 0' \
+        'fi' \
+        'exec "$STUB_BIN/gh" "$@"' > "$flaky/gh"
+    chmod +x "$flaky/gh"
+    run --separate-stderr env FLAKED="$BATS_TEST_TMPDIR/flaked" OTHER="$other" STUB_BIN="$stub" \
+        PATH="$flaky:$stub:$PATH" bash "$SRC/tools/status" --today "$TODAY" --checks settings example
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    [ -e "$BATS_TEST_TMPDIR/flaked" ]
+    has_line example settings ok
+    # A ruleset that differs on both reads still fails, after exactly two reads.
+    printf '%s\n' "$other" | gh_reply api "repos/$OWNER/example/rulesets/7" --jq "$JQ_RULESET"
+    : > "$STUB_LOG"
+    run_status --checks settings example
+    [ "$status" -eq 1 ]
+    has_line example settings FAIL "the ruleset differs from the standard one"
+    [ "$(grep -c 'rulesets/7 ' "$STUB_LOG")" -eq 2 ]
+}
+
 # A repository that seals (SEAL=yes) needs a tag ruleset that refuses to delete or move any seal,
 # for every login, and no tag ruleset may refuse to create one: the seal tool pushes a new tag.
 @test "settings of a sealed repository: a tag ruleset protects seals and none blocks a new one" {
@@ -353,6 +381,33 @@ has_line() {
     [[ $output != *"#13"* ]]
 }
 
+# Right after a merge, CI on main still runs: that is a warn until it ends, not a FAIL.
+@test "health: a run on main or a verify run that has not ended yet is a warn" {
+    local r="repos/$OWNER/example/actions/workflows"
+    repo_ok example
+    printf 'in_progress\n' | gh_reply api "$r/ci.yml/runs?branch=main&per_page=1" --jq "$JQ_RUN"
+    printf 'queued\n' | gh_reply api "$r/release.yml/runs?event=release&per_page=1" --jq "$JQ_RUN"
+    run_status --checks health example
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example health warn "ci on main has not ended yet (in_progress)"
+    [[ $output == *"verify of the newest release has not ended yet (queued)"* ]]
+    [[ $output != *FAIL* ]]
+}
+
+# The other tests reply with a finished value; this one runs JQ_RUN itself on runs as GitHub's API
+# returns them.
+@test "health: the run filter gives the status of a run that has not ended, else its conclusion" {
+    need command jq
+    run jq -r "$JQ_RUN" <<< '{"workflow_runs":[]}'
+    [ "$output" = none ]
+    run jq -r "$JQ_RUN" <<< '{"workflow_runs":[{"status":"in_progress","conclusion":null}]}'
+    [ "$output" = in_progress ]
+    run jq -r "$JQ_RUN" <<< '{"workflow_runs":[{"status":"completed","conclusion":"failure"}]}'
+    [ "$output" = failure ]
+    run jq -r "$JQ_RUN" <<< '{"workflow_runs":[{"status":"completed","conclusion":null}]}'
+    [ "$output" = none ]
+}
+
 # GitHub switches a schedule off after 60 days without activity; the last push run stays green.
 @test "health: the weekly secret scan must be active and have run in the last 8 days" {
     local w="repos/$OWNER/example/actions/workflows/secret-scan.yml"
@@ -369,6 +424,21 @@ has_line() {
     run_status --checks health example
     [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
     has_line example health warn "no weekly secret scan has run yet"
+    # A scan started by hand scans the whole history too: it counts like a scheduled one.
+    printf '2026-11-12T08:00:00Z\n' |
+        gh_reply api "$w/runs?event=workflow_dispatch&per_page=1" --jq "$JQ_SCHEDULED"
+    run_status --checks health example
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example health ok
+    printf '2026-10-05T05:41:00Z\n' |
+        gh_reply api "$w/runs?event=schedule&per_page=1" --jq "$JQ_SCHEDULED"
+    run_status --checks health example
+    has_line example health ok
+    printf '2026-10-01T08:00:00Z\n' |
+        gh_reply api "$w/runs?event=workflow_dispatch&per_page=1" --jq "$JQ_SCHEDULED"
+    run_status --checks health example
+    [ "$status" -eq 1 ]
+    has_line example health FAIL "the last weekly secret scan ran 39 days ago"
 }
 
 # A private repository has no ruleset, so a commit made in the browser straight on main is
