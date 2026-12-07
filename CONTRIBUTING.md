@@ -28,7 +28,7 @@ One pull request holds one phase or one change.
 
 Repository work happens only on a machine with the maintainer's git configuration, never in a
 hosted environment such as a codespace or a cloud workspace. Guard rails below says what that
-configuration turns on, and what a clone made from a local path needs.
+configuration does, and what any other clone, such as one made from a local path, needs.
 
 An outside contributor's pull request is reviewed in the browser and through CI. Hooks run from
 the checked-out tree with the maintainer's credentials, even during a fetch, so:
@@ -59,10 +59,10 @@ addresses, home paths and e-mail addresses, and disk and VM identifiers where th
 them. A refusal names the file, the line and the kind of finding, never the value.
 
 The maintainer's git configuration turns the hooks on and loads the denylists for every clone of
-this repository's GitHub URL. In a clone of this repository made from a local path, the hooks are
-off: turn them on once, right after cloning, with `git config core.hooksPath .githooks`. Without
-that configuration they may find no denylist there; then they say so and run only the rule packs.
-Never use `--no-verify`.
+this repository's GitHub URL. In any other clone of this repository, such as one made from a local
+path, the hooks are off: turn them on once, right after cloning, with
+`git config core.hooksPath .githooks`. Without the maintainer's configuration they may find no
+denylist there; then they say so and run only the rule packs. Never use `--no-verify`.
 <!-- standard:end guard-rails -->
 
 ## Checks
