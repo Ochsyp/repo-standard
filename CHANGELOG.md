@@ -19,6 +19,13 @@ Each version is the GitHub release `vX.Y.Z`.
   home, and the others link to it; SECURITY.md still states its own trust conditions. The blocks
   and every copied file are unchanged
 
+### Fixed
+
+- `tools/status` raises no false alarm in three cases. It reads a branch ruleset that differs a
+  second time before it fails, since one flaky API answer once showed the standard ruleset as
+  another. A ci, secret-scan or verify run that has not ended yet is a warn with its status, not
+  "ended with none". A secret scan started by hand counts like the weekly one
+
 ## [1.4.0] - 2026-11-27
 
 ### Added
