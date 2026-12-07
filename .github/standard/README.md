@@ -51,8 +51,8 @@ hooks read the config from `HEAD`, so a change to it takes effect once it is com
    the `MANIFEST`, byte for byte and with its mode. A block sits once, in order, between its
    markers. No other file sits in the standard's folders, and a block the config does not select
    is absent. Under `RELEASE_KIND=legacy`, `release.yml` and `image.yml` are the repository's own:
-   they need only exist, and rule 7 does not count them as copies. The releasing block is not
-   checked there.
+   they must exist but need not equal the `MANIFEST`, and rule 7 does not count them as copies.
+   Workflows, below, still holds them to its rules. The releasing block is not checked there.
 5. `LICENSE` exists exactly when `LICENSE=MIT`.
 6. The files the repository owns have their form:
    - `VERSION` is one line `X.Y.Z` or `X.Y.Z-dev`, without leading zeros;
