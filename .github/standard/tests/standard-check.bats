@@ -339,14 +339,47 @@ make_consumer() {
     HEAD_REF=feat/example HEAD_REPO=$REPO_SLUG REPO=$REPO_SLUG run --separate-stderr sh -c \
         'cd "$1" && exec sh .github/standard/bin/standard-check --ci' sh "$BATS_TEST_TMPDIR/repo"
     [ "$status" -eq 1 ]
-    [[ $stderr == *"a copy of the standard changes outside a chore/standard-* branch"* ]]
+    [[ $stderr == *"branch: .github/standard/MANIFEST, .githooks/pre-push"* ]]
     HEAD_REF=chore/standard-1.0.1 HEAD_REPO=someone/example REPO=$REPO_SLUG run --separate-stderr \
         sh -c 'cd "$1" && exec sh .github/standard/bin/standard-check --ci' sh "$BATS_TEST_TMPDIR/repo"
     [ "$status" -eq 1 ]
-    [[ $stderr == *"changes on a branch of another repository"* ]]
+    [[ $stderr == *"changes on a branch of another repository: .github/standard/MANIFEST,"* ]]
     HEAD_REF=chore/standard-1.0.1 HEAD_REPO=$REPO_SLUG REPO=$REPO_SLUG run --separate-stderr \
         sh -c 'cd "$1" && exec sh .github/standard/bin/standard-check --ci' sh "$BATS_TEST_TMPDIR/repo"
     [ "$status" -eq 0 ]
+}
+
+@test "--ci on a pull request: a legacy release workflow is no copy; the refusal names the copies" {
+    local base line dir=$BATS_TEST_TMPDIR/repo
+    make_consumer
+    mkdir -p "$dir/.github/workflows"
+    printf 'name: release\n' > "$dir/.github/workflows/release.yml"
+    write_config VISIBILITY=public PRIVACY_RULES=base RELEASE_KIND=legacy
+    git -C "$dir" add .github/workflows/release.yml .github/standard.conf
+    write_manifest
+    commit_unchecked "ci: add the legacy release workflow"
+    base=$(git -C "$dir" rev-parse HEAD)
+    export EVENT=pull_request
+    printf 'name: release\non: push\n' > "$dir/.github/workflows/release.yml"
+    git -C "$dir" add .github/workflows/release.yml
+    commit_unchecked "ci: change the release workflow"
+    BASE=$base HEAD_REF=feat/example HEAD_REPO=o/r REPO=o/r run --separate-stderr sh -c \
+        'cd "$1" && exec sh .github/standard/bin/standard-check --ci' sh "$dir"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    printf '# edited\n' >> "$dir/.githooks/pre-push"
+    { printf '# standard:begin dependabot\n# Edited head.\nversion: 2\nupdates:\n'
+      printf '# standard:end dependabot\n'
+      printf '  - package-ecosystem: github-actions\n    directory: /\n'
+      printf '    schedule:\n      interval: weekly\n    open-pull-requests-limit: 0\n'; } \
+        > "$dir/.github/dependabot.yml"
+    git -C "$dir" add .githooks/pre-push .github/dependabot.yml
+    commit_unchecked "chore: change a copy and a block"
+    BASE=$base HEAD_REF=feat/example HEAD_REPO=o/r REPO=o/r run --separate-stderr sh -c \
+        'cd "$1" && exec sh .github/standard/bin/standard-check --ci' sh "$dir"
+    [ "$status" -eq 1 ]
+    line=$(grep -F 'outside a chore/standard-*' <<< "$stderr")
+    [ "$line" = "standard-check: a copy of the standard changes outside a chore/standard-* branch:\
+ .githooks/pre-push, .github/dependabot.yml#dependabot" ]
 }
 
 @test "--ci on a pull request: loosening needs a chore/privacy-* pull request of its own" {
