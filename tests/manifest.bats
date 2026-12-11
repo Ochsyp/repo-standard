@@ -18,13 +18,16 @@ run_manifest() {
 }
 
 # A source repository at $REPO, all staged: the hooks and bin/ as copies, four workflows, a
-# LICENSE, VERSION, four block bodies and tools/manifest itself.
+# LICENSE, VERSION, the writing rules, a docs page of its own, four block bodies and
+# tools/manifest itself.
 make_source() {
     make_repo
     printf '1.0.0-dev\n' > "$REPO/VERSION"
     printf 'Synthetic licence text.\n' > "$REPO/LICENSE"
     mkdir -p "$REPO/.github/workflows" "$REPO/blocks/SECURITY.md" "$REPO/blocks/CONTRIBUTING.md" \
-        "$REPO/blocks/_gitattributes" "$REPO/tools"
+        "$REPO/blocks/_gitattributes" "$REPO/tools" "$REPO/docs"
+    printf '# Writing\n' > "$REPO/docs/writing.md"
+    printf '# Other\n' > "$REPO/docs/other.md"
     printf 'name: ci\n' > "$REPO/.github/workflows/ci.yml"
     printf 'name: release\n' > "$REPO/.github/workflows/release.yml"
     printf 'name: image\n' > "$REPO/.github/workflows/image.yml"
@@ -62,6 +65,7 @@ has_entry() {
     has_entry file release "$(git -C "$REPO" rev-parse :.github/workflows/release.yml)" 100644 \
         .github/workflows/release.yml
     has_entry file mit "$(git -C "$REPO" rev-parse :LICENSE)" 100644 LICENSE
+    has_entry file all "$(git -C "$REPO" rev-parse :docs/writing.md)" 100644 docs/writing.md
     has_entry block private "$(git -C "$REPO" rev-parse ':blocks/SECURITY.md/reporting@private.md')" - \
         'SECURITY.md#reporting@private'
     has_entry block release "$(git -C "$REPO" rev-parse :blocks/CONTRIBUTING.md/releasing.md)" - \
@@ -83,7 +87,7 @@ has_entry() {
     [ "$status" -eq 0 ]
     # The paths of the entries; the header's own words do not count.
     run grep -E -x -e '\.github/standard/MANIFEST|\.github/workflows/bootstrap\.yml' \
-        -e 'VERSION|tools/manifest|blocks/.*' <<< "$(awk '$1 == "file" || $1 == "block" { print $5 }' <<< "$output")"
+        -e 'VERSION|tools/manifest|blocks/.*|docs/other\.md' <<< "$(awk '$1 == "file" || $1 == "block" { print $5 }' <<< "$output")"
     [ "$status" -eq 1 ]
 }
 

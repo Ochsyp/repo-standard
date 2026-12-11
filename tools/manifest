@@ -111,6 +111,7 @@ printf '%s\n' "$version" | grep -q -x -E '[0-9]+\.[0-9]+\.[0-9]+(-dev)?' ||
             else if (path ~ /^\.github\/workflows\/(ci|secret-scan)\.yml$/) profile = "all"
             else if (path ~ /^\.github\/workflows\/(release|image)\.yml$/) profile = "release"
             else if (path == ".github/pull_request_template.md" || path == ".shellcheckrc") profile = "all"
+            else if (path == "docs/writing.md") profile = "all"
             else if (path == "LICENSE") profile = "mit"
             if (profile == "") next
             if (mode != "100644" && mode != "100755") { print "manifest: " path ": mode " mode " cannot be vendored" > "/dev/stderr"; bad = 1; next }

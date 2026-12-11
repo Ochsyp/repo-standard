@@ -22,12 +22,14 @@
 /.gitleaksignore export-ignore
 /.shellcheckrc export-ignore
 /CONTRIBUTING.md export-ignore
+/docs/writing.md export-ignore
 # standard:end gitattributes
-# repo-standard's release tarball carries the canonical files, so the folders and .shellcheckrc,
-# which the block keeps out of archives, come back in here. .editorconfig, .gitattributes and
-# CONTRIBUTING.md stay out.
+# repo-standard's release tarball carries the canonical files, so the folders, .shellcheckrc and
+# docs/writing.md, which the block keeps out of archives, come back in here. .editorconfig,
+# .gitattributes and CONTRIBUTING.md stay out.
 /.github/ -export-ignore
 /.githooks/ -export-ignore
 /ci/ -export-ignore
 /tests/ -export-ignore
 /.shellcheckrc -export-ignore
+/docs/writing.md -export-ignore

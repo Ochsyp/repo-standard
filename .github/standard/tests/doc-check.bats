@@ -1,0 +1,380 @@
+#!/usr/bin/env bats
+# doc-check.bats of the repository standard: the same file in every repository; never edit it
+# here. doc-check over synthetic repositories: each check of docs/writing.md, what it leaves out,
+# the modes warn and fail, --rev, the copies and blocks, and the pre-push hook under
+# DOC_CHECK=fail. Last, the writing rules pass their own check.
+
+# The sh -c scripts are single-quoted, and bats runs each test in a subshell, both on purpose.
+# shellcheck disable=SC2016,SC2030,SC2031
+load lib
+
+setup() {
+    isolate_home
+    unset GITHUB_ACTIONS
+    make_repo
+    good_readme | put README.md
+    printf '# Guide\n\nThe guide.\n' | put docs/guide.md
+}
+
+# Write stdin to FILE, a path relative to $REPO, and stage it.
+put() {
+    mkdir -p "$(dirname "$REPO/$1")"
+    cat > "$REPO/$1"
+    git -C "$REPO" add -- "$1"
+}
+
+# Print N words w1 to wN on one line, without a full stop.
+words() {
+    local i out=
+    for (( i = 1; i <= $1; i++ )); do out+="w$i "; done
+    printf '%s' "${out% }"
+}
+
+# Print N blank lines.
+lines() {
+    local i
+    for (( i = 1; i <= $1; i++ )); do printf '\n'; done
+}
+
+run_check() {
+    run --separate-stderr sh -c 'cd "$1" && shift && exec bash .github/standard/bin/doc-check "$@"' \
+        sh "$REPO" "$@"
+}
+
+# Fail unless $output holds the finding line FILE:LINE: CHECK: and, if given, TEXT in it.
+has() {
+    if ! grep -q -F -e "$1:$2: $3: ${4:-}" <<< "$output"; then
+        printf 'no finding %s:%s: %s: %s in:\n%s\n' "$1" "$2" "$3" "${4:-}" "$output" >&2
+        return 1
+    fi
+}
+
+# Fail unless $output holds exactly N finding lines.
+count_is() {
+    local n
+    n=$(grep -c -E '^[^ ]+:[0-9]+: [a-z-]+: ' <<< "$output" || true)
+    if [[ $n -ne $1 ]]; then
+        printf 'expected %s findings, got %s:\n%s\n' "$1" "$n" "$output" >&2
+        return 1
+    fi
+}
+
+good_readme() {
+    cat << 'EOF'
+[![ci](https://example.invalid/badge.svg)](https://example.invalid/ci)
+
+# Example
+
+Example copies the folders you list to a second disk and checks each copy. It is for anyone
+who keeps a backup disk.
+
+## What you need
+
+- A second disk.
+
+## Get it
+
+Download the release archive.
+
+## Use it
+
+Run `example copy`, then `example check`.
+
+## What can go wrong
+
+A full disk stops the copy.
+
+## Where the details are
+
+See [the guide](docs/guide.md).
+EOF
+}
+
+@test "documents that keep the rules pass without a word" {
+    {
+        printf '# Contributing\n\nOpen a pull request.\n\n'
+        printf '<!-- standard:begin workflow -->\n%s.\n<!-- standard:end workflow -->\n' "$(words 50)"
+    } | put CONTRIBUTING.md
+    printf '# Security\n\nReport a problem by e-mail.\n' | put SECURITY.md
+    {
+        printf '# Changelog\n\n## [Unreleased]\n\n### Added\n\n- A short bullet.\n\n'
+        printf '## [1.0.0] - 2026-01-01\n\n- %s.\n  w\n  w\n  w\n' "$(words 40)"
+    } | put CHANGELOG.md
+    run_check
+    [ "$status" -eq 0 ]
+    [ "$output" = "" ]
+    [ "$stderr" = "" ]
+}
+
+@test "a sentence of more than 30 words is found on its first line, as the rules count words" {
+    {
+        printf '# Page\n\n'
+        printf '%s.\n\n' "$(words 30)"
+        printf '%s\n%s.\n\n' "$(words 20)" "$(words 11)"
+        printf '%s `a b c d e` %s.\n\n' "$(words 20)" "$(words 9)"
+        printf '%s [the link text](other.md "a title") %s.\n\n' "$(words 20)" "$(words 7)"
+        printf '%s e.g. %s.\n\n' "$(words 20)" "$(words 10)"
+        printf -- '- %s\n- %s\n' "$(words 20)" "$(words 20)"
+    } | put docs/page.md
+    printf '# Other\n' | put docs/other.md
+    run_check
+    [ "$status" -eq 0 ]
+    has docs/page.md 5 sentence '31 words in one sentence'
+    has docs/page.md 12 sentence '31 words'
+    count_is 2
+    [[ $stderr == *"2 findings in 1 file, as warnings (DOC_CHECK=warn)"* ]]
+}
+
+@test "a paragraph or list item of more than 80 words is found; code, tables, comments and blocks are not read" {
+    local long
+    long="$(words 101)"
+    {
+        printf '# Page\n\n'
+        for i in 1 2 3 4 5 6 7 8; do printf '%s.\n' "$(words 10)"; done
+        printf 'w.\n\n'
+        printf -- '- %s.\n' "$(words 10)"
+        for i in 1 2 3 4 5 6 7; do printf '  %s.\n' "$(words 10)"; done
+        printf '  w.\n\n'
+        printf '```sh\n%s\n```\n\n~~~mermaid\n%s\n~~~\n\n' "$long" "$long"
+        printf '| a | b |\n|---|---|\n| %s | x |\n\n' "$long"
+        printf '<!--\n%s\n-->\n\n' "$long"
+        printf '<!-- standard:begin x -->\n%s\n<!-- standard:end x -->\n\n' "$long"
+        for i in 1 2 3 4 5 6 7 8; do printf '%s.\n' "$(words 10)"; done
+    } | put docs/page.md
+    run_check
+    [ "$status" -eq 0 ]
+    has docs/page.md 3 paragraph '81 words in one paragraph or list item'
+    has docs/page.md 13 paragraph '81 words'
+    count_is 2
+}
+
+@test "a heading deeper than ### is found, but not one in a code block" {
+    printf '# Page\n\n## Two\n\n### Three\n\n#### Four\n\n```\n#### Code\n```\n' | put docs/page.md
+    run_check
+    has docs/page.md 7 heading-depth 'a level-4 heading; go no deeper than ###'
+    count_is 1
+}
+
+@test "a README opens with its # heading and the intro, which ends within 25 lines" {
+    printf '## What you need\n\nA disk.\n' | put README.md
+    run_check
+    has README.md 1 readme-start 'a README opens with its # heading'
+    has README.md 1 readme-start 'no intro before the first ## heading'
+    { printf '# Example\n\n'; good_readme | sed -n '/^## What you need/,$p'; } | put README.md
+    run_check
+    has README.md 3 readme-start 'no intro before the first ## heading'
+    count_is 1
+    { printf '# Example\n'; lines 25 | sed 's/.*//'; printf 'The intro.\n'; good_readme | sed -n '/^## What/,$p'; } |
+        put README.md
+    run_check
+    has README.md 27 readme-start 'the intro ends on line 27; it fits in the first 25 lines'
+    count_is 1
+}
+
+@test "README sections come in the order of rule 5, by other names too, with a licence where LICENSE is" {
+    { printf '# Example\n\nIt copies folders. It is for anyone.\n\n'
+      printf '%s\n' '## Requirements' '' '## Usage' '' '## Installation' '' '## Troubleshooting' '' \
+          '## Documentation'; } | put README.md
+    run_check
+    has README.md 9 readme-order '"Get it" belongs before "Use it"'
+    count_is 1
+    printf 'Synthetic licence text.\n' | put LICENSE
+    { printf '# Example\n\nIt copies folders. It is for anyone.\n\n'
+      printf '%s\n' '## Prerequisites' '' '## Install' '' '## Getting started' '' '## Notes' '' \
+          '## FAQ' '' '## See also'; } | put README.md
+    run_check
+    has README.md 1 readme-order 'no section for: Licence'
+    count_is 1
+    printf '%s\n' '' '## License' '' 'MIT.' >> "$REPO/README.md"
+    git -C "$REPO" add README.md
+    run_check
+    count_is 0
+}
+
+@test "length budgets: README, CONTRIBUTING and SECURITY without their blocks, docs pages unless a runbook" {
+    { good_readme; lines 275; } | put README.md
+    { printf '# Contributing\n\n'; lines 150; printf '<!-- standard:begin x -->\n'; lines 100
+      printf '<!-- standard:end x -->\n'; } | put CONTRIBUTING.md
+    { printf '# Security\n\n'; lines 119; } | put SECURITY.md
+    { printf '# Page\n\n'; lines 399; } | put docs/page.md
+    { printf '# Runbook\n\n<!-- doc-check: runbook -->\n'; lines 500; } | put docs/runbook.md
+    run_check
+    has README.md 1 length '301 lines; a README keeps to 300'
+    has SECURITY.md 1 length '121 lines of its own; SECURITY.md keeps to 120'
+    has docs/page.md 1 length '401 lines; a docs page keeps to 400'
+    count_is 3
+    { printf '# Contributing\n\n'; lines 199; printf '<!-- standard:begin x -->\nx\n<!-- standard:end x -->\n'; } |
+        put CONTRIBUTING.md
+    run_check
+    has CONTRIBUTING.md 1 length '201 lines of its own; CONTRIBUTING.md keeps to 200'
+}
+
+@test "a new CHANGELOG bullet of more than three lines is found; past releases are not read" {
+    {
+        printf '# Changelog\n\n## [Unreleased]\n\n### Added\n\n'
+        printf -- '- One.\n  Two.\n  Three.\n- One.\n  Two.\n  Three.\n  Four.\n\n'
+        printf '## [1.0.0] - 2026-01-01\n\n- %s.\n  w\n  w\n  w\n  w\n\n' "$(words 40)"
+        printf '[Unreleased]: https://example.invalid/compare\n'
+    } | put CHANGELOG.md
+    run_check
+    has CHANGELOG.md 10 length 'a new CHANGELOG.md bullet of 4 lines; keep it to 3'
+    count_is 1
+}
+
+@test "links: a missing file, anchor or reference, one out of the repository and an untracked file are found" {
+    printf '# Other\n\n## Part\n\n## Part\n\n## The `--rev` option!\n' | put docs/other.md
+    printf '# Not tracked\n' > "$REPO/docs/untracked.md"
+    cat << 'EOF' | put docs/page.md
+# Page
+
+## Local
+
+[a](other.md), [b](other.md#part-1), [c](other.md#the---rev-option), [d](../README.md), [e](/docs/).
+[f](#local), [g](https://example.invalid/x), [h](mailto:a@example.invalid), `[i](nope.md)`.
+[j](missing.md), [k](other.md#nowhere), [l](../../out.md), [m](untracked.md).
+
+| Link |
+|---|
+| [n](gone.md) |
+
+[o]: gone-too.md
+EOF
+    run_check
+    has docs/page.md 7 link 'docs/missing.md is not a tracked file or folder'
+    has docs/page.md 7 link 'no heading of docs/other.md gives the anchor #nowhere'
+    has docs/page.md 7 link 'the link leads outside the repository'
+    has docs/page.md 7 link 'docs/untracked.md is not a tracked file or folder'
+    has docs/page.md 11 link 'docs/gone.md is not'
+    has docs/page.md 13 link 'docs/gone-too.md is not'
+    count_is 6
+}
+
+@test "a link from a shipped file to one that export-ignore keeps out is dead in the release archive" {
+    printf '/CONTRIBUTING.md export-ignore\n/docs/internal/ export-ignore\n' | put .gitattributes
+    printf '# Contributing\n\nSee [the README](README.md).\n' | put CONTRIBUTING.md
+    printf '# Security\n\nReport a problem by e-mail.\n' | put SECURITY.md
+    printf '# Internal\n' | put docs/internal/notes.md
+    printf '%s\n' '' 'Read [CONTRIBUTING.md](CONTRIBUTING.md), [the notes](docs/internal/),' \
+        'and [SECURITY.md](SECURITY.md).' >> "$REPO/README.md"
+    git -C "$REPO" add README.md
+    run_check
+    has README.md 28 archive-link 'CONTRIBUTING.md stays out of the release archive (export-ignore)'
+    has README.md 28 archive-link 'the folder docs/internal stays out'
+    count_is 2
+}
+
+@test "internal codes are found in the README, SECURITY and docs, not in CONTRIBUTING or code" {
+    printf '%s\n' '' 'Since r12 it checks `r13` too.' >> "$REPO/README.md"
+    git -C "$REPO" add README.md
+    printf '# Page\n\nIn Phase 3 it waits.\n\n| note 5 |\n|---|\n' | put docs/page.md
+    printf '# Security\n\nNothing about r2d2 or error 404.\n' | put SECURITY.md
+    printf '# Contributing\n\nThe change of r12.\n' | put CONTRIBUTING.md
+    run_check
+    has README.md 28 internal-code '"r12" is an internal code'
+    has docs/page.md 3 internal-code '"Phase 3"'
+    has docs/page.md 5 internal-code '"note 5"'
+    count_is 3
+}
+
+@test "DOC_CHECK=warn exits 0, fail exits 1, and in Actions each finding is an annotation" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    run_check
+    [ "$status" -eq 0 ]
+    has docs/page.md 3 sentence
+    write_config DOC_CHECK=fail
+    git -C "$REPO" add .github/standard.conf
+    run_check
+    [ "$status" -eq 1 ]
+    has docs/page.md 3 sentence
+    [[ $stderr == *"1 finding in 1 file; docs/writing.md, What doc-check checks"* ]]
+    GITHUB_ACTIONS=true run_check
+    [ "$status" -eq 1 ]
+    [ "$output" = "::error file=docs/page.md,line=3,title=doc-check sentence::31 words in one sentence; keep it to 30, or make a list" ]
+    write_config DOC_CHECK=warn
+    GITHUB_ACTIONS=true run_check
+    [ "$status" -eq 0 ]
+    [[ $output == "::warning file=docs/page.md,line=3,"* ]]
+}
+
+@test "a config that does not parse, a missing commit and an unknown option stop it" {
+    write_config BOGUS=1
+    run_check
+    [ "$status" -eq 2 ]
+    [[ $stderr == *".github/standard.conf does not parse"* ]]
+    rm "$REPO/.github/standard.conf"
+    run_check --rev no-such-commit
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"no commit no-such-commit"* ]]
+    run_check --bogus
+    [ "$status" -eq 64 ]
+    run_check --rev
+    [ "$status" -eq 64 ]
+}
+
+@test "--rev checks the commit, and leaves the work tree and the index as they are" {
+    local before
+    printf '# Page\n\nShort.\n' | put docs/page.md
+    git -C "$REPO" -c core.hooksPath=no-hooks commit -q -m "docs: a page"
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    printf 'Not staged.\n' >> "$REPO/README.md"
+    before=$(git -C "$REPO" status --porcelain)
+    run_check --rev HEAD
+    [ "$status" -eq 0 ]
+    [ "$output" = "" ]
+    run_check
+    has docs/page.md 3 sentence
+    git -C "$REPO" -c core.hooksPath=no-hooks commit -q -m "docs: a long sentence"
+    printf '# Page\n\nShort again.\n' | put docs/page.md
+    before=$(git -C "$REPO" status --porcelain)
+    run_check --rev HEAD
+    has docs/page.md 3 sentence
+    [ "$(git -C "$REPO" status --porcelain)" = "$before" ]
+}
+
+@test "the MANIFEST's copies are read only in repo-standard, which also reads the blocks" {
+    local copy
+    printf '# Writing\n\n%s.\n' "$(words 31)" | put docs/writing.md
+    printf '%s.\n' "$(words 31)" | put blocks/CONTRIBUTING.md/workflow.md
+    copy=$(git -C "$REPO" rev-parse :docs/writing.md)
+    printf 'standard 1.0.0\nfile    all      %s  100644  docs/writing.md\n' "$copy" |
+        put .github/standard/MANIFEST
+    run_check
+    count_is 0
+    write_config ROLE=source
+    run_check
+    has docs/writing.md 3 sentence
+    has blocks/CONTRIBUTING.md/workflow.md 1 sentence
+    count_is 2
+}
+
+@test "the writing rules keep to themselves" {
+    put docs/writing.md < "$REPO_ROOT/docs/writing.md"
+    run_check
+    [ "$status" -eq 0 ]
+    [ "$output" = "" ]
+}
+
+@test "pre-push under DOC_CHECK=fail refuses a commit with a finding, and passes it once fixed" {
+    git -C "$REPO" -c core.hooksPath=no-hooks commit -q -m "docs: a readme"
+    commit_config DOC_CHECK=fail
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    git -C "$REPO" -c core.hooksPath=no-hooks commit -q -m "docs: a long sentence"
+    run_pre_push refs/heads/topic
+    [ "$status" -eq 1 ]
+    [[ $output == *"docs/page.md:3: sentence: 31 words"* ]]
+    [[ $output == *"doc-check refused the push"* ]]
+    printf '# Page\n\nShort.\n' | put docs/page.md
+    git -C "$REPO" -c core.hooksPath=no-hooks commit -q -m "docs: a short sentence"
+    run_pre_push refs/heads/topic
+    [ "$status" -eq 0 ]
+}
+
+@test "pre-push under DOC_CHECK=warn leaves the documents to CI" {
+    git -C "$REPO" -c core.hooksPath=no-hooks commit -q -m "docs: a readme"
+    commit_config
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    git -C "$REPO" -c core.hooksPath=no-hooks commit -q -m "docs: a long sentence"
+    run_pre_push refs/heads/topic
+    [ "$status" -eq 0 ]
+    [[ $output != *doc-check* ]]
+}

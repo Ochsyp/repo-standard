@@ -4,7 +4,8 @@
 # RELEASE_KIND=legacy: release tags come from publishing a release, and seal tags only from the
 # seal tool's own mirror. Then it passes every local and remote ref name through privacy-scan
 # --message, and scans what the pushed commits bring in with privacy-scan --range, both with
-# stdin from /dev/null. Last, it runs this repository's ci/pre-push, if there is one.
+# stdin from /dev/null. Under DOC_CHECK=fail it runs doc-check on each pushed commit. Last, it
+# runs this repository's ci/pre-push, if there is one.
 # git passes the remote's name and URL, and one line per ref on stdin:
 # <local ref> <local sha> <remote ref> <remote sha>.
 set -eu
@@ -65,6 +66,23 @@ if [ -s "$std_tmp/tips" ]; then
         set -- "$@" "$sha"
     done < "$std_tmp/tips"
     sh "$std_here/privacy-scan" --range "$@" --not --remotes="$remote" < /dev/null
+fi
+# Under DOC_CHECK=warn the findings are known debt, so the push stays quiet and CI shows them.
+if [ "$cfg_doc_check" = fail ] && [ -s "$std_tmp/tips" ]; then
+    command -v bash > /dev/null 2>&1 || std_fail "DOC_CHECK=fail needs bash for doc-check"
+    while read -r sha; do
+        status=0
+        bash "$std_here/../.github/standard/bin/doc-check" --rev "$sha" < /dev/null || status=$?
+        case $status in
+            0) ;;
+            1)
+                std_say "doc-check refused the push: docs/writing.md, What doc-check checks, says" \
+                    "how to fix each finding."
+                exit 1
+                ;;
+            *) std_fail "doc-check could not run" ;;
+        esac
+    done < "$std_tmp/tips"
 fi
 if [ -f ci/pre-push ]; then
     sh ci/pre-push "$remote" "$url" < /dev/null || {
