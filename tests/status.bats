@@ -109,7 +109,7 @@ run_status() {
 # Fail unless the output has the line "$1 $2 $3 ..." and its reason holds $4.
 has_line() {
     grep -q -E "^$1 $2 $3( |$)" <<< "$output" || { printf 'no line "%s %s %s" in:\n%s\n' "$1" "$2" "$3" "$output" >&2; return 1; }
-    [[ -z ${4:-} ]] || grep -E "^$1 $2 $3( |$)" <<< "$output" | grep -q -F -e "$4" ||
+    [[ -z ${4:-} ]] || grep -q -F -e "$4" <<< "$(grep -E "^$1 $2 $3( |$)" <<< "$output")" ||
         { printf 'the line "%s %s %s" lacks "%s":\n%s\n' "$1" "$2" "$3" "$4" "$output" >&2; return 1; }
 }
 

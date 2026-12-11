@@ -64,6 +64,46 @@ shell_files() {
     [ "$status" -eq 0 ] || { shellcheck_code_counts >&2; printf '%s\n' "$output" >&2; return 1; }
 }
 
+# grep -q, -m and -L stop reading at their answer, so the writer before them can die of SIGPIPE,
+# and pipefail then turns a match into a failure (ShellCheck 0.12.0's SC2337). The standard's
+# bash files that set pipefail match from a variable or a herestring instead. A repository's own
+# ci/ scripts are its own business, so this test leaves them out.
+@test "no bash tool or test of the standard that sets pipefail pipes into grep -q, -m or -L" {
+    local shell path line checked=0
+    local -a found=()
+    while read -r shell path; do
+        [[ $shell == bash && $path == .github/standard/* ]] || continue
+        grep -q 'pipefail' "$REPO_ROOT/$path" || continue
+        checked=$((checked + 1))
+        while IFS= read -r line; do
+            found+=("$path:$line")
+        done < <(tr -d '\r' < "$REPO_ROOT/$path" | awk '
+            # A line that ends in a pipe continues on the next one; || and |& are no pipe here.
+            /^[[:space:]]*#/ && carry == "" { next }
+            {
+                text = $0
+                gsub(/\|\|/, " OR ", text)
+                gsub(/\|&/, "|", text)
+                if (carry != "") text = carry " " text; else start = NR
+                if (text ~ /\|[[:space:]]*\\?[[:space:]]*$/) { sub(/\\[[:space:]]*$/, "", text); carry = text; next }
+                carry = ""
+                n = split(text, part, /\|[[:space:]]*/)
+                for (i = 2; i <= n; i++) {
+                    if (part[i] !~ /^grep([[:space:]]|$)/) continue
+                    m = split(part[i], word, /[[:space:]]+/)
+                    for (j = 2; j <= m; j++) {
+                        if (word[j] !~ /^-/ || word[j] == "-e" || word[j] == "--") break
+                        if (word[j] ~ /^-[A-Za-z]*[qmL]/ || word[j] ~ /^--(quiet|silent|max-count|files-without-match)/) {
+                            print start; break
+                        }
+                    }
+                }
+            }')
+    done < <(shell_files)
+    (( checked >= 5 ))
+    (( ${#found[@]} == 0 )) || { printf 'pipes into grep -q, -m or -L: %s\n' "${found[@]}" >&2; return 1; }
+}
+
 @test "git stores files with a shebang and .bats files as 100755, the others as 100644" {
     local mode path want first
     while read -r mode _ _ path; do
