@@ -12,8 +12,8 @@ Each version is the GitHub release `vX.Y.Z`.
 - `install-tools` checks the version that ShellCheck, hadolint and gitleaks report without a pipe
   into `grep -q`. Under `pipefail`, a `grep -q` that stops reading early can let the tool die of
   SIGPIPE and fail a good install; ShellCheck 0.12.0 reports this as SC2337. A tool that does not
-  run now fails with its own message. A new lint test refuses such a pipe in every bash tool and
-  test of the standard that sets `pipefail`
+  run now fails with its own message. A new lint test refuses such a pipe in the standard's bash
+  tools and in its tests that set `pipefail`
 
 ## [1.5.0] - 2026-12-07
 

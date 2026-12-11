@@ -66,14 +66,16 @@ shell_files() {
 
 # grep -q, -m and -L stop reading at their answer, so the writer before them can die of SIGPIPE,
 # and pipefail then turns a match into a failure (ShellCheck 0.12.0's SC2337). The standard's
-# bash files that set pipefail match from a variable or a herestring instead. A repository's own
-# ci/ scripts are its own business, so this test leaves them out.
-@test "no bash tool or test of the standard that sets pipefail pipes into grep -q, -m or -L" {
+# bash tools (bin/, lib.bash included, which runs under its callers' pipefail) and its tests that
+# set pipefail match from a variable or a herestring instead. The check reads the options before
+# the pattern only. A repository's own ci/ scripts are its own business, so it leaves them out.
+@test "no bash tool of the standard, nor a test that sets pipefail, pipes into grep -q, -m or -L" {
     local shell path line checked=0
     local -a found=()
     while read -r shell path; do
         [[ $shell == bash && $path == .github/standard/* ]] || continue
-        grep -q 'pipefail' "$REPO_ROOT/$path" || continue
+        [[ $path == .github/standard/bin/* ]] ||
+            grep -q -E '^[[:space:]]*set [^#]*pipefail' "$REPO_ROOT/$path" || continue
         checked=$((checked + 1))
         while IFS= read -r line; do
             found+=("$path:$line")
@@ -89,8 +91,10 @@ shell_files() {
                 carry = ""
                 n = split(text, part, /\|[[:space:]]*/)
                 for (i = 2; i <= n; i++) {
-                    if (part[i] !~ /^grep([[:space:]]|$)/) continue
-                    m = split(part[i], word, /[[:space:]]+/)
+                    cmd = part[i]
+                    sub(/^command[[:space:]]+/, "", cmd)
+                    if (cmd !~ /^([^[:space:]]*\/)?grep([[:space:]]|$)/) continue
+                    m = split(cmd, word, /[[:space:]]+/)
                     for (j = 2; j <= m; j++) {
                         if (word[j] !~ /^-/ || word[j] == "-e" || word[j] == "--") break
                         if (word[j] ~ /^-[A-Za-z]*[qmL]/ || word[j] ~ /^--(quiet|silent|max-count|files-without-match)/) {
