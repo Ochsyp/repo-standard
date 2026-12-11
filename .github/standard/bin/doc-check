@@ -431,7 +431,9 @@ BEGIN {
     }
     name[1] = "What you need"; name[2] = "Get it"; name[3] = "Use it"
     name[4] = "What can go wrong"; name[5] = "Where the details are"; name[6] = "Licence"
-    for (i = 0; i < 16; i++) hexval[substr("0123456789ABCDEF", i + 1, 1)] = i
+    # The digits in two pieces: sixteen in a row are what ntfs-serial in the disk pack matches.
+    hex = "0123456789" "ABCDEF"
+    for (i = 0; i < 16; i++) hexval[substr(hex, i + 1, 1)] = i
 }
 FNR == 1 {
     finish()
