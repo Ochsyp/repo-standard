@@ -148,6 +148,29 @@ EOF
     count_is 2
 }
 
+@test "footnotes, block quotes, indented fences and comments that open mid-line read as written" {
+    {
+        printf '# Page\n\n'
+        printf 'A claim.[^1]\n\n[^1]: See the guide.\n\n'
+        printf '> %s.\n>\n> %s.\n\n' "$(words 25)" "$(words 25)"
+        printf -- '- A step:\n  - with a command:\n\n      ```sh\n      %s [x](nope.md) r12\n      ```\n\n' \
+            "$(words 40)"
+        printf 'Short. <!-- a note\n%s\n-->\n' "$(words 40)"
+    } | put docs/page.md
+    run_check
+    [ "$status" -eq 0 ]
+    [ "$output" = "" ]
+}
+
+@test "anchors: percent escapes are read, and an anchor with letters beyond ASCII is not compared" {
+    printf '# Other\n\n## \303\234bersicht\n\n## A b\n' | put docs/other.md
+    printf '# Page\n\n[a](other.md#%%C3%%BCbersicht), [b](other.md#a%%20b), [c](<other.md>).\n' |
+        put docs/page.md
+    run_check
+    has docs/page.md 3 link 'no heading of docs/other.md gives the anchor #a b'
+    count_is 1
+}
+
 @test "a heading deeper than ### is found, but not one in a code block" {
     printf '# Page\n\n## Two\n\n### Three\n\n#### Four\n\n```\n#### Code\n```\n' | put docs/page.md
     run_check
@@ -189,6 +212,13 @@ EOF
     git -C "$REPO" add README.md
     run_check
     count_is 0
+    # "More options" and "Details of the format" are no "Where the details are".
+    { printf '# Example\n\nIt copies folders. It is for anyone.\n\n'
+      printf '%s\n' '## What you need' '' '## More options' '' '## Details of the format' '' \
+          '## Get started' '' '## Install' '' '## FAQ' '' '## Docs' '' '## Licence'; } | put README.md
+    run_check
+    has README.md 13 readme-order '"Get it" belongs before "Use it"'
+    count_is 1
 }
 
 @test "length budgets: README, CONTRIBUTING and SECURITY without their blocks, docs pages unless a runbook" {

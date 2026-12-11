@@ -2,7 +2,7 @@
 # type  profile  blob-id                                   mode    path[#block[@variant]]
 standard 1.5.1
 file    all      0c3c9c971991b2943b468bf94d911cfb6dd984c4  100755  .githooks/commit-msg
-file    all      298533bf4a7f282621031cc823aec016495968d2  100644  .githooks/lib.sh
+file    all      97ac25c45051485071977ac3e676458cc9d2593b  100644  .githooks/lib.sh
 file    all      d5c698aa8c8da0560bb52304c8aafca57a0bf5c3  100755  .githooks/pre-commit
 file    all      a75b31ca1d9056f5487e50c0d1d262725236ce5f  100755  .githooks/pre-merge-commit
 file    all      e2b37abbe2110b1896fe16343a1e1480a8c19d78  100755  .githooks/pre-push
@@ -15,7 +15,7 @@ file    all      67e5d17f4956d5f8fdecc237399496f12eb63b10  100644  .github/stand
 file    all      a29ad273f519ed29d86dd3c3af12f93517b9edba  100644  .github/standard/actions.allow
 file    all      237de99e763079c5c9d02838f8ddbe7f5bbb22d2  100755  .github/standard/bin/changelog-entry
 file    all      667a7d4a2a54f93b7c0bb8ad55788f46a047d1ed  100755  .github/standard/bin/conf
-file    all      dc7eacc71d8509a41117125e831c55dcd76cf88e  100755  .github/standard/bin/doc-check
+file    all      c535f86b396787f33a7aa755d6d005dc01ae180f  100755  .github/standard/bin/doc-check
 file    all      8d8e5aed74f594a92bb103c2fc493ff2a63564d6  100755  .github/standard/bin/install-tools
 file    all      d22aeb934c3513ca17d7fdf6ba4f45ec0ffc87aa  100644  .github/standard/bin/lib.bash
 file    all      896c9969b818ba9bdbb300858c3fe95058849a25  100755  .github/standard/bin/no-skips
@@ -31,7 +31,7 @@ file    all      9014ed95df1a083e724d091582b6a3acd24f2ec7  100755  .github/stand
 file    all      7c96f4aacb3b0d8cddd410079e9778fa9ac166b4  100755  .github/standard/bin/secret-scan
 file    all      7b4e085b86bdded41a99df303c70074db80340b4  100755  .github/standard/bin/standard-check
 file    all      75dcd8459e9b49d49e0f11cb3c333a28105a7797  100755  .github/standard/tests/conf.bats
-file    all      82f7d4a833a51c505e925662d022cdbf9885f00f  100755  .github/standard/tests/doc-check.bats
+file    all      df9ca79b74555030e7a16e0ac62a1a822a156d29  100755  .github/standard/tests/doc-check.bats
 file    all      b89d28c2dfa1f6459f51bb6605109206446ad400  100755  .github/standard/tests/hooks.bats
 file    all      5b922b9bbc0b43ce419575826a09b4324e58b74b  100644  .github/standard/tests/lib.bash
 file    all      a2b0137e7a408d81f982f23fa4b2327b0ea25912  100755  .github/standard/tests/lint.bats

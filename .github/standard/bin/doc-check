@@ -59,17 +59,22 @@ if [[ -n $rev ]]; then
             GIT_INDEX_FILE=$(mixed_path "$tmp/index") git -c core.quotePath=false "$@"
     }
     snap_git read-tree "$oid" || cant "cannot read $rev"
-    (cd "$root" && snap_git checkout-index -a -f) || cant "cannot read the files of $rev"
     (cd "$root" && snap_git ls-files) > "$tmp/tracked" || cant "cannot list the files of $rev"
+    # Only the files it reads, so a filter such as Git LFS on other files never runs.
+    awk '/\.md$/ || /(^|\/)\.gitattributes$/ || $0 == ".github/standard.conf" ||
+        $0 == ".github/standard/MANIFEST"' "$tmp/tracked" > "$tmp/needed"
+    (cd "$root" && snap_git checkout-index -f --stdin < "$tmp/needed") ||
+        cant "cannot read the files of $rev"
 else
     root=$top
     snap_git() {
         git -c core.quotePath=false "$@"
     }
     git -c core.quotePath=false ls-files > "$tmp/all" || cant "cannot list the tracked files"
-    # A tracked file deleted from the work tree is not there to read or to link to.
+    # A tracked file deleted from the work tree is not there to read or to link to. A submodule
+    # is a folder.
     while IFS= read -r path; do
-        if [[ -f $path ]]; then printf '%s\n' "$path"; fi
+        if [[ -e $path ]]; then printf '%s\n' "$path"; fi
     done < "$tmp/all" > "$tmp/tracked"
 fi
 cd "$root"
@@ -242,7 +247,9 @@ function checklink(t, ln,    p, a, n, i, part, out, k, what) {
         report(ln, "link", p " is not a tracked file or folder")
         return
     }
-    if (a != "" && p ~ /\.md$/ && (p in tr) && !((p SUBSEP tolower(a)) in anchor)) {
+    a = unescape(a)
+    # tolower() changes ASCII only, so an anchor with other letters is not compared.
+    if (a != "" && p ~ /\.md$/ && (p in tr) && !wide(a) && !((p SUBSEP tolower(a)) in anchor)) {
         report(ln, "link", "no heading of " p " gives the anchor #" a)
         return
     }
@@ -252,18 +259,41 @@ function checklink(t, ln,    p, a, n, i, part, out, k, what) {
             " the link is dead there; link to its page on GitHub")
     }
 }
-# Every link target on line s: inline links and images, a reference definition, href and src.
+# s with each %XX replaced by its byte.
+function unescape(s,    out, i, h) {
+    out = ""
+    while ((i = index(s, "%")) > 0) {
+        h = toupper(substr(s, i + 1, 2))
+        if (h ~ /^[0-9A-F][0-9A-F]$/) {
+            out = out substr(s, 1, i - 1) \
+                sprintf("%c", 16 * hexval[substr(h, 1, 1)] + hexval[substr(h, 2, 1)])
+            s = substr(s, i + 3)
+        } else {
+            out = out substr(s, 1, i)
+            s = substr(s, i + 1)
+        }
+    }
+    return out s
+}
+# True when s holds a byte above ASCII.
+function wide(s,    i) {
+    for (i = 1; i <= length(s); i++) if (substr(s, i, 1) > "~") return 1
+    return 0
+}
+# Every link target on line s: inline links and images, a reference definition (not a footnote),
+# href and src. A target in <...> may hold spaces; any other ends at the first one.
 function links(s, ln,    t, r) {
     s = plain_code(s)
     r = s
     while (match(r, /\]\([^)]*\)/)) {
         t = substr(r, RSTART + 2, RLENGTH - 3)
         sub(/^ +/, "", t)
-        sub(/ .*/, "", t)
+        if (substr(t, 1, 1) == "<" && index(t, ">")) t = substr(t, 2, index(t, ">") - 2)
+        else sub(/ .*/, "", t)
         checklink(t, ln)
         r = substr(r, RSTART + RLENGTH)
     }
-    if (match(s, /^ *\[[^]]+\]:[ \t]*/)) {
+    if (match(s, /^ *\[[^]^][^]]*\]:[ \t]*/)) {
         t = substr(s, RSTART + RLENGTH)
         sub(/[ \t].*/, "", t)
         checklink(t, ln)
@@ -340,13 +370,16 @@ function slot(h,    s) {
     s = s " "
     if (s ~ /^(what you need|requirements?|prerequisites?|before you (start|begin)) /) return 1
     # Before "get": "getting started" is about use.
-    if (s ~ /^(getting started|quick ?start|use( it)?|usage|using( it)?) /) return 3
+    if (s ~ /^(get(ting)? started|quick ?start|use( it)?|usage|using( it)?) /) return 3
     if (s ~ /^(how to use( it)?|run it|running it) /) return 3
-    if (s ~ /^(get( it)?|install(ing|ation)?|download(ing)?|set ?up|setting up) /) return 2
+    # "get", "more" and "details" count only as the whole heading: "More options" is no slot.
+    if (s ~ /^(get it|install(ing|ation)?|download(ing)?|set ?up|setting up) /) return 2
+    if (s == "get ") return 2
     if (s ~ /^(what can go wrong|troubleshooting|problems|known (issues|problems)|faq) /) return 4
     if (s ~ /^when (something|it|things) goes? wrong /) return 4
-    if (s ~ /^(where the details are|(more )?details|more|documentation|docs) /) return 5
+    if (s ~ /^(where the details are|more details|documentation|docs) /) return 5
     if (s ~ /^(further reading|see also|learn more|reference) /) return 5
+    if (s == "details " || s == "more ") return 5
     if (s ~ /^(licen[cs]e|licen[cs]ing|third party|credits|copyright) /) return 6
     return 0
 }
@@ -398,6 +431,7 @@ BEGIN {
     }
     name[1] = "What you need"; name[2] = "Get it"; name[3] = "Use it"
     name[4] = "What can go wrong"; name[5] = "Where the details are"; name[6] = "Licence"
+    for (i = 0; i < 16; i++) hexval[substr("0123456789ABCDEF", i + 1, 1)] = i
 }
 FNR == 1 {
     finish()
@@ -414,13 +448,14 @@ FNR == 1 {
     t = substr(line, ind + 1)
     # A fenced code block: nothing inside counts, a Mermaid diagram included.
     if (fence != "") {
-        if (ind < 4 && match(t, substr(fence, 1, 1) == "`" ? "^`+" : "^~+") &&
+        if (match(t, substr(fence, 1, 1) == "`" ? "^`+" : "^~+") &&
             RLENGTH >= length(fence) && substr(t, RLENGTH + 1) ~ /^[ \t]*$/)
             fence = ""
         if (inblock) blocklines++
         next
     }
-    if (ind < 4 && (substr(t, 1, 3) == "```" || substr(t, 1, 3) == "~~~")) {
+    # A fence counts at any indent, as inside a nested list item.
+    if (substr(t, 1, 3) == "```" || substr(t, 1, 3) == "~~~") {
         match(t, substr(t, 1, 1) == "`" ? "^`+" : "^~+")
         fence = substr(t, 1, RLENGTH)
         if (inblock) blocklines++
@@ -443,6 +478,11 @@ FNR == 1 {
         next
     }
     if (inblock) { blocklines++; next }
+    # A comment that opens later on the line and closes on a later one: the rest is skipped.
+    if (match(t, /<!--/) && !index(substr(t, RSTART + 4), "-->")) {
+        t = substr(t, 1, RSTART - 1)
+        comment = 1
+    }
     # A heading, as # to ######, with up to three spaces before it.
     hl = 0
     if (ind < 4 && match(t, /^#+([ \t]|$)/)) {
@@ -493,17 +533,18 @@ FNR == 1 {
         codes(substr(t, hl + 1), FNR)
         next
     }
-    if (t == "") { unit_end(); next }
-    # Tables, reference definitions and HTML lines hold no prose, but links and codes.
-    if (substr(t, 1, 1) == "|" || t ~ /^\[[^]]+\]:/ ||
+    # A block quote reads as prose, and a bare ">" ends its paragraph.
+    while (match(t, /^> ?/)) t = substr(t, RLENGTH + 1)
+    if (t ~ /^[ \t]*$/) { unit_end(); next }
+    # Tables, reference definitions and HTML lines hold no prose, but links and codes. A footnote
+    # is prose.
+    if (substr(t, 1, 1) == "|" || t ~ /^\[[^]^][^]]*\]:/ ||
         (t ~ /^<\/?[A-Za-z]/ && t !~ /^<[A-Za-z][A-Za-z0-9+.-]*:/)) {
         unit_end()
         if (ck != "block" && ck != "blocksec") links(t, FNR)
         codes(t, FNR)
         next
     }
-    # A block quote reads as prose.
-    while (match(t, /^> ?/)) t = substr(t, RLENGTH + 1)
     if (match(t, /^([-*+]|[0-9]+[.)])([ \t]|$)/)) {
         unit_start(FNR, 1)
         t = substr(t, RLENGTH + 1)
@@ -526,7 +567,11 @@ if (( found == 0 )); then
     exit 0
 fi
 what="$found findings in $files files"
-if (( found == 1 )); then what="1 finding in 1 file"; elif (( files == 1 )); then what="$found findings in 1 file"; fi
+if (( found == 1 )); then
+    what="1 finding in 1 file"
+elif (( files == 1 )); then
+    what="$found findings in 1 file"
+fi
 if [[ $mode == fail ]]; then
     error "$what; docs/writing.md, What doc-check checks, says how to fix each"
     exit 1
