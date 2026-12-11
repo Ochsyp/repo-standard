@@ -7,6 +7,8 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-11
+
 ### Fixed
 
 - `install-tools` checks the version that ShellCheck, hadolint and gitleaks report without a pipe
@@ -412,7 +414,8 @@ Each version is the GitHub release `vX.Y.Z`.
   request passes; `standard-check` still holds the release pull request to the whole MANIFEST
   (phase 2)
 
-[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/Ochsyp/repo-standard/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/Ochsyp/repo-standard/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Ochsyp/repo-standard/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/Ochsyp/repo-standard/compare/v1.3.0...v1.3.1
