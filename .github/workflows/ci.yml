@@ -1,6 +1,7 @@
 # CI of the repository standard: the same file in every repository (.github/standard/MANIFEST);
 # change it in repo-standard, never here. standard checks the standard's copies, the privacy rules
-# over the tree, VERSION, CHANGELOG.md and the pull request, and says what the other jobs run.
+# over the tree, the documents, VERSION, CHANGELOG.md and the pull request, and says what the other
+# jobs run.
 # lint, test and system run this repository's ci/<stage>; image builds and smoke-tests the
 # container image; hooks-windows runs the hook tests in Git Bash where minutes are free.
 # all-passed is the check a ruleset requires. Actions are pinned to commit SHAs.
@@ -83,6 +84,8 @@ jobs:
       - run: .github/standard/bin/no-skips "$RUNNER_TEMP"/*.tap
       - name: Privacy rules over the tree
         run: sh .githooks/privacy-scan --tracked
+      - name: The documents keep to docs/writing.md (warnings only, unless DOC_CHECK=fail)
+        run: .github/standard/bin/doc-check
       - name: VERSION, CHANGELOG.md and the release tags
         env:
           EVENT: ${{ github.event_name }}

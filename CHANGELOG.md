@@ -7,6 +7,13 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `docs/writing.md`, the writing rules: the basics, seven rules for the shape of a document, and
+  what `doc-check` checks. Every repository gets it as a copy, kept out of its release archive
+- `doc-check` holds README, CONTRIBUTING, SECURITY, docs/ and new CHANGELOG bullets to those
+  rules in the `standard` job. It warns by default; `DOC_CHECK=fail` fails CI and the push
+
 ## [1.5.1] - 2026-12-11
 
 ### Fixed
