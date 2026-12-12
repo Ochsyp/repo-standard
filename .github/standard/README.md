@@ -122,6 +122,12 @@ It also checks the contracts of `ci.yml`, `secret-scan.yml` and `release.yml`. A
 `CHANGELOG.md` and the tags `vX.Y.Z`. `CONTRIBUTING.md`, Releasing, gives the steps; under
 `RELEASE_KIND=legacy`, the repository's own release text does, where it has one.
 
+### Documents
+
+`docs/writing.md` holds the writing rules, and `bin/doc-check` checks the documents against them.
+`DOC_CHECK=warn`, the default, shows the findings as warnings; `DOC_CHECK=fail` fails CI and the
+push on one.
+
 ### The secret scan
 
 `secret-scan.yml` runs `bin/secret-scan`:

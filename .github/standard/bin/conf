@@ -36,7 +36,7 @@ set -eu
 # The keys, in the order --print prints them.
 keys="NAME VISIBILITY ROLE LICENSE CI_RUNNER CI_STAGES CI_WEEKLY PYTHON PS_MODULES \
 IMAGE_PLATFORMS RELEASE_KIND RELEASE_RUNNER RELEASE_MANIFEST RELEASE_ASSETS VERSION_COPY SEAL \
-PRIVACY_RULES PRIVACY_ALLOW PRIVACY_HISTORY_ACCEPT MAX_BLOB_KB"
+DOC_CHECK PRIVACY_RULES PRIVACY_ALLOW PRIVACY_HISTORY_ACCEPT MAX_BLOB_KB"
 
 usage() {
     echo "usage: conf --check [FILE|-] | --get KEY [FILE|-] | --print [FILE|-] | --allow-lines FILE | --defaults | --ci [FILE] | --samples KIND" >&2
@@ -251,6 +251,7 @@ if [ "$mode" != --defaults ]; then
             form["RELEASE_MANIFEST"] = "a file name"
             form["RELEASE_ASSETS"] = "relative paths, each once"
             form["VERSION_COPY"] = "a relative path, |, and a line that holds X.Y.Z once"
+            form["DOC_CHECK"] = "warn or fail"
             form["PRIVACY_RULES"] = "rule packs, each once"
             form["PRIVACY_ALLOW"] = "KIND PATH-ERE VALUE-ERE: a rule kind (never denylist), a path ERE that starts with ^, a value ERE anchored with ^ and $, neither with | outside parentheses"
             form["PRIVACY_HISTORY_ACCEPT"] = "a full commit SHA and a rule kind (never denylist)"
@@ -279,6 +280,7 @@ if [ "$mode" != --defaults ]; then
             else if (k == "CI_RUNNER" || k == "RELEASE_RUNNER") ok = v == "ubuntu" || v == "windows"
             else if (k == "CI_STAGES") ok = words(v, "lint test system")
             else if (k == "CI_WEEKLY" || k == "SEAL") ok = v == "yes" || v == "no"
+            else if (k == "DOC_CHECK") ok = v == "warn" || v == "fail"
             else if (k == "PYTHON") ok = v == "" || v ~ /^3\.[0-9]+$/
             else if (k == "PS_MODULES") ok = words(v, "pester psscriptanalyzer")
             else if (k == "IMAGE_PLATFORMS") ok = words(v, "linux/amd64 linux/arm64")
@@ -388,7 +390,7 @@ print_values() {
             repeat["VERSION_COPY"] = repeat["PRIVACY_ALLOW"] = repeat["PRIVACY_HISTORY_ACCEPT"] = 1
             d["ROLE"] = "consumer"; d["LICENSE"] = "MIT"; d["CI_RUNNER"] = "ubuntu"
             d["CI_STAGES"] = "test"; d["CI_WEEKLY"] = "no"; d["RELEASE_RUNNER"] = "ubuntu"
-            d["MAX_BLOB_KB"] = "1024"; d["SEAL"] = "no"
+            d["MAX_BLOB_KB"] = "1024"; d["SEAL"] = "no"; d["DOC_CHECK"] = "warn"
             # Without the line the base pack runs: leaving a key out never turns the packs off.
             d["PRIVACY_RULES"] = "base"
         }

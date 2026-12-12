@@ -42,6 +42,7 @@ RELEASE_RUNNER=ubuntu
 RELEASE_MANIFEST=example-release.json
 RELEASE_ASSETS=
 SEAL=no
+DOC_CHECK=warn
 PRIVACY_RULES=base
 MAX_BLOB_KB=1024" ]
 }
@@ -106,7 +107,8 @@ MAX_BLOB_KB=1024" ]
         PS_MODULES=pester-extra IMAGE_PLATFORMS=linux/386 RELEASE_KIND=deb 'RELEASE_KIND=zip tar' \
         RELEASE_RUNNER=mac RELEASE_MANIFEST=dir/file.json RELEASE_ASSETS=../outside \
         RELEASE_ASSETS=/abs 'VERSION_COPY=file' 'VERSION_COPY=../f|X.Y.Z' \
-        'VERSION_COPY=f|X.Y.Z X.Y.Z' SEAL=maybe 'PRIVACY_RULES=base extra' MAX_BLOB_KB=0 \
+        'VERSION_COPY=f|X.Y.Z X.Y.Z' SEAL=maybe DOC_CHECK=error DOC_CHECK= \
+        'PRIVACY_RULES=base extra' MAX_BLOB_KB=0 \
         MAX_BLOB_KB=12345678 MAX_BLOB_KB=1k; do
         write_config "$bad"
         run_conf --check "$FILE"
@@ -131,6 +133,17 @@ MAX_BLOB_KB=1024" ]
     run_conf --get SEAL "$FILE"
     [ "$status" -eq 0 ]
     [ "$output" = yes ]
+}
+
+@test "DOC_CHECK defaults to warn and takes fail" {
+    write_config
+    run_conf --get DOC_CHECK "$FILE"
+    [ "$status" -eq 0 ]
+    [ "$output" = warn ]
+    write_config DOC_CHECK=fail
+    run_conf --get DOC_CHECK "$FILE"
+    [ "$status" -eq 0 ]
+    [ "$output" = fail ]
 }
 
 @test "PRIVACY_RULES defaults to base, so a config without the line scans; empty is a choice" {
