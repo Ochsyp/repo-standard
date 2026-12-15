@@ -585,6 +585,30 @@ named_home() {
     [[ $output != *"read stdin"* ]]
 }
 
+@test "pre-push refuses a CHANGELOG line that breaks the form in the pushed commit, and passes it fixed" {
+    local head
+    head=$(printf '%s\n' '# Changelog' '' '## [Unreleased]' '' '- A first line.')
+    make_repo
+    stage CHANGELOG.md "$head"
+    commit_unchecked "docs: a changelog"
+    add_remote
+    git -C "$REPO" switch -q -c feat/example
+    stage CHANGELOG.md "$head"$'\n'"- $(printf 'w%.0s' {1..99})"
+    commit_unchecked "docs: a long line"
+    run_pre_push refs/heads/feat/example
+    [ "$status" -eq 1 ]
+    [[ $output == *"CHANGELOG.md:6: a line the pull request adds is longer than 100 columns"* ]]
+    [[ $output == *"changelog-entry refused the push"* ]]
+    # An edit that is not committed leaves the verdict as it is.
+    printf '%s\n' "$head" '- Short.' > "$REPO/CHANGELOG.md"
+    run_pre_push refs/heads/feat/example
+    [ "$status" -eq 1 ]
+    git -C "$REPO" add CHANGELOG.md
+    commit_unchecked "docs: a short line"
+    run_pre_push refs/heads/feat/example
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+}
+
 @test "privacy-scan runs under dash" {
     need command dash
     make_repo
