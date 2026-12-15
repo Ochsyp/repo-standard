@@ -352,6 +352,25 @@ run_askpass() {
     refute_sealed 1.1.0
 }
 
+@test "a relative RELEASE_SEAL_ASKPASS counts from the folder the tool runs in" {
+    cd "$BATS_TEST_TMPDIR"
+    RELEASE_SEAL_ASKPASS=./askpass run_seal seal --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    has $'sealed\tseal/v1.1.0\t'
+}
+
+@test "seal stops before signing when the askpass beside the tool is missing" {
+    local tool=$BATS_TEST_TMPDIR/install
+    mkdir -p "$tool"
+    cp "$REPO_ROOT/tools/release-seal" "$tool/release-seal"
+    unset RELEASE_SEAL_ASKPASS
+    run --separate-stderr env PATH="$REPO_ROOT/.github/standard/tests/stub-bin:$PATH" \
+        bash "$tool/release-seal" seal --repo "$SLUG" --version 1.1.0 --home "$SEAL_HOME"
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"no passphrase prompt: release-seal-askpass beside the tool is missing or not executable"* ]]
+    refute_sealed 1.1.0
+}
+
 @test "outside Windows, a cancelled ksshaskpass prompt seals and pushes nothing" {
     prompt_stubs Linux
     SEAL_TEST_CANCEL=1 run_seal seal --repo "$SLUG" --version 1.1.0
