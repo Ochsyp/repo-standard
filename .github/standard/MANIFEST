@@ -21,7 +21,7 @@ file    all      fe115bffd14e5029e316e21240fdfdd670d404a2  100644  .github/stand
 file    all      896c9969b818ba9bdbb300858c3fe95058849a25  100755  .github/standard/bin/no-skips
 file    all      0cfb2b62c2520808cbd839c13ac4cb1373b1c4ad  100755  .github/standard/bin/pr-text
 file    all      2862d99e304d411b863b54b91452f44d62749af2  100755  .github/standard/bin/pr-title
-file    all      0c35ef5045721080dc1564ab5e9d87cdf3024f9c  100755  .github/standard/bin/release-build
+file    all      9a94e4d859211e5941e065d6f1ee0c6ee8a193fb  100755  .github/standard/bin/release-build
 file    all      bb7f1ce139499e4cf591772935eeb916168adf05  100755  .github/standard/bin/release-draft
 file    all      011516f4e0fe9f5b1cfb17e719579fb03ad3ac50  100755  .github/standard/bin/release-meta
 file    all      cd030c99dcea29aae9549613dc1e0ac650fe4edb  100755  .github/standard/bin/release-prepare
@@ -37,7 +37,7 @@ file    all      5b922b9bbc0b43ce419575826a09b4324e58b74b  100644  .github/stand
 file    all      a2b0137e7a408d81f982f23fa4b2327b0ea25912  100755  .github/standard/tests/lint.bats
 file    all      94cf502b2a142c99c4667ada680e03923768f9f6  100755  .github/standard/tests/privacy-scan.bats
 file    all      43ecb760af6c408d796f120d308d546bde7e5cae  100755  .github/standard/tests/release-meta.bats
-file    all      be146511105e0bbee8faf41676e28e4d5cc82e1d  100755  .github/standard/tests/release-tools.bats
+file    all      0132cc5fc1bca3d3aac0d3d32c93b797e07a0510  100755  .github/standard/tests/release-tools.bats
 file    all      740269bdf3d9ac8a9879f435496d613eab940b8d  100755  .github/standard/tests/secret-scan.bats
 file    all      745b2e1877a91a6c45d54dba8946200dba3a4f44  100755  .github/standard/tests/standard-check.bats
 file    all      0dc7bf3a939fcbe91f4e89701b19d8374d0f9698  100755  .github/standard/tests/stub-bin/docker

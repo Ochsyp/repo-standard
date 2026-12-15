@@ -30,6 +30,9 @@ Each version is the GitHub release `vX.Y.Z`.
 - `release-build --compare DIR` builds the checked-out commit and compares it with a draft's
   assets in `DIR`, file by file. Another zlib packs the same files into other bytes, so the
   archive passes when its entries are equal, and the tool says when only the compression differs
+- `release-build --compare DIR --out KEEP` keeps that local build in `KEEP`, as `--out` writes
+  it, whether the compare passes or fails, so the entry that differs can be looked at. A `KEEP`
+  that is not empty or lies in `DIR` is refused before the build
 
 ### Changed
 
