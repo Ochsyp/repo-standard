@@ -261,10 +261,12 @@ EOF
 }
 
 # Release 1.0.0 at $REPO, of the kind $1 (zip or tar), with a long file so that two deflate
-# levels pack it differently. Its release build's assets stand in for the draft: DRAFT is their
-# folder and ARCHIVE the archive's name.
+# levels pack it differently, and the further files that follow. Its release build's assets stand
+# in for the draft: DRAFT is their folder and ARCHIVE the archive's name.
 compare_repo() {
+    local file
     release_repo "$1" 'RELEASE_ASSETS=example-release.json'
+    for file in "${@:2}"; do printf 'one\n' > "$REPO/$file"; done
     printf 'one\n' > "$REPO/a.txt"
     printf 'bee\n' > "$REPO/b.txt"
     seq 1 4000 > "$REPO/long.txt"
@@ -379,7 +381,7 @@ side_commit() {
 
 @test "release-build --compare names the tar entry that differs in its contents, mode or place" {
     local rev x=$BATS_TEST_TMPDIR/x
-    compare_repo tar
+    compare_repo tar 'café.txt'
     # The same size, so only the contents tell.
     printf 'two\n' > "$REPO/a.txt"
     rev=$(side_commit)
@@ -387,6 +389,13 @@ side_commit() {
     tool release-build --compare "$DRAFT"
     [ "$status" -eq 1 ]
     [[ $stderr == *"the entry example-1.0.0/a.txt differs in its contents"* ]]
+    # Under the C locale tar escapes this name in its listings; the entry is still named.
+    printf 'two\n' > "$REPO/café.txt"
+    rev=$(side_commit)
+    repack "$rev"
+    LC_ALL=C tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the entry example-1.0.0/café.txt differs in its contents"* ]]
     chmod +x "$REPO/b.txt"
     rev=$(side_commit)
     repack "$rev"
