@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 # conf.bats of the repository standard: the same file in every repository; never edit it here.
 # The parser of .github/standard.conf: keys, value forms, repeats, required keys, defaults, the
-# modes, the limits on PRIVACY_ALLOW and PRIVACY_HISTORY_ACCEPT, and that no message shows a
-# value from the file. Every value is synthetic.
+# modes, the limits on PRIVACY_ALLOW and PRIVACY_HISTORY_ACCEPT, that no message shows a
+# value from the file, and that make_repo is safe for tests that run side by side. Every value
+# is synthetic.
 
 # The sh -c scripts are single-quoted, ~ stays literal in git config values, and bats runs each
 # test in a subshell, all on purpose.
@@ -492,4 +493,36 @@ out() {
         run_conf --samples "$kind"
         [ "$status" -eq 0 ] || { printf 'no samples: %s\n' "$kind" >&2; return 1; }
     done < <(awk -F '|' '!/^#/ && NF { print $1 }' "$REPO_ROOT"/.githooks/rules/*)
+}
+
+# make_repo of lib.bash, which every suite shares, under `bats --jobs N`: two tests of one file
+# that start together must not copy a template the other is still building.
+@test "make_repo gives whole repositories when two tests build its template at once" {
+    local round side pid
+    local -a pids
+    for round in $(seq 20); do
+        local BATS_FILE_TMPDIR="$BATS_TEST_TMPDIR/round-$round"
+        pids=()
+        for side in a b; do
+            (
+                BATS_TEST_TMPDIR="$BATS_FILE_TMPDIR/$side"
+                mkdir -p "$BATS_TEST_TMPDIR"
+                make_repo
+            ) &
+            pids+=("$!")
+        done
+        for pid in "${pids[@]}"; do
+            wait "$pid" || { printf 'round %s: make_repo failed\n' "$round" >&2; return 1; }
+        done
+        for side in a b; do
+            REPO="$BATS_FILE_TMPDIR/$side/repo"
+            git -C "$REPO" rev-parse -q --verify HEAD > /dev/null &&
+                [ "$(git -C "$REPO" config core.hooksPath)" = .githooks ] &&
+                [ -f "$REPO/.githooks/pre-commit" ] &&
+                [ -f "$REPO/.github/standard/bin/conf" ] ||
+                { printf 'round %s: repository %s is not whole\n' "$round" "$side" >&2; return 1; }
+        done
+        run compgen -G "$BATS_FILE_TMPDIR/template-repo?*"
+        [ "$status" -ne 0 ] || { printf 'round %s: left behind: %s\n' "$round" "$output" >&2; return 1; }
+    done
 }

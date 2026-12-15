@@ -30,7 +30,7 @@ file    all      26177c10dc9950882f61721367d39c36e828bf83  100755  .github/stand
 file    all      9014ed95df1a083e724d091582b6a3acd24f2ec7  100755  .github/standard/bin/run-stage
 file    all      7c96f4aacb3b0d8cddd410079e9778fa9ac166b4  100755  .github/standard/bin/secret-scan
 file    all      7b4e085b86bdded41a99df303c70074db80340b4  100755  .github/standard/bin/standard-check
-file    all      3184e45f2037fb0a917a214471126cbc1577b234  100755  .github/standard/tests/conf.bats
+file    all      cccc58b1506f90e1c0e089aa56a40200f4117909  100755  .github/standard/tests/conf.bats
 file    all      df9ca79b74555030e7a16e0ac62a1a822a156d29  100755  .github/standard/tests/doc-check.bats
 file    all      cb48ddddd4efea4211d8e3f8455b8e98ed2270da  100755  .github/standard/tests/hooks.bats
 file    all      5b922b9bbc0b43ce419575826a09b4324e58b74b  100644  .github/standard/tests/lib.bash
