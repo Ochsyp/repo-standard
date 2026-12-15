@@ -18,8 +18,12 @@ flowchart TD
 1. `.github/standard/bin/release-prepare` writes the release pull request `chore/release-X.Y.Z`:
    `VERSION`, the `VERSION_COPY` files, and the `CHANGELOG.md` section with its links. Its body
    names the dependency updates since the last release. CI checks the version, the date and the
-   links. For a zip, tar or stack release, the `release` workflow builds it twice and compares
-   the builds.
+   links.
+
+   For a zip, tar or stack release, the dry run of the `release` workflow builds it twice and
+   compares the builds. It runs on every pull request that touches the release files:
+   `VERSION`, `.gitattributes`, the config, the `release` and `image` workflows, and
+   `.github/standard/bin/release-*` or `ci/release-*`.
 2. The maintainer reviews and squash-merges it. The push to `main` that changes `VERSION` runs
    the `release` workflow on that commit:
    - the checks of `ci`;
@@ -32,7 +36,8 @@ flowchart TD
    with a local build, file by file. Then the maintainer clicks **Publish release**, and GitHub
    creates the tag and the immutable release. The `verify` job then checks the published release,
    and the maintainer looks for it to pass.
-4. Then the maintainer seals the release with the seal tool, from its install folder:
+4. Then the maintainer seals the release with the seal tool, from its install folder. The tool
+   comes from a published release of repo-standard, never from a clone:
    - On Linux, in a terminal of the desktop session, run
      `./release-seal check --repo OWNER/NAME --version X.Y.Z`. Read what it prints: each check
      the tool ran, the release's commit and pull request, and the commits since the last seal.

@@ -16,8 +16,8 @@ flowchart LR
 ```
 
 1. The change is merged in repo-standard, which publishes it in a release `vX.Y.Z`.
-2. A sync writes that release's copies and blocks into this repository, in a pull request from a
-   `chore/standard-X.Y.Z` branch.
+2. The maintainer makes a branch `chore/standard-X.Y.Z` from an up-to-date `main`. A sync writes
+   that release's copies and blocks into it, for one pull request.
 3. CI fails when a copy or block differs from the MANIFEST, or changes on a branch other than
    `chore/standard-*`.
 4. The maintainer reviews and merges the pull request.

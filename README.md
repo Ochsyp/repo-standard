@@ -20,7 +20,8 @@ flowchart LR
 2. Each release `vX.Y.Z` is immutable. `.github/standard/MANIFEST` lists every copy and block it
    ships, with its blob id.
 3. `tools/sync`, run from a clone of a published release, writes the copies and blocks into a
-   repository, on a branch `chore/standard-X.Y.Z`.
+   repository's worktree. The maintainer makes its branch `chore/standard-X.Y.Z` from an
+   up-to-date `main` first; sync makes no branch.
 4. In that repository, `standard-check` fails CI on any copy or block that differs from the
    `MANIFEST`. A repository never edits the copies.
 5. `tools/status` audits every repository, read-only.
@@ -52,11 +53,11 @@ of that file would need otherwise.
 
 The tools:
 
-- `tools/sync` writes a release into a repository (CONTRIBUTING.md, Adopting a repository), and
-  `tools/status` audits the repositories.
+- `tools/sync` and `tools/status`, which How it works and Use it describe; CONTRIBUTING.md,
+  Adopting a repository, has the first sync.
 - `tools/manifest` writes `.github/standard/MANIFEST`. `tools/consumer-suite` builds a scratch
-  consumer, a throwaway repository that holds only the copies, for the tests (CONTRIBUTING.md,
-  Checks).
+  consumer for the tests: a throwaway repository with only what the `MANIFEST` vendors, plus files
+  of its own (CONTRIBUTING.md, Checks).
 - The seal tool, for the repositories that set `SEAL=yes`, is `tools/release-seal`. It comes with
   `tools/release-seal-askpass`, the passphrase prompt it opens, and `tools/release-seal.ps1`, its
   dialog for Windows (`docs/maintainer.md`, The seal tool).
@@ -79,8 +80,8 @@ repository, gives the clone command and every step of a first adoption.
 - **Adopt** a repository once: `tools/sync --init`, as CONTRIBUTING.md, Adopting a repository,
   says.
 - **Update** a repository after each release, when its maintainer next works on it. From a clone
-  of the published tag, `tools/sync --to DIR` writes the release into the worktree `DIR`, which
-  is on a branch `chore/standard-X.Y.Z`. It prints the pull request text.
+  of the published tag, `tools/sync --to DIR` writes the release into the worktree `DIR`, on its
+  branch `chore/standard-X.Y.Z` (How it works, step 3). It prints the pull request text.
 - **Audit** every repository with `tools/status REPO...`. It prints one line per check,
   `<repo> <check> ok|warn|FAIL <reason>`.
 - **Check** that it works: every line of `tools/status` says `ok`, and in the repository
@@ -90,9 +91,9 @@ repository, gives the clone command and every step of a first adoption.
 
 | What you see | Why, and what to do |
 |---|---|
-| `standard-check` fails on a copy or block | it was edited in the repository; undo the edit, since a change belongs in repo-standard |
+| `standard-check` fails on a copy or block | the message names the rule. A copy or block was edited here: undo the edit, since a change belongs in repo-standard. The config switched `VISIBILITY` or `SEAL` without a sync: sync on `chore/standard-X.Y.Z`. A copy changed on a branch other than `chore/standard-*`: move the change there |
 | `tools/sync` refuses | the message says why; Get it above says which clone it takes, and CONTRIBUTING.md, Release contract, which releases |
-| a hook refuses a commit | the change holds a private value; use the synthetic values of CONTRIBUTING.md, Test data |
+| a hook refuses a commit | the message names the reason: a commit on `main`, a changed copy, a file above `MAX_BLOB_KB`, or a private value. For a private value, use the synthetic values of CONTRIBUTING.md, Test data |
 | `tools/status` says `FAIL` | the line names the repository, the check and the reason |
 
 `tools/sync` exits 1 when it refuses and 2 when a step cannot run. `tools/status` exits 1 with a

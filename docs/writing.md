@@ -67,15 +67,16 @@ A reader who has never seen the file is the goal, not a short file. Keep one lin
 
 Before:
 
-> It returns 0 when done, 1 when it refused or failed, 2 when the stick is missing.
+> Before the push, run the tests, check that `CHANGELOG.md` has an entry and make sure that the
+> title follows Conventional Commits.
 
 After:
 
-| Exit | Meaning |
-|---|---|
-| 0 | done |
-| 1 | refused or failed |
-| 2 | the stick is missing |
+Before the push:
+
+- run the tests;
+- check that `CHANGELOG.md` has an entry;
+- make sure that the title follows Conventional Commits.
 
 ### Rule 2: a table beats a list
 

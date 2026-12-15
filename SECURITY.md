@@ -42,8 +42,8 @@ also fetches and pushes, as Known exposure says.
 
 ## Data that stays private
 
-The denylists stay on the maintainer's machine. The hooks and the tools print counts and kinds,
-never a term or a matched value.
+The denylists stay on the maintainer's machine. The hooks and the tools print places, counts and
+kinds, never a term or a matched value.
 
 <!-- standard:begin automated-checks -->
 ## Automated checks

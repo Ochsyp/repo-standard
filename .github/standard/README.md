@@ -16,20 +16,23 @@ sync.
 ## Sync
 
 `tools/sync` of repo-standard runs from a clone at a published release. It writes that release's
-copies and blocks into this repository's worktree, which is on a branch `chore/standard-X.Y.Z`,
-and prints the pull request text. That pull request changes nothing else, except the config when
-it switches `VISIBILITY` or `SEAL` or moves off `RELEASE_KIND=legacy`. A first adoption runs
-`tools/sync --init`; repo-standard's `CONTRIBUTING.md`, Adopting a repository, lists every step
-and the GitHub settings.
+copies and blocks into this repository's worktree, on a branch `chore/standard-X.Y.Z` that the
+maintainer makes from an up-to-date `main` first. It prints the pull request text. That pull
+request changes nothing else, except the config when it switches `VISIBILITY` or `SEAL` or moves
+off `RELEASE_KIND=legacy`.
+
+A first adoption runs `tools/sync --init`; repo-standard's `CONTRIBUTING.md`, Adopting a
+repository, lists every step and the GitHub settings.
 
 ## Test
 
 ```sh
-.github/standard/bin/install-tools bats
+PATH=$(.github/standard/bin/install-tools bats):$PATH
 bats .github/standard/tests/
 ```
 
-`install-tools` installs the pinned bats and prints its folder. In Git Bash on Windows, run the
+`install-tools` installs the pinned bats and prints its folder, which the first line puts on
+`PATH`. In Git Bash on Windows, run the
 suites one file at a time, and leave `lint.bats` to Linux. CI runs them in the job `standard`.
 
 ## Rules
@@ -45,8 +48,23 @@ The rules that the copies hold this repository to. Tools and their error message
   `VERSION_COPY`.
 - `templates/standard.conf` in repo-standard lists every key with its default. Without a
   `PRIVACY_RULES` line, the `base` pack runs.
-- `RELEASE_KIND=image` needs `IMAGE_PLATFORMS`, and `SEAL=yes` needs `VISIBILITY=public`.
+- `ROLE` is `consumer`, the default, or `source`, which only repo-standard has.
+- A profile is the group of a `MANIFEST` entry: `all`, `release`, `mit`, `public`, `private` or
+  `seal`. Every repository gets `all` and `release`; the config selects the others from
+  `LICENSE`, `VISIBILITY` and `SEAL`.
+- `RELEASE_KIND=image` needs `IMAGE_PLATFORMS`. `SEAL=yes` needs `VISIBILITY=public` and a
+  `RELEASE_KIND` other than `legacy`.
 - The hooks read the config from `HEAD`, so a change to it takes effect once it is committed.
+
+`RELEASE_KIND` says what a release is:
+
+| Value | The release |
+|---|---|
+| `zip` | a `.zip` archive |
+| `tar` | a `.tar.gz` archive |
+| `stack` | a `.tar.gz` archive, built as for `tar` |
+| `image` | a container image for the platforms of `IMAGE_PLATFORMS` |
+| `legacy` | whatever the repository's own `release.yml` and `image.yml` build, until its release adoption |
 
 `CI_SYSTEM_ARCH` names the architectures of the `system` stage: `amd64`, `arm64`, or both,
 space-separated; without the line, `amd64`.
@@ -85,8 +103,8 @@ space-separated; without the line, `amd64`.
 - **8.** A path the standard removed does not come back: `.github/workflows/tests.yml`,
   `.github/workflows/validate.yml`, `.githooks/denylist.sh` and `.gitleaks.toml`.
 - **9.** In repo-standard only: its own documents hold the blocks its config selects, and the
-  `MANIFEST` equals the one rebuilt from the tree. A `MANIFEST` that differs is an error on the
-  release pull request and a notice otherwise.
+  `MANIFEST` equals the one rebuilt from the commit in CI, and from the index locally. A
+  `MANIFEST` that differs is an error on the release pull request and a notice otherwise.
 - **10.** On a pull request, a change that loosens a check comes in a `chore/privacy-*` pull request of
   its own, from this repository, that changes only `.github/standard.conf`, `.gitleaksignore`
   and `CHANGELOG.md`. Loosening means:
@@ -140,7 +158,8 @@ It also checks the contracts of `ci.yml`, `secret-scan.yml` and `release.yml`. A
 
 The archive of a zip, tar or stack release holds `NAME-X.Y.Z/VERSION` with the one line `X.Y.Z`
 of its version:
-- `bin/release-build` refuses a build without it, the dry run on a pull request included;
+- `bin/release-build` refuses a build without it, the dry run of CONTRIBUTING.md, Releasing,
+  step 1, included;
 - the `verify` job fails a published release without it.
 
 So a `ci/release-build` that packs a list of its own adds `VERSION` to it.
@@ -148,8 +167,7 @@ So a `ci/release-build` that packs a list of its own adds `VERSION` to it.
 ### Documents
 
 `docs/writing.md` holds the writing rules, and `bin/doc-check` checks the documents against them.
-`DOC_CHECK=warn`, the default, shows the findings as warnings; `DOC_CHECK=fail` fails CI and the
-push on one.
+`DOC_CHECK` sets whether a finding warns or fails (`docs/writing.md`, Warn, then fail).
 
 ### The secret scan
 

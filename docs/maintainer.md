@@ -10,7 +10,8 @@ worked on. None of it sits in a repository.
 ## Git setup
 
 The settings that CONTRIBUTING.md, Workflow and Guard rails, rely on sit in one file on the
-maintainer's machine, never in a repository. `PATH-TO` stands for a folder of that machine.
+maintainer's machine, never in a repository. `PATH-TO` stands for a folder of that machine,
+`OWNER` for the GitHub account that owns the repositories, and `NAME` for one repository.
 
 ```
 [core]
@@ -58,15 +59,17 @@ PC:
 | Asks for the passphrase | in KDE's prompt, in the desktop session | in its own dialog |
 | Starts | from a terminal, with no shortcut | from a shortcut per repository |
 
-The maintainer installs or updates it only from a published, immutable release:
+The maintainer installs or updates it only from a published, immutable release. `FOLDER` stands
+for the tool's own folder, outside every git work tree:
 
-1. Download the three files into a folder of their own, outside every git work tree:
+1. Download the three files into `FOLDER`. For an update, add `--clobber`, which replaces the
+   files already there:
 
    ```sh
    gh release download vX.Y.Z -R OWNER/repo-standard --pattern 'release-seal*' --dir FOLDER
    ```
 
-2. Verify each of the three files; any failure stops the install:
+2. Verify each of the three files, with `FILE` for its name; any failure stops the install:
 
    ```sh
    gh release verify-asset vX.Y.Z FOLDER/FILE -R OWNER/repo-standard
@@ -82,5 +85,5 @@ The maintainer installs or updates it only from a published, immutable release:
    powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "FOLDER\release-seal.ps1" -Repo OWNER/NAME
    ```
 
-The tool keeps its mirrors in `FOLDER/mirrors/`, and its seal tag is `seal/vX.Y.Z`. SECURITY.md,
+The tool keeps its mirrors in `FOLDER/mirrors/`. SECURITY.md,
 Known exposure, says what it does and never does.

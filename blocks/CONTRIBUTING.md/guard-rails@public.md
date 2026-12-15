@@ -32,8 +32,8 @@ Two sources say what is private:
 A refusal names the file, the line and the kind of finding, never the value.
 
 The maintainer's git configuration turns the hooks on and loads the denylists for every clone of
-this repository's GitHub URL. In any other clone, such as one made from a local path, the hooks
-are off. Turn them on once, right after cloning:
+this repository's GitHub URL. In any other clone of this repository, such as one made from a
+local path, the hooks are off. Turn them on once, right after cloning:
 
 ```sh
 git config core.hooksPath .githooks

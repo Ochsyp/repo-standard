@@ -30,9 +30,10 @@ holds for the maintainer too.
 
 One pull request holds one phase or one change.
 
-Work on this repository happens only on a machine with the maintainer's git configuration, never
-in a hosted environment such as a codespace or a cloud workspace. Guard rails below says what that
-configuration does, and what any other clone needs, such as one made from a local path.
+The maintainer works on this repository only on a machine with the maintainer's git
+configuration, never in a hosted environment such as a codespace or a cloud workspace. Guard rails
+below says what that configuration does, and what any other clone of this repository needs, such
+as one made from a local path.
 
 An outside contributor's pull request is reviewed in the browser and through CI. Hooks run from
 the checked-out tree with the maintainer's credentials, even during a fetch, so:
@@ -77,8 +78,8 @@ Two sources say what is private:
 A refusal names the file, the line and the kind of finding, never the value.
 
 The maintainer's git configuration turns the hooks on and loads the denylists for every clone of
-this repository's GitHub URL. In any other clone, such as one made from a local path, the hooks
-are off. Turn them on once, right after cloning:
+this repository's GitHub URL. In any other clone of this repository, such as one made from a
+local path, the hooks are off. Turn them on once, right after cloning:
 
 ```sh
 git config core.hooksPath .githooks
@@ -114,11 +115,12 @@ CI runs these jobs:
 |---|---|---|
 | `standard` in `ci.yml` | Linux | every suite of the standard, the lint, the privacy packs, the `MANIFEST` and the pull request checks |
 | stage `test` in `ci.yml` | Windows | `ci/test`, the suites of the code that runs on Windows, then `ci/test.ps1` as above |
-| stage `system` in `ci.yml` | Linux, amd64 | `ci/system`: the tests of `tools/`, and the consumer check above for each shape, lint included |
-| stage `system` in `ci.yml` | Linux, arm64 | `ci/system`: the tests of `tools/` without the lint tools, and a container that must report arm64 |
+| stage `system` in `ci.yml` | Linux, amd64 and arm64 | `ci/system`: the tests of `tools/`. On amd64 also the consumer check above for each shape, lint included; on arm64 no lint tools, and a container that must report arm64 |
 | `hooks-windows` in `ci.yml` | Windows | the hook tests, in Git Bash |
-| `secret-scan.yml` | Linux | the secret scan (SECURITY.md, Automated checks) |
-| `release.yml` | Linux | the double build of Releasing, step 1, for any pull request that touches the release files |
+| stage `lint` and `image` in `ci.yml` | Linux | `ci/lint` and the container image; off here, under `CI_STAGES` and `RELEASE_KIND=tar` |
+| `all-passed` in `ci.yml` | Linux | passes when every job above passed or was off; the rulesets require it and `scan` |
+| `scan` in `secret-scan.yml` | Linux | the secret scan (SECURITY.md, Automated checks) |
+| `dry-run` in `release.yml` | Linux | the dry run of Releasing, step 1 |
 
 CI fails on any skipped test. Locally a test may skip only for a missing tool, such as actionlint.
 
@@ -146,16 +148,15 @@ the disk pack's first tests.
 A repository adopts the standard once, in one pull request. In the commands, `OWNER` and `NAME`
 stand for the repository's owner and name, and `TAG-CLONE` for the folder of the tag clone.
 
-1. Add the repository's GitHub URL to the maintainer's git setup (`docs/maintainer.md`, Git
-   setup).
+1. Add the repository's GitHub URL to the git setup of `docs/maintainer.md`.
 2. Clone the tag into a short temporary folder:
 
    ```sh
    git clone --depth 1 --branch vX.Y.Z https://github.com/OWNER/repo-standard.git TAG-CLONE
    ```
 
-3. On `chore/standard-X.Y.Z` from an up-to-date `main`, write `.github/standard.conf` from
-   `TAG-CLONE/templates/standard.conf`. Check it with
+3. Make a branch `chore/standard-X.Y.Z` from an up-to-date `main`; sync makes no branch. On it,
+   write `.github/standard.conf` from `TAG-CLONE/templates/standard.conf`. Check it with
    `sh TAG-CLONE/.github/standard/bin/conf --check .github/standard.conf`, and commit it alone:
    the hooks read it from `HEAD`, and `--init` refuses a config that is not committed. Then run
    `sh TAG-CLONE/tools/sync --init --to .` from the repository's top.
@@ -233,10 +234,13 @@ stand for the repository's owner and name, and `TAG-CLONE` for the folder of the
    ```
 
 10. A repository that seals does so in this order:
-    1. The repository is public; `conf` refuses `SEAL=yes` otherwise.
+    1. The repository is public, with a `RELEASE_KIND` other than `legacy`; `conf` refuses
+       `SEAL=yes` otherwise.
     2. The maintainer adds the tag ruleset:
        `gh api --method POST repos/OWNER/NAME/rulesets --input TAG-CLONE/templates/github/seal-ruleset.json`.
-    3. A `chore/standard-X.Y.Z` pull request sets `SEAL=yes`.
+    3. On a branch `chore/standard-X.Y.Z`, the maintainer sets `SEAL=yes`, commits the config on
+       its own, and gives `SECURITY.md` the empty markers of the block `sealed-releases`. A sync
+       then writes the seal blocks, and one pull request merges it all.
 11. `tools/status` reads the repository, with `--clones NAME=CLONE` for the maintainer's clone;
     every line should say `ok`. Delete the tag clone.
 
@@ -245,7 +249,8 @@ stand for the repository's owner and name, and `TAG-CLONE` for the folder of the
 1. A change brings the tests that prove it, and the MANIFEST rebuilt with `sh tools/manifest`.
    The tool reads the index, so stage the change first. It also rewrites the blocks in this
    repository's own documents from `blocks/`; stage what it names.
-2. No copy names the owner; CI checks it.
+2. No copy names the owner; CI checks it. Here the copies are the source, so under `ROLE=source`
+   pre-commit and rule 7 let a changed copy pass; rule 9 holds the `MANIFEST` instead.
 3. Changes collect on `main` until the next release (Releasing below). The kind of change sets
    the part of the version that rises:
 
@@ -255,8 +260,7 @@ stand for the repository's owner and name, and `TAG-CLONE` for the folder of the
    | MINOR | new optional keys or features |
    | MAJOR | a repository must change a file of its own |
 
-4. After the maintainer publishes a release, each repository takes it by a sync (README.md, Use
-   it).
+4. After a release, each repository takes it by a sync (README.md, Use it).
 
 <!-- standard:begin releasing -->
 ## Releasing
@@ -277,8 +281,12 @@ flowchart TD
 1. `.github/standard/bin/release-prepare` writes the release pull request `chore/release-X.Y.Z`:
    `VERSION`, the `VERSION_COPY` files, and the `CHANGELOG.md` section with its links. Its body
    names the dependency updates since the last release. CI checks the version, the date and the
-   links. For a zip, tar or stack release, the `release` workflow builds it twice and compares
-   the builds.
+   links.
+
+   For a zip, tar or stack release, the dry run of the `release` workflow builds it twice and
+   compares the builds. It runs on every pull request that touches the release files:
+   `VERSION`, `.gitattributes`, the config, the `release` and `image` workflows, and
+   `.github/standard/bin/release-*` or `ci/release-*`.
 2. The maintainer reviews and squash-merges it. The push to `main` that changes `VERSION` runs
    the `release` workflow on that commit:
    - the checks of `ci`;

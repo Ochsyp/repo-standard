@@ -16,12 +16,14 @@ The maintainer seals after the publish, with a seal tool that first checks the r
   made before the repository set `SEAL=yes`.
 
 Each of the maintainer's hosts checks the seal with `git verify-tag` against its own root-owned
-list of allowed signers. It needs no GitHub token for this and calls no API. It also checks:
+list of allowed signers. It also checks:
 
 - the seal's message;
 - that the seal and `vX.Y.Z` name the same commit, and that this commit is on `main`;
 - that no tag it has seen has moved;
 - that the version is newer.
+
+It needs no GitHub token for any of these checks and calls no API.
 
 A host that runs a release pinned in its own files may instead have the seal verified on the
 reviewed change that moves the pin, before the pin moves. The Release contract in

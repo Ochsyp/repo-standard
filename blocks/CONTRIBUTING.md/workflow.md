@@ -24,9 +24,10 @@ holds for the maintainer too.
 
 One pull request holds one phase or one change.
 
-Work on this repository happens only on a machine with the maintainer's git configuration, never
-in a hosted environment such as a codespace or a cloud workspace. Guard rails below says what that
-configuration does, and what any other clone needs, such as one made from a local path.
+The maintainer works on this repository only on a machine with the maintainer's git
+configuration, never in a hosted environment such as a codespace or a cloud workspace. Guard rails
+below says what that configuration does, and what any other clone of this repository needs, such
+as one made from a local path.
 
 An outside contributor's pull request is reviewed in the browser and through CI. Hooks run from
 the checked-out tree with the maintainer's credentials, even during a fetch, so:
