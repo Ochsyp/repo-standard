@@ -31,6 +31,12 @@ Each version is the GitHub release `vX.Y.Z`.
   assets in `DIR`, file by file. Another zlib packs the same files into other bytes, so the
   archive passes when its entries are equal, and the tool says when only the compression differs
 
+### Fixed
+
+- `install-tools` retries a refused download too, since one 403 failed a CI run. Every retry
+  waits two seconds, or longer when the host asks; a wrong version still fails, a few seconds
+  later. It needs curl 7.71.0 or later
+
 ## [1.5.1] - 2026-12-11
 
 ### Fixed
