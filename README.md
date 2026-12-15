@@ -91,7 +91,7 @@ repository, gives the clone command and every step of a first adoption.
 | What you see | Why, and what to do |
 |---|---|
 | `standard-check` fails on a copy or block | it was edited in the repository; undo the edit, since a change belongs in repo-standard |
-| `tools/sync` refuses | the message says why; CONTRIBUTING.md, Release contract, says which releases it takes |
+| `tools/sync` refuses | the message says why; Get it above says which clone it takes, and CONTRIBUTING.md, Release contract, which releases |
 | a hook refuses a commit | the change holds a private value; use the synthetic values of CONTRIBUTING.md, Test data |
 | `tools/status` says `FAIL` | the line names the repository, the check and the reason |
 

@@ -17,7 +17,8 @@ sync.
 
 `tools/sync` of repo-standard runs from a clone at a published release. It writes that release's
 copies and blocks into this repository's worktree, which is on a branch `chore/standard-X.Y.Z`,
-and prints the pull request text. That pull request changes nothing else. A first adoption runs
+and prints the pull request text. That pull request changes nothing else, except the config when
+it switches `VISIBILITY` or `SEAL` or moves off `RELEASE_KIND=legacy`. A first adoption runs
 `tools/sync --init`; repo-standard's `CONTRIBUTING.md`, Adopting a repository, lists every step
 and the GitHub settings.
 
