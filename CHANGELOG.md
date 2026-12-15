@@ -13,6 +13,9 @@ Each version is the GitHub release `vX.Y.Z`.
   what `doc-check` checks. Every repository gets it as a copy, kept out of its release archive
 - `doc-check` holds README, CONTRIBUTING, SECURITY, docs/ and new CHANGELOG bullets to those
   rules in the `standard` job. It warns by default; `DOC_CHECK=fail` fails CI and the push
+- `pre-push` runs `changelog-entry --push` on each pushed branch. It refuses a CHANGELOG.md line
+  that CI would refuse for its form, so the fix goes in before the push. A branch without its
+  entry still goes through; CI requires the entry
 
 ## [1.5.1] - 2026-12-11
 
