@@ -14,11 +14,13 @@
 # fetched with gh release download. Another zlib deflates the same files into other bytes, so
 # the archive passes when its entries are equal: a tar.gz by its tar stream, a zip by each
 # entry's name, place, attributes, CRC-32 and contents. Every other asset must be equal byte for
-# byte, and SHA256SUMS apart from the archive's hash.
+# byte, and SHA256SUMS apart from the archive's hash. With --out KEEP the build stays in KEEP,
+# as a normal build writes it, whatever the compare finds; KEEP may not lie in DIR, where its files
+# would count as the draft's.
 # The image kind (--image, in image.yml) writes image.json (schema 1) for the pushed digest,
 # SHA256SUMS and notes.md.
 #   release-build --out DIR [--dry-run]
-#   release-build --compare DIR
+#   release-build --compare DIR [--out KEEP]
 #   release-build --image --digest sha256:HEX --out DIR
 # --out DIR must be empty or absent; it gets assets/ and notes.md. GITHUB_REF names the ref of a
 # real archive build, GITHUB_REPOSITORY the image's repository. Exit 0; 1 a failed build or
@@ -31,7 +33,7 @@ here=$(CDPATH='' cd -- "${BASH_SOURCE[0]%/*}" && pwd)
 
 usage() {
     echo "usage: release-build --out DIR [--dry-run]" >&2
-    echo "       release-build --compare DIR" >&2
+    echo "       release-build --compare DIR [--out KEEP]" >&2
     echo "       release-build --image --digest sha256:HEX --out DIR" >&2
     exit 64
 }
@@ -53,7 +55,7 @@ while (( $# )); do
     shift
 done
 if [[ -n $draft ]]; then
-    if [[ -n $out ]] || (( dry || image )); then usage; fi
+    if (( dry || image )); then usage; fi
 else
     [[ -n $out ]] || usage
 fi
@@ -71,11 +73,28 @@ abs_path() {
     [[ $path == /* ]] || path=$PWD/$path
     printf '%s\n' "$path"
 }
+# Whether the folder $1, which may not exist yet, is the folder $2 or lies in it. The folders
+# themselves are compared (-ef), so neither another spelling nor a symlink hides it.
+inside() {
+    local path=$1
+    while [[ ! -d $path ]]; do
+        path=${path%/*}
+        path=${path:-/}
+    done
+    path=$(cd -- "$path" && pwd -P) || return 1
+    while [[ ! $path -ef $2 ]]; do
+        [[ $path != / ]] || return 1
+        path=${path%/*}
+        path=${path:-/}
+    done
+}
+[[ -z $out ]] || out=$(abs_path "$out")
 if [[ -n $draft ]]; then
     draft=$(abs_path "$draft")
     [[ -d $draft ]] || die "the draft folder $draft does not exist"
-else
-    out=$(abs_path "$out")
+    if [[ -n $out ]] && inside "$out" "$draft"; then
+        die "the output folder $out lies in the draft folder $draft, where its files would count as the draft's"
+    fi
 fi
 
 top=$(git rev-parse --show-toplevel 2> /dev/null) || die "not in a git work tree"
@@ -382,8 +401,10 @@ compare_draft() {
 }
 
 if [[ -n $draft ]]; then
-    build "$tmp/build"
-    compare_draft "$draft" "$tmp/build/assets"
+    dir=${out:-$tmp/build}
+    build "$dir"
+    [[ -z $out ]] || say "wrote the build of $commit to $out"
+    compare_draft "$draft" "$dir/assets"
     exit 0
 fi
 
