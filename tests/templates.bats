@@ -39,8 +39,8 @@ block_names() {
     local key
     run sh "$REPO_ROOT/.github/standard/bin/conf" --check "$T/standard.conf"
     [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
-    for key in NAME VISIBILITY ROLE LICENSE CI_RUNNER CI_STAGES CI_WEEKLY PYTHON PS_MODULES \
-        IMAGE_PLATFORMS RELEASE_KIND RELEASE_RUNNER RELEASE_MANIFEST RELEASE_ASSETS VERSION_COPY \
+    for key in NAME VISIBILITY ROLE LICENSE CI_RUNNER CI_STAGES CI_SYSTEM_ARCH CI_WEEKLY PYTHON \
+        PS_MODULES IMAGE_PLATFORMS RELEASE_KIND RELEASE_RUNNER RELEASE_MANIFEST RELEASE_ASSETS VERSION_COPY \
         SEAL PRIVACY_RULES PRIVACY_ALLOW PRIVACY_HISTORY_ACCEPT MAX_BLOB_KB; do
         grep -q -E "^(# )?$key=" "$T/standard.conf" || { printf '%s is missing\n' "$key" >&2; return 1; }
     done
