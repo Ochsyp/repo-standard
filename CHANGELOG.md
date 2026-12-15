@@ -16,6 +16,9 @@ Each version is the GitHub release `vX.Y.Z`.
 - `pre-push` runs `changelog-entry --push` on each pushed branch. It refuses a CHANGELOG.md line
   that CI would refuse for its form, so the fix goes in before the push. A branch without its
   entry still goes through; CI requires the entry
+- `release-verify` requires `NAME-X.Y.Z/VERSION` in the release archive to hold the one line
+  `X.Y.Z` of the tag. An archive without it fails the `verify` job, so a `ci/release-build` that
+  packs a list of its own must add `VERSION`
 
 ## [1.5.1] - 2026-12-11
 
