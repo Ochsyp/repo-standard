@@ -86,7 +86,12 @@ setup() {
     printf '#!/bin/sh\n[ -z "${SEAL_TEST_CANCEL:-}" ] || exit 1\nprintf "%%s\\n" "$SEAL_TEST_PASS"\n' \
         > "$BATS_TEST_TMPDIR/askpass"
     chmod +x "$BATS_TEST_TMPDIR/askpass"
-    export SSH_ASKPASS=$BATS_TEST_TMPDIR/askpass SEAL_TEST_PASS=$PASS
+    # The askpass a desktop session exports for every terminal, as KDE does; the tool must never
+    # run it. It logs and refuses.
+    printf '#!/bin/sh\nprintf "session-askpass\\n" >> "$STUB_LOG"\nexit 1\n' > "$BATS_TEST_TMPDIR/session-askpass"
+    chmod +x "$BATS_TEST_TMPDIR/session-askpass"
+    export RELEASE_SEAL_ASKPASS=$BATS_TEST_TMPDIR/askpass SSH_ASKPASS=$BATS_TEST_TMPDIR/session-askpass \
+        SEAL_TEST_PASS=$PASS
     unset SEAL_TEST_CANCEL
     release_ok 1.1.0
 }
@@ -291,8 +296,8 @@ refute_sealed() {
     refute_sealed 1.1.0
 }
 
-# Stubs for the passphrase prompt of release-seal-askpass, with SSH_ASKPASS unset so the tool
-# runs the askpass beside it: uname -s answers $1, ksshaskpass types the test passphrase or exits
+# Stubs for the passphrase prompt of release-seal-askpass, with RELEASE_SEAL_ASKPASS unset so the
+# tool runs the askpass beside it: uname -s answers $1, ksshaskpass types the test passphrase or exits
 # 1 under SEAL_TEST_CANCEL, and on Windows powershell.exe does the same for the dialog, whose
 # script cygpath names as W:/seal/release-seal.ps1. The stubs come first on PATH.
 prompt_stubs() {
@@ -311,7 +316,7 @@ EOF
     mkstub cygpath << 'EOF'
 printf 'W:/seal/%s\n' "${2##*/}"
 EOF
-    unset SSH_ASKPASS
+    unset RELEASE_SEAL_ASKPASS
     PATH=$STUB_BIN:$PATH
 }
 
@@ -329,7 +334,22 @@ run_askpass() {
     grep -qi '^ksshaskpass .*passphrase' "$STUB_LOG"
     # A key file in the prompt would let ksshaskpass offer to keep the passphrase in KWallet.
     [ "$(grep -c -F -e "$BATS_FILE_TMPDIR" -e key "$STUB_LOG")" -eq 0 ]
-    [ "$(grep -c '^powershell.exe' "$STUB_LOG")" -eq 0 ]
+    [ "$(grep -c -e '^powershell.exe' -e '^session-askpass' "$STUB_LOG")" -eq 0 ]
+}
+
+@test "seal never runs the SSH_ASKPASS of the session, and RELEASE_SEAL_ASKPASS names another prompt" {
+    # SSH_ASKPASS names the session's askpass, which logs and refuses; the test askpass types.
+    run_seal seal --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    has $'sealed\tseal/v1.1.0\t'
+    [ "$(grep -c '^session-askpass' "$STUB_LOG")" -eq 0 ]
+}
+
+@test "seal stops before signing when RELEASE_SEAL_ASKPASS names no program" {
+    RELEASE_SEAL_ASKPASS=$BATS_TEST_TMPDIR/no-such-prompt run_seal seal --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"no passphrase prompt: RELEASE_SEAL_ASKPASS names no program"* ]]
+    refute_sealed 1.1.0
 }
 
 @test "outside Windows, a cancelled ksshaskpass prompt seals and pushes nothing" {
@@ -353,7 +373,7 @@ run_askpass() {
     printf '#!/bin/sh\nPATH=%q exec %q %q "$@"\n' "$STUB_BIN" "$(command -v sh)" \
         "$REPO_ROOT/tools/release-seal-askpass" > "$wrapper"
     chmod +x "$wrapper"
-    SSH_ASKPASS=$wrapper run_seal seal --repo "$SLUG" --version 1.1.0
+    RELEASE_SEAL_ASKPASS=$wrapper run_seal seal --repo "$SLUG" --version 1.1.0
     [ "$status" -eq 1 ]
     [[ $stderr == *"release-seal: release-seal-askpass: no passphrase prompt: install KDE's ksshaskpass"* ]]
     [[ $stderr == *"the seal could not be signed"* ]]
