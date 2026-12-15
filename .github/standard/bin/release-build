@@ -3,7 +3,8 @@
 # here. The build and dry-run jobs of release.yml, and the last step of image.yml.
 # Archive kinds (zip, tar, stack): ci/release-build builds the archive when the repository has
 # one. Otherwise the build is the generic archive: git archive of HEAD under TZ=UTC, with the
-# RELEASE_MANIFEST added through --add-file. Then ci/release-check, when present, runs with
+# RELEASE_MANIFEST added through --add-file. NAME-X.Y.Z/VERSION in the archive must hold the
+# one line X.Y.Z (X.Y.Z-dev in a dry run). Then ci/release-check, when present, runs with
 # --archive FILE --version X.Y.Z. Then each RELEASE_ASSETS file comes out of the archive as an
 # asset of its own. An asset that a hook already wrote must equal its archive member byte for
 # byte. When a hook wrote SHA256SUMS, it must list exactly the assets; otherwise the build writes
@@ -179,6 +180,10 @@ build() {
         [[ -f $file ]] || die "the build wrote ${file#"$dir"/}, but assets/ holds files only"
     done
     [[ -f $dir/assets/$archive_name ]] || die "the build wrote no $archive_name"
+    # The same rule as the verify job after the publish, where a miss costs a new version.
+    extract "$dir/assets/$archive_name" "$name-$version/VERSION" > "$tmp/VERSION" 2> /dev/null ||
+        die "the archive holds no $name-$version/VERSION"
+    check_version_file "$tmp/VERSION" "$version" || exit 1
     if has_hook release-check; then
         run_hook release-check --archive "$(mixed_path "$dir/assets/$archive_name")" \
             --version "$version" || die "ci/release-check failed"

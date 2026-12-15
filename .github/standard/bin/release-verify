@@ -137,20 +137,7 @@ else
             problem "the archive holds no $name-$version/$manifest"
         fi
         if extract "$archive" "$name-$version/VERSION" > "$tmp/VERSION" 2> /dev/null; then
-            # The bytes as they are, so a blank line after the version counts as a second line;
-            # one CR before the newline is allowed.
-            got=$(head -c 1024 "$tmp/VERSION"; printf x)
-            got=${got%x}
-            got=${got%$'\n'}
-            got=${got%$'\r'}
-            if [[ $got == *[$'\r\n']* ]]; then
-                problem "VERSION in the archive holds more than one line"
-            elif [[ $got != "$version" ]]; then
-                # Shown short and harmless: the text goes into an Actions annotation.
-                got=${got//[^0-9A-Za-z.-]/?}
-                got=${got:0:40}
-                problem "VERSION in the archive says ${got:-nothing}, not $version"
-            fi
+            check_version_file "$tmp/VERSION" "$version" || problems=$((problems + 1))
         else
             problem "the archive holds no $name-$version/VERSION"
         fi
