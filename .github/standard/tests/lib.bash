@@ -51,23 +51,34 @@ clear_git_repo_env() {
 # hooks are on. Then copy the hooks under test and the standard's bin/ into it and turn the hooks
 # on the way CONTRIBUTING.md says: core.hooksPath .githooks. The first call per .bats file builds
 # a template under BATS_FILE_TMPDIR, which later calls copy (each git call is slow on Windows).
+# Under `bats --jobs N` tests of one file start together, so each builds in a folder of its own
+# and renames it into place in one step: a test sees no template or a whole one. A rename that
+# loses the race fails on the folder now in place, which that test then copies.
 # Sets REPO; call after isolate_home.
 make_repo() {
     local template="$BATS_FILE_TMPDIR/template-repo"
+    local build="$template.tmp.$BASHPID"
     REPO="$BATS_TEST_TMPDIR/repo"
     if [[ ! -d $template ]]; then
-        git init -q -b main "$template"
-        git -C "$template" config user.name "Test User"
-        git -C "$template" config user.email test@example.invalid
-        git -C "$template" config commit.gpgsign false
-        git -C "$template" config core.autocrlf false
-        printf 'synthetic test repository\n' > "$template/README.md"
-        git -C "$template" add README.md
-        git -C "$template" commit -q -m "chore: initial commit"
-        cp -R "$REPO_ROOT/.githooks" "$template/.githooks"
-        mkdir -p "$template/.github/standard"
-        cp -R "$REPO_ROOT/.github/standard/bin" "$template/.github/standard/bin"
-        git -C "$template" config core.hooksPath .githooks
+        git init -q -b main "$build"
+        git -C "$build" config user.name "Test User"
+        git -C "$build" config user.email test@example.invalid
+        git -C "$build" config commit.gpgsign false
+        git -C "$build" config core.autocrlf false
+        printf 'synthetic test repository\n' > "$build/README.md"
+        git -C "$build" add README.md
+        git -C "$build" commit -q -m "chore: initial commit"
+        cp -R "$REPO_ROOT/.githooks" "$build/.githooks"
+        mkdir -p "$build/.github/standard"
+        cp -R "$REPO_ROOT/.github/standard/bin" "$build/.github/standard/bin"
+        git -C "$build" config core.hooksPath .githooks
+        # -T renames the folder itself, never into a template that is already there. Only a
+        # template in place means the race was lost; any other failure is tried once more and
+        # shown, not swallowed.
+        if ! mv -T "$build" "$template" 2> /dev/null; then
+            [[ -d $template ]] || mv -T "$build" "$template" || return 1
+            rm -rf "$build"
+        fi
     fi
     cp -R "$template" "$REPO"
 }

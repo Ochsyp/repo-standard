@@ -7,6 +7,12 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- The shared test helper `make_repo` builds its template in a folder of its own and renames it
+  into place, so a local `bats --jobs N` run no longer copies a half-built repository. CI still
+  runs the suites one test at a time
+
 ## [2.0.0] - 2026-12-15
 
 ### Migration
