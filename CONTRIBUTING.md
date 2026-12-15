@@ -102,7 +102,9 @@ or exempt it in the pack itself:
 - blob ids made at run time.
 
 Values that look private are built from fragments at run time, so no file holds one whole. The
-config enables the `base` pack and adds no exemption and no accepted finding.
+config enables the packs `base`, `disk` and `vm`, so every commit here meets all three. It adds
+no exemption. Its accepted findings cover only old commits, which hold the made-up disk names of
+the disk pack's first tests.
 
 ## Adopting a repository
 

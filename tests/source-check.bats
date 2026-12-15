@@ -2,7 +2,8 @@
 # source-check.bats of repo-standard: what holds only here, where tools/manifest and blocks/
 # exist: standard-check with ROLE=source, the blocks of this repository's own documents (the
 # check, the hook and tools/manifest's rewrite), every rule pack over this repository's whole
-# tree, and the order in which the standard block tells a repository to go public.
+# tree, the packs its own config names and pre-commit under them, and the order in which the
+# standard block tells a repository to go public.
 # The vendored suites run in every repository of the standard and must not need these paths.
 
 # The sh -c scripts are single-quoted, and bats runs each test in a subshell, both on purpose.
@@ -74,6 +75,30 @@ copy_own_tree() {
     commit_config 'PRIVACY_RULES=base disk vm'
     run --separate-stderr sh -c 'cd "$1" && exec sh .githooks/privacy-scan --tracked' sh "$REPO"
     [ "$status" -eq 0 ]
+}
+
+@test "repo-standard's own config names the rule packs base, disk and vm" {
+    # The hooks here then scan the copies with every pack before a commit, as CI's test of the
+    # copies does, and the own files with them.
+    local rules
+    rules=" $(sh "$REPO_ROOT/.github/standard/bin/conf" --get PRIVACY_RULES "$REPO_ROOT/.github/standard.conf") "
+    [[ $rules == *" base "* && $rules == *" disk "* && $rules == *" vm "* ]] ||
+        { echo "PRIVACY_RULES is${rules% }, not base disk vm" >&2; return 1; }
+}
+
+@test "under repo-standard's own config, pre-commit refuses a disk or vm value in an own file" {
+    copy_own_tree
+    commit_unchecked "chore: the tree"
+    git -C "$REPO" config core.hooksPath .githooks
+    git -C "$REPO" switch -q -c feat/own-values
+    stage tests/own-disk.txt "$(printf 'name %s-%s' ata EXAMPLE_DISK_0001)"
+    stage docs/own-vm.txt "$(printf 'nic %s="%s"' MACAddress 080027AB12CD)"
+    run --separate-stderr git -C "$REPO" commit -q -m "test: own values"
+    [ "$status" -ne 0 ]
+    # A config that does not parse runs every pack too; this test is about the committed line.
+    [[ $stderr != *"does not parse"* ]]
+    [[ $stderr == *"tests/own-disk.txt:1: disk-by-id"* ]]
+    [[ $stderr == *"docs/own-vm.txt:1: vbox-mac"* ]]
 }
 
 @test "ROLE=source: a stale MANIFEST is a notice, and an error on a release pull request" {
