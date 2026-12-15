@@ -31,6 +31,12 @@ Each version is the GitHub release `vX.Y.Z`.
   assets in `DIR`, file by file. Another zlib packs the same files into other bytes, so the
   archive passes when its entries are equal, and the tool says when only the compression differs
 
+### Fixed
+
+- `install-tools` retries a refused download as well, after a pause of two seconds. One 403 from
+  the PowerShell Gallery failed a CI run, since curl's `--retry` alone retries only timeouts, 429
+  and 5xx. A wrong pin still fails, a few seconds later, and the SHA-256 check is unchanged
+
 ## [1.5.1] - 2026-12-11
 
 ### Fixed
