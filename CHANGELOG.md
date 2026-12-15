@@ -7,6 +7,17 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-15
+
+### Migration
+
+- The first number rose because one rule can make a repository change a file of its own: a zip,
+  tar or stack release must now hold `NAME-X.Y.Z/VERSION` with its version
+- A repository whose own `ci/release-build` packs a list of its own adds `VERSION` to that list,
+  before or in its sync pull request, whose dry run fails without it. A `ci/release-check` or a
+  test of its own that lists the archive's members takes `VERSION` too. The generic build of
+  `git archive` holds it already
+
 ### Added
 
 - `docs/writing.md`, the writing rules: the basics, seven rules for the shape of a document, and
@@ -21,7 +32,7 @@ Each version is the GitHub release `vX.Y.Z`.
   packs a list of its own must add `VERSION`
 - `release-build` holds the archive's `VERSION` to the same rule before the draft, for
   `ci/release-build` and the generic build alike. A build that leaves it out fails the dry run of
-  its pull request, the 1.6.0 sync included, not the `verify` job after the publish
+  its pull request, the sync to this version included, not the `verify` job after the publish
 - The seal tool runs on Linux, in a terminal: outside Windows `release-seal-askpass` asks for the
   passphrase in KDE's `ksshaskpass`, and says so when it is missing. On Windows the dialog and its
   shortcut stay as they are
@@ -465,7 +476,8 @@ Each version is the GitHub release `vX.Y.Z`.
   request passes; `standard-check` still holds the release pull request to the whole MANIFEST
   (phase 2)
 
-[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Ochsyp/repo-standard/compare/v1.5.1...v2.0.0
 [1.5.1]: https://github.com/Ochsyp/repo-standard/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/Ochsyp/repo-standard/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Ochsyp/repo-standard/compare/v1.3.1...v1.4.0
