@@ -322,7 +322,7 @@ if ! env -u SSH_AUTH_SOCK SSH_ASKPASS="$askpass" SSH_ASKPASS_REQUIRE=force \
     mgit tag -d "seal/$tag" > /dev/null 2>&1 || true
     # The askpass's own reason, such as a missing prompt program, comes before the last line,
     # which the dialog shows.
-    reason=$(tr -d '\r' < "$tmp/sign" | sed -n 's/^.*\(release-seal-askpass: \)/\1/p' | head -n 1) ||
+    reason=$(tr -d '\r' < "$tmp/sign" | sed -n '/release-seal-askpass: /{s/^.*\(release-seal-askpass: \)/\1/p;q;}') ||
         reason=''
     [[ -z $reason ]] || say "$reason"
     say "the seal could not be signed: a wrong passphrase, a cancelled prompt or an unreadable key; nothing was pushed"

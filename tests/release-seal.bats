@@ -320,13 +320,15 @@ run_askpass() {
     run --separate-stderr env PATH="$2" "$(command -v sh)" "$REPO_ROOT/tools/release-seal-askpass" "$1"
 }
 
-@test "outside Windows, seal asks for the passphrase in KDE's ksshaskpass, with ssh-keygen's prompt" {
+@test "outside Windows, seal asks for the passphrase in KDE's ksshaskpass, with a prompt that names no key" {
     prompt_stubs Linux
     run_seal seal --repo "$SLUG" --version 1.1.0
     [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
     has $'sealed\tseal/v1.1.0\t'"$(git -C "$ORIGIN" rev-parse refs/tags/seal/v1.1.0)"
     [ "$(grep -c '^ksshaskpass ' "$STUB_LOG")" -eq 1 ]
-    grep -q '^ksshaskpass .*passphrase' "$STUB_LOG"
+    grep -qi '^ksshaskpass .*passphrase' "$STUB_LOG"
+    # A key file in the prompt would let ksshaskpass offer to keep the passphrase in KWallet.
+    [ "$(grep -c -F -e "$BATS_FILE_TMPDIR" -e key "$STUB_LOG")" -eq 0 ]
     [ "$(grep -c '^powershell.exe' "$STUB_LOG")" -eq 0 ]
 }
 

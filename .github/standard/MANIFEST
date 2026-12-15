@@ -57,7 +57,7 @@ block   all      c2dd27932badeafcfe63cfd36e3aaccae60a3396  -       .github/depen
 block   private  6885ca198cfc101bfa0dfa4898fd626490978e26  -       CONTRIBUTING.md#guard-rails@private
 block   public   c19ffcc7d3de1868028091ea14704cc6743b3d63  -       CONTRIBUTING.md#guard-rails@public
 block   release  526f26df598ff04f1ea22670e68f06e01521db94  -       CONTRIBUTING.md#releasing
-block   seal     ac4464df9235e1f2b3e3a5bf5a3291d3e44600df  -       CONTRIBUTING.md#releasing@seal
+block   seal     560dcf26a73f4128ff9e279ce1fc82c2a9e08034  -       CONTRIBUTING.md#releasing@seal
 block   all      332ac0ab2ce8f0149703dc247352a6d17c35953d  -       CONTRIBUTING.md#standard
 block   all      1ee7edfd3c2263ed71de857099f82efbd2e0498b  -       CONTRIBUTING.md#workflow
 block   private  294a4f4990494de886e7c044bda468db8fa3f7d5  -       SECURITY.md#automated-checks@private

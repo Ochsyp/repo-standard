@@ -263,9 +263,9 @@ A release `vX.Y.Z` holds:
 release's `MANIFEST` asset. `tools/status` compares each repository's MANIFEST with that asset.
 
 The seal tool runs on the maintainer's PC. On Linux it needs bash, git, ssh-keygen, a logged-in
-`gh` and KDE's `ksshaskpass`, which asks for the passphrase. On Windows it needs Git for Windows
-(bash, git, ssh-keygen) and a logged-in `gh`, and asks in its own dialog. The maintainer installs
-or updates it only from a published, immutable release:
+`gh` and KDE's `ksshaskpass`, which asks for the passphrase in the desktop session. On Windows it
+needs Git for Windows (bash, git, ssh-keygen) and a logged-in `gh`, and asks in its own dialog.
+The maintainer installs or updates it only from a published, immutable release:
 
 1. `gh release download vX.Y.Z -R OWNER/repo-standard --pattern 'release-seal*' --dir FOLDER`,
    into a folder of its own outside every git work tree.

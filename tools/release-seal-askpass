@@ -1,9 +1,10 @@
 #!/bin/sh
 # release-seal-askpass of repo-standard: the SSH_ASKPASS program of release-seal, released and
 # installed beside it. ssh-keygen runs it when it needs the seal key's passphrase, with a prompt
-# that names the key file. It prints what is typed on stdout, or exits 1 on Cancel.
-# On Windows it shows the passphrase dialog of release-seal.ps1, which never shows the prompt.
-# Elsewhere it runs KDE's ksshaskpass with the prompt; without it, it exits 1 and says so.
+# that names the key file. It prints what is typed on stdout, or exits 1 on Cancel. Neither
+# prompt shows ssh-keygen's: on Windows it is the dialog of release-seal.ps1; elsewhere it is
+# KDE's ksshaskpass, or exit 1 with a message when it is missing. ksshaskpass gets a fixed
+# prompt, since a key file in it would let KWallet keep the passphrase and answer for it later.
 case $(uname -s) in
     MINGW* | MSYS* | CYGWIN*)
         here=$(dirname -- "$0")
@@ -15,4 +16,4 @@ if ! command -v ksshaskpass > /dev/null 2>&1; then
     echo "release-seal-askpass: no passphrase prompt: install KDE's ksshaskpass" >&2
     exit 1
 fi
-exec ksshaskpass "$@"
+exec ksshaskpass 'Passphrase to sign the seal:'

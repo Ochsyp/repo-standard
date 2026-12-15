@@ -15,10 +15,11 @@ seals it. `SECURITY.md`, Sealed releases, says what the seal is for.
    **Publish release**. GitHub creates the tag and the immutable release. The `verify` job then
    checks the published release, and the maintainer looks for it to pass.
 4. Then the maintainer seals the release with the seal tool, from its install folder:
-   - On Linux, in a terminal, run `release-seal check --repo OWNER/NAME --version X.Y.Z`. Read
-     what it prints: each check the tool ran, the release's commit and pull request, and the
-     commits since the last seal. Then run the same line with `seal` in place of `check`, and
-     type the passphrase of the offline signing key into KDE's prompt.
+   - On Linux, in a terminal of the desktop session, run
+     `./release-seal check --repo OWNER/NAME --version X.Y.Z`. Read what it prints: each check
+     the tool ran, the release's commit and pull request, and the commits since the last seal.
+     Then run the same line with `seal` in place of `check`, and type the passphrase of the
+     offline signing key into KDE's prompt.
    - On Windows, double-click this repository's seal shortcut and check the same in the dialog.
      Click **Seal** and type the passphrase there.
 
