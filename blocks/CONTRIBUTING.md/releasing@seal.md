@@ -3,20 +3,35 @@
 GitHub Actions builds each release, and only the maintainer publishes it, in the browser, then
 seals it. `SECURITY.md`, Sealed releases, says what the seal is for.
 
+```mermaid
+flowchart TD
+  A["release-prepare: pull request<br>chore/release-X.Y.Z"] --> B["Maintainer reviews<br>and squash-merges it"]
+  B --> C["release workflow: checks, build,<br>draft release vX.Y.Z"]
+  C --> D{"Is the draft right?"}
+  D -->|no| E["Fix pull request<br>fix/release-X.Y.Z-slug, rerun"]
+  E --> C
+  D -->|yes| F["Maintainer publishes it;<br>GitHub creates the tag"]
+  F --> G["verify job checks<br>the published release"]
+  G --> H["Maintainer seals it:<br>tag seal/vX.Y.Z"]
+```
+
 1. `.github/standard/bin/release-prepare` writes the release pull request `chore/release-X.Y.Z`:
    `VERSION`, the `VERSION_COPY` files, and the `CHANGELOG.md` section with its links. Its body
    names the dependency updates since the last release. CI checks the version, the date and the
    links. For a zip, tar or stack release, the `release` workflow builds it twice and compares
    the builds.
 2. The maintainer reviews and squash-merges it. The push to `main` that changes `VERSION` runs
-   the `release` workflow: the checks of `ci` on that commit, the build, an attestation in the
-   public repositories, and a draft release `vX.Y.Z` of that commit.
-3. The maintainer checks the draft (notes, assets, target commit, image digest). For a zip, tar
-   or stack release, `.github/standard/bin/release-build --compare DIR` at the target commit checks
-   the draft's assets in `DIR`, from `gh release download`, against a local build, file by file.
-   Then the maintainer clicks **Publish release**. GitHub creates the tag and the immutable
-   release. The `verify` job then checks the published release, and the maintainer looks for it
-   to pass.
+   the `release` workflow on that commit:
+   - the checks of `ci`;
+   - the build;
+   - an attestation, in a public repository;
+   - a draft release `vX.Y.Z` of that commit.
+3. The maintainer checks the draft: notes, assets, target commit, image digest. For a zip, tar or
+   stack release, `gh release download` puts the draft's assets into a folder `DIR`. Then
+   `.github/standard/bin/release-build --compare DIR`, run at the target commit, compares them
+   with a local build, file by file. Then the maintainer clicks **Publish release**, and GitHub
+   creates the tag and the immutable release. The `verify` job then checks the published release,
+   and the maintainer looks for it to pass.
 4. Then the maintainer seals the release with the seal tool, from its install folder:
    - On Linux, in a terminal of the desktop session, run
      `./release-seal check --repo OWNER/NAME --version X.Y.Z`. Read what it prints: each check
@@ -33,12 +48,14 @@ seals it. `SECURITY.md`, Sealed releases, says what the seal is for.
    workflow). Merge nothing else until the draft is published: CI says so on every pull request
    while a release waits.
 6. Never delete a published release, and never move or delete a seal: a host stops on a seal
-   that moved. A tag ruleset enforces it: target tags, `refs/tags/seal/*`, the rules deletion
-   and update, no bypass. It leaves creating a seal open. The maintainer sets it once, when the
-   repository starts to seal. To stop a release before its seal, leave it unsealed and tick
-   **Set as a pre-release**, so repo-standard's `tools/status` stops asking for its seal; then
-   ship X.Y.Z+1. To stop a sealed release, use the hold that the Release contract names, and ship
-   X.Y.Z+1. For a container image, the pre-release tick also moves `latest` back.
+   that moved.
+   - A tag ruleset enforces it: target tags, `refs/tags/seal/*`, the rules deletion and update,
+     no bypass. It leaves creating a seal open. The maintainer sets it once, when the repository
+     starts to seal.
+   - To stop a release before its seal, leave it unsealed and tick **Set as a pre-release**, so
+     the maintainer's regular audit stops asking for its seal. Then ship X.Y.Z+1.
+   - To stop a sealed release, use the hold that the Release contract names, and ship X.Y.Z+1.
+   - For a container image, the pre-release tick also moves `latest` back.
 
 No one creates a release tag or a seal by hand, and no script or automation publishes a release,
 or edits or deletes a published one.

@@ -40,6 +40,9 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ### Changed
 
+- README, CONTRIBUTING, the blocks and the copied README follow `docs/writing.md`, with diagrams
+  of the release and the sync. The blocks name the maintainer's audit, not `tools/status`, and
+  the hooks' CHANGELOG check; the maintainer's setup is in `docs/maintainer.md`
 - The `system` check is now named `system (amd64)`, or `system (arm64)` for the arm64 job. The
   rulesets require only `all-passed`, so they need no change
 - repo-standard's own config accepts, in its history only, the made-up disk names of the disk

@@ -1,0 +1,84 @@
+# The maintainer's machine
+
+What the maintainer sets up once, on the machine where the repositories of the standard are
+worked on. None of it sits in a repository.
+
+- [Git setup](#git-setup): the hooks, the denylists, and the lines that load them for each
+  repository.
+- [The seal tool](#the-seal-tool): what it needs, and how to install or update it.
+
+## Git setup
+
+The settings that the hooks rely on (CONTRIBUTING.md, Guard rails) sit in one file on the
+maintainer's machine, never in a repository. `PATH-TO` stands for a folder of that machine.
+
+```
+[core]
+    hooksPath = .githooks
+[privacy]
+    requireDenylist = true
+    denylist = PATH-TO/denylist
+```
+
+The denylist is a file of fixed terms, one per line, that never leaves the machine. The global
+configuration loads the included file for each repository of the standard, with one line for
+each form of its GitHub URL:
+
+```
+[includeIf "hasconfig:remote.*.url:https://github.com/OWNER/NAME.git"]
+    path = PATH-TO/standard.gitconfig
+[includeIf "hasconfig:remote.*.url:https://github.com/OWNER/NAME"]
+    path = PATH-TO/standard.gitconfig
+[includeIf "hasconfig:remote.*.url:git@github.com:OWNER/NAME.git"]
+    path = PATH-TO/standard.gitconfig
+[includeIf "hasconfig:remote.*.url:git@github.com:OWNER/NAME"]
+    path = PATH-TO/standard.gitconfig
+```
+
+This command writes the first; the other three follow the same way:
+
+```sh
+git config --global 'includeIf.hasconfig:remote.*.url:https://github.com/OWNER/NAME.git.path' \
+  PATH-TO/standard.gitconfig
+```
+
+`tools/status --clones` checks each clone: the hooks on, `privacy.requireDenylist` on, the
+includeIf lines, and the number of denylist terms.
+
+## The seal tool
+
+The seal tool seals the releases of the repositories with `SEAL=yes` (CONTRIBUTING.md,
+Releasing). It runs on the maintainer's PC:
+
+| | Linux | Windows |
+|---|---|---|
+| Needs | bash, git, ssh-keygen, a logged-in `gh` and KDE's `ksshaskpass` | Git for Windows (bash, git, ssh-keygen) and a logged-in `gh` |
+| Asks for the passphrase | in KDE's prompt, in the desktop session | in its own dialog |
+| Starts | from a terminal, with no shortcut | from a shortcut per repository |
+
+The maintainer installs or updates it only from a published, immutable release:
+
+1. Download the three files into a folder of their own, outside every git work tree:
+
+   ```sh
+   gh release download vX.Y.Z -R OWNER/repo-standard --pattern 'release-seal*' --dir FOLDER
+   ```
+
+2. Verify each of the three files; any failure stops the install:
+
+   ```sh
+   gh release verify-asset vX.Y.Z FOLDER/FILE -R OWNER/repo-standard
+   ```
+
+3. Write `FOLDER/config` with two lines: `SIGNING_KEY=` the offline key's private file, and
+   `ALLOWED_SIGNERS=` the allowed signers file that the hosts trust, principal `maintainer`.
+4. On Linux, run `chmod +x FOLDER/release-seal FOLDER/release-seal-askpass`. On Windows, make a
+   shortcut "Seal NAME release" per repository with `SEAL=yes`, beside the three files, with this
+   target:
+
+   ```
+   powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "FOLDER\release-seal.ps1" -Repo OWNER/NAME
+   ```
+
+The tool keeps its mirrors in `FOLDER/mirrors/`, and its seal tag is `seal/vX.Y.Z`. SECURITY.md,
+Known exposure, says what it does and never does.

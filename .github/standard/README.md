@@ -37,25 +37,38 @@ The rules that the copies hold this repository to. Tools and their error message
 
 ### The config
 
-`.github/standard.conf` is data, and only `bin/conf` reads it; nothing sources it. Each line is
-`KEY=value`, `#` starts a comment line, and a key appears once unless it repeats by design
-(`PRIVACY_ALLOW`, `PRIVACY_HISTORY_ACCEPT`, `VERSION_COPY`). `templates/standard.conf` in
-repo-standard lists every key with its default; without a `PRIVACY_RULES` line the `base` pack
-runs. `CI_SYSTEM_ARCH` (`amd64` without the line, `arm64`, or both) runs the `system` stage once
-per architecture, each as its own job. `RELEASE_KIND=image` needs `IMAGE_PLATFORMS`, and
-`SEAL=yes` needs `VISIBILITY=public`. The hooks read the config from `HEAD`, so a change to it
-takes effect once it is committed.
+`.github/standard.conf` is data: only `bin/conf` reads it, and nothing sources it.
+
+- Each line is `KEY=value`, and `#` starts a comment line.
+- A key appears once, unless it repeats by design: `PRIVACY_ALLOW`, `PRIVACY_HISTORY_ACCEPT` and
+  `VERSION_COPY`.
+- `templates/standard.conf` in repo-standard lists every key with its default. Without a
+  `PRIVACY_RULES` line, the `base` pack runs.
+- `RELEASE_KIND=image` needs `IMAGE_PLATFORMS`, and `SEAL=yes` needs `VISIBILITY=public`.
+- The hooks read the config from `HEAD`, so a change to it takes effect once it is committed.
+
+`CI_SYSTEM_ARCH` names the architectures of the `system` stage: `amd64`, `arm64`, or both,
+space-separated; without the line, `amd64`.
+- Each one runs as a job of its own, such as `system (arm64)`, on GitHub's Linux runner of that
+  architecture.
+- On arm64, `install-tools` has no lint tools (shellcheck, actionlint, hadolint, gitleaks), but
+  bats and Docker work.
+- Each job takes Actions minutes, which a private repository pays for.
 
 ### standard-check, rules 1 to 10
 
 1. The config parses. On a pull request or a push, `VISIBILITY` agrees with GitHub.
-2. to 4. The copies and blocks: every copy and block of the profiles the config selects equals
-   the `MANIFEST`, byte for byte and with its mode. A block sits once, in order, between its
-   markers. No other file sits in the standard's folders, and a block the config does not select
-   is absent. Under `RELEASE_KIND=legacy`, `release.yml` and `image.yml` are the repository's own:
-   they must exist but need not equal the `MANIFEST`, and rule 7 does not count them as copies.
-   Workflows, below, holds them to its general rules, except `actions.allow`. The releasing block
-   is not checked under `RELEASE_KIND=legacy`, whether it is there or not.
+2. to 4. The copies and blocks:
+   - every copy and block of the profiles the config selects equals the `MANIFEST`, byte for
+     byte and with its mode;
+   - a block sits once, in order, between its markers;
+   - no other file sits in the standard's folders, and a block the config does not select is
+     absent.
+
+   Under `RELEASE_KIND=legacy`, `release.yml` and `image.yml` are the repository's own: they must
+   exist but need not equal the `MANIFEST`, and rule 7 does not count them as copies. Workflows,
+   below, holds them to its general rules, except `actions.allow`. The releasing block is not
+   checked then, present or not.
 5. `LICENSE` exists exactly when `LICENSE=MIT`.
 6. The files the repository owns have their form:
    - `VERSION` is one line `X.Y.Z` or `X.Y.Z-dev`, without leading zeros;
@@ -70,9 +83,9 @@ takes effect once it is committed.
    repository.
 8. A path the standard removed does not come back: `.github/workflows/tests.yml`,
    `.github/workflows/validate.yml`, `.githooks/denylist.sh` and `.gitleaks.toml`.
-9. In repo-standard only: the `MANIFEST` equals the one rebuilt from the tree, an error on the
-   release pull request and a notice otherwise, and its own documents hold the blocks its config
-   selects.
+9. In repo-standard only: its own documents hold the blocks its config selects, and the
+   `MANIFEST` equals the one rebuilt from the tree. A `MANIFEST` that differs is an error on the
+   release pull request and a notice otherwise.
 10. On a pull request, a change that loosens a check comes in a `chore/privacy-*` pull request of
     its own, from this repository, that changes only `.github/standard.conf`, `.gitleaksignore`
     and `CHANGELOG.md`. Loosening means:
@@ -123,6 +136,13 @@ It also checks the contracts of `ci.yml`, `secret-scan.yml` and `release.yml`. A
 `bin/release-meta` tells whether a release is unreleased, pending or released, from `VERSION`,
 `CHANGELOG.md` and the tags `vX.Y.Z`. `CONTRIBUTING.md`, Releasing, gives the steps; under
 `RELEASE_KIND=legacy`, the repository's own release text does, where it has one.
+
+The archive of a zip, tar or stack release holds `NAME-X.Y.Z/VERSION` with the one line `X.Y.Z`
+of its version:
+- `bin/release-build` refuses a build without it, the dry run on a pull request included;
+- the `verify` job fails a published release without it.
+
+So a `ci/release-build` that packs a list of its own adds `VERSION` to it.
 
 ### Documents
 
