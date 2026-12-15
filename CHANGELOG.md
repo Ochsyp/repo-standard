@@ -14,7 +14,8 @@ Each version is the GitHub release `vX.Y.Z`.
 - The first number rose because one rule can make a repository change a file of its own: a zip,
   tar or stack release must now hold `NAME-X.Y.Z/VERSION` with its version
 - A repository whose own `ci/release-build` packs a list of its own adds `VERSION` to that list,
-  before or in its sync pull request, whose dry run fails without it. The generic build of
+  before or in its sync pull request, whose dry run fails without it. A `ci/release-check` or a
+  test of its own that lists the archive's members takes `VERSION` too. The generic build of
   `git archive` holds it already
 
 ### Added
