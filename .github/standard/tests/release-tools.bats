@@ -314,7 +314,8 @@ side_commit() {
     [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
     [[ $stderr == *"the draft and the build are equal, byte for byte"* ]]
     gzip -dc "$DRAFT/$ARCHIVE" | gzip -1 -n > "$repacked"
-    ! cmp -s "$repacked" "$DRAFT/$ARCHIVE"
+    run cmp -s "$repacked" "$DRAFT/$ARCHIVE"
+    [ "$status" -eq 1 ]
     mv "$repacked" "$DRAFT/$ARCHIVE"
     tool release-build --compare "$DRAFT"
     [ "$status" -eq 1 ]
@@ -329,7 +330,8 @@ side_commit() {
     compare_repo zip
     cp "$DRAFT/$ARCHIVE" "$BATS_TEST_TMPDIR/built.zip"
     repack HEAD -1
-    ! cmp -s "$BATS_TEST_TMPDIR/built.zip" "$DRAFT/$ARCHIVE"
+    run cmp -s "$BATS_TEST_TMPDIR/built.zip" "$DRAFT/$ARCHIVE"
+    [ "$status" -eq 1 ]
     tool release-build --compare "$DRAFT"
     [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
     [[ $stderr == *"the files are equal; only the compression differs"* ]]
