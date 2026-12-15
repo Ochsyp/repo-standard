@@ -11,7 +11,7 @@ file    all      0cbb587f8e8aea0fff4b1e61d129f1ccf7ebaacd  100644  .githooks/rul
 file    all      4a58f0f9a3fb9ce5db8f1413e9755e402ddcddb4  100644  .githooks/rules/disk
 file    all      a34753f7f764dd463fe795f388a243da0b1fcf91  100644  .githooks/rules/vm
 file    all      2dc9d3d982d55c59265da1521eac6bfab752aa2f  100644  .github/pull_request_template.md
-file    all      182e8a248e8796dcb28aae2a530cc5be56824817  100644  .github/standard/README.md
+file    all      3daabab08172878f3036edcf70376c89f72e9720  100644  .github/standard/README.md
 file    all      a29ad273f519ed29d86dd3c3af12f93517b9edba  100644  .github/standard/actions.allow
 file    all      2b62f87309f0c5ae90852d1bd9fe429f59527ef3  100755  .github/standard/bin/changelog-entry
 file    all      fc72751d21e1839a5a02e764ae8dd5b67bfe97dd  100755  .github/standard/bin/conf

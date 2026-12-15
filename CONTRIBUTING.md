@@ -117,7 +117,7 @@ CI runs these jobs:
 | stage `test` in `ci.yml` | Windows | `ci/test`, the suites of the code that runs on Windows, then `ci/test.ps1` as above |
 | stage `system` in `ci.yml` | Linux, amd64 and arm64 | `ci/system`: the tests of `tools/`. On amd64 also the consumer check above for each shape, lint included; on arm64 no lint tools, and a container that must report arm64 |
 | `hooks-windows` in `ci.yml` | Windows | the hook tests, in Git Bash |
-| stage `lint` and `image` in `ci.yml` | Linux | `ci/lint` and the container image; off here, under `CI_STAGES` and `RELEASE_KIND=tar` |
+| stage `lint` and job `image` in `ci.yml` | Linux | `ci/lint` and the container image; off here, under `CI_STAGES` and `RELEASE_KIND=tar` |
 | `all-passed` in `ci.yml` | Linux | passes when every job above passed or was off; the rulesets require it and `scan` |
 | `scan` in `secret-scan.yml` | Linux | the secret scan (SECURITY.md, Automated checks) |
 | `dry-run` in `release.yml` | Linux | the dry run of Releasing, step 1 |
@@ -238,9 +238,9 @@ stand for the repository's owner and name, and `TAG-CLONE` for the folder of the
        `SEAL=yes` otherwise.
     2. The maintainer adds the tag ruleset:
        `gh api --method POST repos/OWNER/NAME/rulesets --input TAG-CLONE/templates/github/seal-ruleset.json`.
-    3. On a branch `chore/standard-X.Y.Z`, the maintainer sets `SEAL=yes`, commits the config on
-       its own, and gives `SECURITY.md` the empty markers of the block `sealed-releases`. A sync
-       then writes the seal blocks, and one pull request merges it all.
+    3. On a branch `chore/standard-X.Y.Z`, the maintainer sets `SEAL=yes` and gives `SECURITY.md`
+       the empty markers of the block `sealed-releases`. A sync then writes the seal blocks, and
+       all three go into one commit: pre-commit refuses the config without its blocks.
 11. `tools/status` reads the repository, with `--clones NAME=CLONE` for the maintainer's clone;
     every line should say `ok`. Delete the tag clone.
 

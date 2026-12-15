@@ -32,8 +32,8 @@ bats .github/standard/tests/
 ```
 
 `install-tools` installs the pinned bats and prints its folder, which the first line puts on
-`PATH`. In Git Bash on Windows, run the
-suites one file at a time, and leave `lint.bats` to Linux. CI runs them in the job `standard`.
+`PATH`. In Git Bash on Windows, run the suites one file at a time, and leave `lint.bats` to Linux.
+CI runs them in the job `standard`.
 
 ## Rules
 
@@ -105,9 +105,9 @@ space-separated; without the line, `amd64`.
 - **9.** In repo-standard only: its own documents hold the blocks its config selects, and the
   `MANIFEST` equals the one rebuilt from the commit in CI, and from the index locally. A
   `MANIFEST` that differs is an error on the release pull request and a notice otherwise.
-- **10.** On a pull request, a change that loosens a check comes in a `chore/privacy-*` pull request of
-  its own, from this repository, that changes only `.github/standard.conf`, `.gitleaksignore`
-  and `CHANGELOG.md`. Loosening means:
+- **10.** On a pull request, a change that loosens a check comes in a `chore/privacy-*` pull
+  request of its own, from this repository, that changes only `.github/standard.conf`,
+  `.gitleaksignore` and `CHANGELOG.md`. Loosening means:
   - a new `PRIVACY_ALLOW` or `PRIVACY_HISTORY_ACCEPT` line;
   - a dropped rule pack or CI stage;
   - a changed `ROLE`;

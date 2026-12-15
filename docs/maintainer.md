@@ -85,5 +85,5 @@ for the tool's own folder, outside every git work tree:
    powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "FOLDER\release-seal.ps1" -Repo OWNER/NAME
    ```
 
-The tool keeps its mirrors in `FOLDER/mirrors/`. SECURITY.md,
-Known exposure, says what it does and never does.
+The tool keeps its mirrors in `FOLDER/mirrors/`. SECURITY.md, Known exposure, says what it does
+and never does.
