@@ -72,7 +72,8 @@ MAX_BLOB_KB=1024" ]
 @test "every key takes the values of the standard" {
     write_config NAME=example-2 VISIBILITY=public ROLE=source LICENSE=none CI_RUNNER=windows \
         'CI_STAGES=lint test system' 'CI_SYSTEM_ARCH=amd64 arm64' CI_WEEKLY=yes PYTHON=3.13 \
-        'PS_MODULES=pester psscriptanalyzer' 'IMAGE_PLATFORMS=linux/amd64 linux/arm64' RELEASE_KIND=image RELEASE_RUNNER=windows \
+        'PS_MODULES=pester psscriptanalyzer' 'IMAGE_PLATFORMS=linux/amd64 linux/arm64' \
+        RELEASE_KIND=image RELEASE_RUNNER=windows \
         RELEASE_MANIFEST=example.json 'RELEASE_ASSETS=src/install.ps1 example.json' \
         'VERSION_COPY=share/example/VERSION|X.Y.Z' SEAL=yes 'PRIVACY_RULES=base disk vm' \
         "PRIVACY_ALLOW=home-path ^tests/ ^$SYN_HOME$" \
@@ -369,7 +370,8 @@ out() {
 }
 
 @test "--ci prints system-matrix, one runner per CI_SYSTEM_ARCH, amd64 without the key" {
-    local amd='{"arch":"amd64","runner":"ubuntu-26.04"}' arm='{"arch":"arm64","runner":"ubuntu-26.04-arm"}'
+    local amd='{"arch":"amd64","runner":"ubuntu-26.04"}'
+    local arm='{"arch":"arm64","runner":"ubuntu-26.04-arm"}'
     write_config 'CI_STAGES=test system'
     run_ci EVENT=pull_request WORKFLOW=ci PRIVATE=true
     [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }

@@ -14,7 +14,7 @@ file    all      1fd68eab7ce3eeb367ffab3722137032ca82bdd3  100644  .github/pull_
 file    all      9b5dcac1a1b96aa957160ffb946216ce286374ad  100644  .github/standard/README.md
 file    all      a29ad273f519ed29d86dd3c3af12f93517b9edba  100644  .github/standard/actions.allow
 file    all      2b62f87309f0c5ae90852d1bd9fe429f59527ef3  100755  .github/standard/bin/changelog-entry
-file    all      a40347d7f38dc786c850ac066d3411ecac12ed06  100755  .github/standard/bin/conf
+file    all      fc72751d21e1839a5a02e764ae8dd5b67bfe97dd  100755  .github/standard/bin/conf
 file    all      37c4647ebb418f14dc95ac6829b242432a907165  100755  .github/standard/bin/doc-check
 file    all      9df4d85706c45ace1d66d0f87c2de2ae2a315093  100755  .github/standard/bin/install-tools
 file    all      fe115bffd14e5029e316e21240fdfdd670d404a2  100644  .github/standard/bin/lib.bash
@@ -30,7 +30,7 @@ file    all      26177c10dc9950882f61721367d39c36e828bf83  100755  .github/stand
 file    all      9014ed95df1a083e724d091582b6a3acd24f2ec7  100755  .github/standard/bin/run-stage
 file    all      7c96f4aacb3b0d8cddd410079e9778fa9ac166b4  100755  .github/standard/bin/secret-scan
 file    all      7b4e085b86bdded41a99df303c70074db80340b4  100755  .github/standard/bin/standard-check
-file    all      d360c5629f04ee8cd8d4b498f7ebce366608fdee  100755  .github/standard/tests/conf.bats
+file    all      3184e45f2037fb0a917a214471126cbc1577b234  100755  .github/standard/tests/conf.bats
 file    all      df9ca79b74555030e7a16e0ac62a1a822a156d29  100755  .github/standard/tests/doc-check.bats
 file    all      cb48ddddd4efea4211d8e3f8455b8e98ed2270da  100755  .github/standard/tests/hooks.bats
 file    all      5b922b9bbc0b43ce419575826a09b4324e58b74b  100644  .github/standard/tests/lib.bash

@@ -42,7 +42,6 @@ Each version is the GitHub release `vX.Y.Z`.
 
 - The `system` check is now named `system (amd64)`, or `system (arm64)` for the arm64 job. The
   rulesets require only `all-passed`, so they need no change
-
 - repo-standard's own config accepts, in its history only, the made-up disk names of the disk
   pack's early tests, so the weekly scan can use the disk pack next. Nothing that ships changes
 - repo-standard's own config turns on the packs `base`, `disk` and `vm`, so its hooks refuse a

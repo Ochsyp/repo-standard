@@ -521,7 +521,7 @@ if [ "$kind" = image ] && [ "$event" = workflow_dispatch ] && [ "${REHEARSE:-}" 
     rehearse=true
 fi
 printf '%s\n' "runner=$(label "$(val CI_RUNNER)")" "stages=$stages" "lint=$lint" "test=$test" \
-    "system=$system" "system-matrix=$(system_matrix)" "python=$(val PYTHON)" "ps-modules=$(val PS_MODULES)" \
-    "platforms=$platforms" "image=$image" "windows=$windows" "full-suite=$full" \
+    "system=$system" "system-matrix=$(system_matrix)" "python=$(val PYTHON)" \
+    "ps-modules=$(val PS_MODULES)" "platforms=$platforms" "image=$image" "windows=$windows" "full-suite=$full" \
     "required=$required" "kind=$kind" "release-runner=$(label "$(val RELEASE_RUNNER)")" \
     "public=$public" "rehearse=$rehearse"
