@@ -16,7 +16,8 @@
 #                         matches them; else false after an error that names the problem
 #   check_version_file FILE X.Y.Z
 #                         true when FILE holds the bytes X.Y.Z, then at most one CR and one
-#                         newline; else false after an error that names the problem
+#                         newline; else false after an error that names the problem and
+#                         speaks of VERSION in the archive
 #   extract ARCHIVE PATH  print the member PATH of a .zip or .tar.gz ARCHIVE
 #   json_value FILE KEY   print the value of KEY in a release JSON file with one key per line,
 #                         without its quotes; false unless KEY is there exactly once

@@ -17,11 +17,11 @@ file    all      2b62f87309f0c5ae90852d1bd9fe429f59527ef3  100755  .github/stand
 file    all      667a7d4a2a54f93b7c0bb8ad55788f46a047d1ed  100755  .github/standard/bin/conf
 file    all      37c4647ebb418f14dc95ac6829b242432a907165  100755  .github/standard/bin/doc-check
 file    all      8d8e5aed74f594a92bb103c2fc493ff2a63564d6  100755  .github/standard/bin/install-tools
-file    all      5b21804a98b3d3f59c0e5d56650e65668b2a2f99  100644  .github/standard/bin/lib.bash
+file    all      fe115bffd14e5029e316e21240fdfdd670d404a2  100644  .github/standard/bin/lib.bash
 file    all      896c9969b818ba9bdbb300858c3fe95058849a25  100755  .github/standard/bin/no-skips
 file    all      0cfb2b62c2520808cbd839c13ac4cb1373b1c4ad  100755  .github/standard/bin/pr-text
 file    all      2862d99e304d411b863b54b91452f44d62749af2  100755  .github/standard/bin/pr-title
-file    all      45b38c49efc11024e738a36f1600ff3db916c976  100755  .github/standard/bin/release-build
+file    all      2382701bae471ba5c88e357ca7b979665a8ec929  100755  .github/standard/bin/release-build
 file    all      bb7f1ce139499e4cf591772935eeb916168adf05  100755  .github/standard/bin/release-draft
 file    all      011516f4e0fe9f5b1cfb17e719579fb03ad3ac50  100755  .github/standard/bin/release-meta
 file    all      cd030c99dcea29aae9549613dc1e0ac650fe4edb  100755  .github/standard/bin/release-prepare
