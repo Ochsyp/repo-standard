@@ -245,7 +245,7 @@ first_difference() {
 # outside (what the archive holds beside its entries). A tar.gz leaves its tar stream in
 # $2/stream.
 list_archive() {
-    local file=$1 dir=$2
+    local file=$1 dir=$2 names entries
     mkdir -p "$dir"
     case $file in
         *.zip)
@@ -271,6 +271,12 @@ list_archive() {
             : > "$dir/outside"
             ;;
     esac
+    # A listing in a form this parser does not know must fail, not pass with nothing compared.
+    names=$(wc -l < "$dir/names")
+    entries=$(wc -l < "$dir/entries")
+    if (( names == 0 || names != entries )); then
+        die "cannot read the entries of the ${dir##*/}'s ${file##*/}: its listing names $names entries but describes $entries"
+    fi
 }
 
 # Unpack the archive $1, listed in the folder $2, into $2/files.
