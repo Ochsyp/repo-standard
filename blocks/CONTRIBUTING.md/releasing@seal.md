@@ -11,7 +11,9 @@ seals it. `SECURITY.md`, Sealed releases, says what the seal is for.
 2. The maintainer reviews and squash-merges it. The push to `main` that changes `VERSION` runs
    the `release` workflow: the checks of `ci` on that commit, the build, an attestation in the
    public repositories, and a draft release `vX.Y.Z` of that commit.
-3. The maintainer checks the draft (notes, assets, target commit, image digest) and clicks
+3. The maintainer checks the draft (notes, assets, target commit, image digest). At the target
+   commit, `.github/standard/bin/release-build --compare DIR` checks the draft's assets in `DIR`,
+   from `gh release download`, against a local build, file by file. Then the maintainer clicks
    **Publish release**. GitHub creates the tag and the immutable release. The `verify` job then
    checks the published release, and the maintainer looks for it to pass.
 4. Then the maintainer seals the release with the seal tool, from its install folder:
