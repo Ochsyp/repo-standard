@@ -291,6 +291,102 @@ refute_sealed() {
     refute_sealed 1.1.0
 }
 
+# Stubs for the passphrase prompt of release-seal-askpass, with SSH_ASKPASS unset so the tool
+# runs the askpass beside it: uname -s answers $1, ksshaskpass types the test passphrase or exits
+# 1 under SEAL_TEST_CANCEL, and on Windows powershell.exe does the same for the dialog, whose
+# script cygpath names as W:/seal/release-seal.ps1. The stubs come first on PATH.
+prompt_stubs() {
+    stub_init
+    mkstub uname << EOF
+printf '%s\n' '$1'
+EOF
+    mkstub ksshaskpass << 'EOF'
+[ -z "${SEAL_TEST_CANCEL:-}" ] || exit 1
+printf '%s\n' "$SEAL_TEST_PASS"
+EOF
+    mkstub powershell.exe << 'EOF'
+[ -z "${SEAL_TEST_CANCEL:-}" ] || exit 1
+printf '%s\n' "$SEAL_TEST_PASS"
+EOF
+    mkstub cygpath << 'EOF'
+printf 'W:/seal/%s\n' "${2##*/}"
+EOF
+    unset SSH_ASKPASS
+    PATH=$STUB_BIN:$PATH
+}
+
+# Run tools/release-seal-askpass under sh, as ssh-keygen does, with the prompt $1 and the PATH $2.
+run_askpass() {
+    run --separate-stderr env PATH="$2" "$(command -v sh)" "$REPO_ROOT/tools/release-seal-askpass" "$1"
+}
+
+@test "outside Windows, seal asks for the passphrase in KDE's ksshaskpass, with ssh-keygen's prompt" {
+    prompt_stubs Linux
+    run_seal seal --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    has $'sealed\tseal/v1.1.0\t'"$(git -C "$ORIGIN" rev-parse refs/tags/seal/v1.1.0)"
+    [ "$(grep -c '^ksshaskpass ' "$STUB_LOG")" -eq 1 ]
+    grep -q '^ksshaskpass .*passphrase' "$STUB_LOG"
+    [ "$(grep -c '^powershell.exe' "$STUB_LOG")" -eq 0 ]
+}
+
+@test "outside Windows, a cancelled ksshaskpass prompt seals and pushes nothing" {
+    prompt_stubs Linux
+    SEAL_TEST_CANCEL=1 run_seal seal --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the seal could not be signed"* ]]
+    grep -q '^ksshaskpass ' "$STUB_LOG"
+    refute_sealed 1.1.0
+}
+
+@test "outside Windows, the askpass without ksshaskpass says so, and seal pushes nothing" {
+    local wrapper=$BATS_TEST_TMPDIR/askpass-no-kde
+    prompt_stubs Linux
+    rm "$STUB_BIN/ksshaskpass"
+    run_askpass 'Enter passphrase: ' "$STUB_BIN"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [ "$stderr" = "release-seal-askpass: no passphrase prompt: install KDE's ksshaskpass" ]
+    # The same askpass under seal, where PATH holds no ksshaskpass, also not the system's.
+    printf '#!/bin/sh\nPATH=%q exec %q %q "$@"\n' "$STUB_BIN" "$(command -v sh)" \
+        "$REPO_ROOT/tools/release-seal-askpass" > "$wrapper"
+    chmod +x "$wrapper"
+    SSH_ASKPASS=$wrapper run_seal seal --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"release-seal: release-seal-askpass: no passphrase prompt: install KDE's ksshaskpass"* ]]
+    [[ $stderr == *"the seal could not be signed"* ]]
+    refute_sealed 1.1.0
+}
+
+@test "on Windows, the askpass shows the dialog of release-seal.ps1 and passes its answer on" {
+    prompt_stubs MINGW64_NT-10.0
+    run_askpass 'Enter passphrase: ' "$PATH"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [ "$output" = "$PASS" ]
+    grep -qxF 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File W:/seal/release-seal.ps1 -Askpass' \
+        "$STUB_LOG"
+    [ "$(grep -c '^ksshaskpass' "$STUB_LOG")" -eq 0 ]
+    SEAL_TEST_CANCEL=1 run_askpass 'Enter passphrase: ' "$PATH"
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+}
+
+@test "the askpass picks the prompt of the system it runs on" {
+    prompt_stubs unused
+    rm "$STUB_BIN/uname"
+    run_askpass 'Enter passphrase: ' "$PATH"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [ "$output" = "$PASS" ]
+    # Bash's own name for the system, apart from the uname the askpass reads.
+    local dialog kde
+    dialog=$(grep -c '^powershell.exe ' "$STUB_LOG") || true
+    kde=$(grep -c '^ksshaskpass ' "$STUB_LOG") || true
+    case $OSTYPE in
+        msys* | cygwin*) [ "$dialog/$kde" = 1/0 ] ;;
+        *) [ "$dialog/$kde" = 0/1 ] ;;
+    esac
+}
+
 @test "seal refuses a seal that the allowed signers do not accept for maintainer, before the push" {
     printf 'maintainer namespaces="git" %s\n' "$(cat "$BATS_FILE_TMPDIR/other.pub")" \
         > "$BATS_TEST_TMPDIR/allowed_signers"
