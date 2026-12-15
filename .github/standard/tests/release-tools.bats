@@ -462,9 +462,69 @@ side_commit() {
     [[ $stderr == *"the draft has other.txt, which the build has not"* ]]
 }
 
-@test "release-build --compare is usage with --out, --dry-run or --image, and needs a release and a folder" {
+# Pass when the folder $1 holds exactly what a normal build of the release commit wrote: the
+# assets that compare_repo built, and notes.md.
+kept_build() {
+    [ "$(ls -A "$1")" = "$(printf 'assets\nnotes.md')" ]
+    diff -r "$BATS_TEST_TMPDIR/normal" "$1/assets"
+    cmp "$BATS_TEST_TMPDIR/build/notes.md" "$1/notes.md"
+}
+
+@test "release-build --compare --out keeps the build when the draft differs, and still names the entry" {
+    local rev keep=$BATS_TEST_TMPDIR/keep
+    compare_repo zip
+    cp -R "$DRAFT" "$BATS_TEST_TMPDIR/normal"
+    printf 'two\n' > "$REPO/a.txt"
+    rev=$(side_commit)
+    repack "$rev"
+    tool release-build --compare "$DRAFT" --out "$keep"
+    [ "$status" -eq 1 ]
+    [[ ${stderr##*$'\n'} == *"the entry example-1.0.0/a.txt differs"* ]]
+    kept_build "$keep"
+}
+
+@test "release-build --compare --out keeps the build when the draft passes, in an empty folder or a new one" {
     compare_repo tar
-    tool release-build --compare "$DRAFT" --out "$BATS_TEST_TMPDIR/out"
+    cp -R "$DRAFT" "$BATS_TEST_TMPDIR/normal"
+    # Relative to the repository, where the tool runs.
+    tool release-build --compare "$DRAFT" --out ../keep
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [[ ${stderr##*$'\n'} == *"the draft and the build are equal, byte for byte"* ]]
+    kept_build "$BATS_TEST_TMPDIR/keep"
+    mkdir "$BATS_TEST_TMPDIR/empty"
+    tool release-build --compare "$DRAFT" --out "$BATS_TEST_TMPDIR/empty"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    kept_build "$BATS_TEST_TMPDIR/empty"
+}
+
+@test "release-build --compare --out refuses a folder that is not empty or lies in the draft folder, before any build" {
+    local keep=$BATS_TEST_TMPDIR/keep link=$BATS_TEST_TMPDIR/link draft_files out
+    compare_repo tar
+    draft_files=$(ls -A "$DRAFT")
+    mkdir "$keep"
+    printf 'x\n' > "$keep/x"
+    tool release-build --compare "$DRAFT" --out "$keep"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the output folder $keep is not empty"* ]]
+    [ ! -e "$keep/assets" ]
+    ln -s "$DRAFT" "$link"
+    # The draft folder itself, a folder in it, the same written another way, and a path through
+    # a symlink, as the output folder or as the draft folder.
+    for out in "$DRAFT" "$DRAFT/keep" "$DRAFT/keep/" "$DRAFT/a/b" ../build/assets/keep \
+        "$DRAFT/../assets/keep" "$link" "$link/keep"; do
+        tool release-build --compare "$DRAFT" --out "$out"
+        [ "$status" -eq 1 ]
+        [[ $stderr == *"lies in the draft folder"* ]] || { printf '%s: %s\n' "$out" "$stderr" >&2; return 1; }
+    done
+    tool release-build --compare "$link" --out "$DRAFT/keep"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"lies in the draft folder"* ]]
+    [ "$(ls -A "$DRAFT")" = "$draft_files" ]
+}
+
+@test "release-build --compare is usage with --dry-run or --image, and needs a release and a folder" {
+    compare_repo tar
+    tool release-build --compare "$DRAFT" --out
     [ "$status" -eq 64 ]
     tool release-build --compare "$DRAFT" --dry-run
     [ "$status" -eq 64 ]
