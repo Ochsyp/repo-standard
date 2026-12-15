@@ -77,6 +77,7 @@ tool_in_checkout() {
     mkdir -p "$pkg/example-1.0.0" "$STUB_GH/assets-v1.0.0"
     printf '{\n  "schema": 1,\n  "name": "example",\n  "version": "1.0.0",\n  "tag": "v1.0.0",\n  "commit": "%s"\n}\n' \
         "$commit" > "$pkg/example-1.0.0/example-release.json"
+    printf '1.0.0\n' > "$pkg/example-1.0.0/VERSION"
     tar -czf "$STUB_GH/assets-v1.0.0/example-1.0.0.tar.gz" -C "$pkg" example-1.0.0
     (cd "$STUB_GH/assets-v1.0.0" && sha256sum example-1.0.0.tar.gz > SHA256SUMS)
     printf 'false\ttrue\tgithub-actions[bot]\n' |
