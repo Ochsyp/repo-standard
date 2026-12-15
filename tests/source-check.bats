@@ -2,7 +2,8 @@
 # source-check.bats of repo-standard: what holds only here, where tools/manifest and blocks/
 # exist: standard-check with ROLE=source, the blocks of this repository's own documents (the
 # check, the hook and tools/manifest's rewrite), every rule pack over this repository's whole
-# tree, and the order in which the standard block tells a repository to go public.
+# tree, the packs its own config names and pre-commit under them, and the order in which the
+# standard block tells a repository to go public.
 # The vendored suites run in every repository of the standard and must not need these paths.
 
 # The sh -c scripts are single-quoted, and bats runs each test in a subshell, both on purpose.
@@ -94,6 +95,8 @@ copy_own_tree() {
     stage docs/own-vm.txt "$(printf 'nic %s="%s"' MACAddress 080027AB12CD)"
     run --separate-stderr git -C "$REPO" commit -q -m "test: own values"
     [ "$status" -ne 0 ]
+    # A config that does not parse runs every pack too; this test is about the committed line.
+    [[ $stderr != *"does not parse"* ]]
     [[ $stderr == *"tests/own-disk.txt:1: disk-by-id"* ]]
     [[ $stderr == *"docs/own-vm.txt:1: vbox-mac"* ]]
 }
