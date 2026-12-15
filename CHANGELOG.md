@@ -25,6 +25,8 @@ Each version is the GitHub release `vX.Y.Z`.
 - The seal tool runs on Linux, in a terminal: outside Windows `release-seal-askpass` asks for the
   passphrase in KDE's `ksshaskpass`, and says so when it is missing. On Windows the dialog and its
   shortcut stay as they are
+- `release-seal` always asks through its own `release-seal-askpass` and ignores an `SSH_ASKPASS`
+  the desktop session sets; `RELEASE_SEAL_ASKPASS` names another prompt program
 
 ## [1.5.1] - 2026-12-11
 

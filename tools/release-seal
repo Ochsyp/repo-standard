@@ -22,12 +22,14 @@
 # version, else the newest release tag of a lower version; and one "since" line per commit from
 # base to the release, newest first.
 # seal runs the checks again. When all pass, it signs the seal with git tag -s (gpg.format=ssh,
-# the key SIGNING_KEY names, no agent). It asks for the key's passphrase only through SSH_ASKPASS
-# (by default release-seal-askpass beside this file: KDE's ksshaskpass outside Windows, the
-# dialog on Windows), with SSH_ASKPASS_REQUIRE=force. It then verifies the seal for the
-# principal maintainer against ALLOWED_SIGNERS, pushes exactly refs/tags/seal/vX.Y.Z without
-# force, and reads it back from the remote. The tag carries git's
-# user.name and user.email as its tagger, and nothing else of this machine.
+# the key SIGNING_KEY names, no agent). It asks for the key's passphrase only through
+# release-seal-askpass beside this file (KDE's ksshaskpass outside Windows, the dialog on
+# Windows), or the program RELEASE_SEAL_ASKPASS names, set as ssh-keygen's SSH_ASKPASS with
+# SSH_ASKPASS_REQUIRE=force. An SSH_ASKPASS the session exports is ignored: KDE sets one for
+# every terminal, and it would show the key file. It then verifies the seal for the principal
+# maintainer against ALLOWED_SIGNERS, pushes exactly refs/tags/seal/vX.Y.Z without force, and
+# reads it back from the remote. The tag carries git's user.name and user.email as its tagger,
+# and nothing else of this machine.
 # Its home is --home, else $RELEASE_SEAL_HOME, else the folder of this file. The home must lie
 # outside every git work tree. It holds "config" and "mirrors/". "config" has the lines
 # SIGNING_KEY=<private key file>, ALLOWED_SIGNERS=<file> and optionally GIT_BASE=<URL>
@@ -312,8 +314,13 @@ cat "$tmp/checks"
 # Sign the seal in the mirror. The passphrase comes through the askpass only.
 mgit var GIT_COMMITTER_IDENT > /dev/null 2>&1 ||
     fail "git has no user.name and user.email for the seal's tagger"
-askpass=${SSH_ASKPASS:-$here/release-seal-askpass}
-[[ -x $askpass ]] || fail "no passphrase prompt: SSH_ASKPASS names no program"
+if [[ -n ${RELEASE_SEAL_ASKPASS:-} ]]; then
+    askpass=$RELEASE_SEAL_ASKPASS
+    [[ -x $askpass ]] || fail "no passphrase prompt: RELEASE_SEAL_ASKPASS names no program"
+else
+    askpass=$here/release-seal-askpass
+    [[ -x $askpass ]] || fail "no passphrase prompt: release-seal-askpass beside the tool is missing or not executable"
+fi
 commit=$(mgit rev-parse "refs/tags/$tag^{commit}")
 if ! env -u SSH_AUTH_SOCK SSH_ASKPASS="$askpass" SSH_ASKPASS_REQUIRE=force \
     git -C "$mirror" -c core.hooksPath="$nohooks" -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen \
