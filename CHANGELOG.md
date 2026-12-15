@@ -7,6 +7,8 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-15
+
 ### Added
 
 - `docs/writing.md`, the writing rules: the basics, seven rules for the shape of a document, and
@@ -465,7 +467,8 @@ Each version is the GitHub release `vX.Y.Z`.
   request passes; `standard-check` still holds the release pull request to the whole MANIFEST
   (phase 2)
 
-[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/Ochsyp/repo-standard/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/Ochsyp/repo-standard/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/Ochsyp/repo-standard/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Ochsyp/repo-standard/compare/v1.3.1...v1.4.0
