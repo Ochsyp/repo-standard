@@ -339,6 +339,22 @@ side_commit() {
     [[ $stderr == *"the files are equal; only the compression differs"* ]]
 }
 
+@test "release-build --compare fails when it cannot read an archive's entries" {
+    local bin=$BATS_TEST_TMPDIR/bin real
+    compare_repo zip
+    repack HEAD -1
+    # An unzip whose verbose listing has no entry headers, as another build of it might print.
+    real=$(command -v unzip)
+    mkdir -p "$bin"
+    printf '%s\n' '#!/bin/bash' 'if [[ $1 == -Z && $2 == -v ]]; then' \
+        "    '$real' \"\$@\" | grep -v '^Central directory entry #'" '    exit "${PIPESTATUS[0]}"' 'fi' \
+        "exec '$real' \"\$@\"" > "$bin/unzip"
+    chmod +x "$bin/unzip"
+    PATH=$bin:$PATH tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"cannot read the entries of the build's example-1.0.0.zip"* ]]
+}
+
 @test "release-build --compare names the zip entry that differs, is added, is missing, or has another mode or time" {
     local rev
     compare_repo zip
