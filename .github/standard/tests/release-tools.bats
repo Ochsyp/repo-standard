@@ -260,6 +260,228 @@ EOF
     [[ $stderr == *"the archive holds no example-1.0.0/VERSION"* ]]
 }
 
+# Release 1.0.0 at $REPO, of the kind $1 (zip or tar), with a long file so that two deflate
+# levels pack it differently, and the further files that follow. Its release build's assets stand
+# in for the draft: DRAFT is their folder and ARCHIVE the archive's name.
+compare_repo() {
+    local file
+    release_repo "$1" 'RELEASE_ASSETS=example-release.json'
+    for file in "${@:2}"; do printf 'one\n' > "$REPO/$file"; done
+    printf 'one\n' > "$REPO/a.txt"
+    printf 'bee\n' > "$REPO/b.txt"
+    seq 1 4000 > "$REPO/long.txt"
+    commit_all "feat: files to pack"
+    tool release-prepare 1.0.0
+    commit_all "chore: release 1.0.0"
+    GITHUB_REF=refs/heads/main tool release-build --out "$BATS_TEST_TMPDIR/build"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    DRAFT=$BATS_TEST_TMPDIR/build/assets
+    ARCHIVE=example-1.0.0.tar.gz
+    [[ $1 != zip ]] || ARCHIVE=example-1.0.0.zip
+}
+
+# Write the hash of the draft's archive into the draft's SHA256SUMS.
+resum() {
+    local sum
+    sum=$(sha256sum "$DRAFT/$ARCHIVE" | cut -c 1-64)
+    sed -i "s/^[0-9a-f]\{64\}  $ARCHIVE\$/$sum  $ARCHIVE/" "$DRAFT/SHA256SUMS"
+}
+
+# Pack the commit $1 as the draft's archive, with the draft's manifest and the git archive
+# options that follow, as the generic build does; then resum.
+repack() {
+    local rev=$1 format=tar.gz
+    shift
+    [[ $ARCHIVE != *.zip ]] || format=zip
+    TZ=UTC git -C "$REPO" archive "$@" --format="$format" --prefix=example-1.0.0/ \
+        --add-file="$DRAFT/example-release.json" "$rev" > "$DRAFT/$ARCHIVE"
+    resum
+}
+
+# Commit the work tree as a side commit at the release commit's date, or at DATE when set, print
+# its id and reset $REPO to the release commit.
+side_commit() {
+    local head date
+    head=$(git -C "$REPO" rev-parse HEAD)
+    date=${DATE:-$(git -C "$REPO" log -1 --format='%ct +0000' HEAD)}
+    GIT_AUTHOR_DATE=$date GIT_COMMITTER_DATE=$date commit_all "test: a side commit" > /dev/null
+    git -C "$REPO" rev-parse HEAD
+    git -C "$REPO" reset -q --hard "$head"
+}
+
+@test "release-build --compare passes its own build, and a tar.gz gzipped at another level as only the compression" {
+    local repacked=$BATS_TEST_TMPDIR/repacked
+    compare_repo tar
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [[ $stderr == *"the draft and the build are equal, byte for byte"* ]]
+    gzip -dc "$DRAFT/$ARCHIVE" | gzip -1 -n > "$repacked"
+    run cmp -s "$repacked" "$DRAFT/$ARCHIVE"
+    [ "$status" -eq 1 ]
+    mv "$repacked" "$DRAFT/$ARCHIVE"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"SHA256SUMS does not match the assets"* ]]
+    resum
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [[ $stderr == *"the files are equal; only the compression differs"* ]]
+}
+
+@test "release-build --compare passes a zip deflated at another level as only the compression" {
+    compare_repo zip
+    cp "$DRAFT/$ARCHIVE" "$BATS_TEST_TMPDIR/built.zip"
+    repack HEAD -1
+    run cmp -s "$BATS_TEST_TMPDIR/built.zip" "$DRAFT/$ARCHIVE"
+    [ "$status" -eq 1 ]
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [[ $stderr == *"the files are equal; only the compression differs"* ]]
+}
+
+@test "release-build --compare fails when it cannot read an archive's entries" {
+    local bin=$BATS_TEST_TMPDIR/bin real
+    compare_repo zip
+    repack HEAD -1
+    # An unzip whose verbose listing has no entry headers, as another build of it might print.
+    real=$(command -v unzip)
+    mkdir -p "$bin"
+    printf '%s\n' '#!/bin/bash' 'if [[ $1 == -Z && $2 == -v ]]; then' \
+        "    '$real' \"\$@\" | grep -v '^Central directory entry #'" '    exit "${PIPESTATUS[0]}"' 'fi' \
+        "exec '$real' \"\$@\"" > "$bin/unzip"
+    chmod +x "$bin/unzip"
+    PATH=$bin:$PATH tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"cannot read the entries of the build's example-1.0.0.zip"* ]]
+}
+
+@test "release-build --compare names the zip entry that differs, is added, is missing, or has another mode or time" {
+    local rev
+    compare_repo zip
+    printf 'two\n' > "$REPO/a.txt"
+    rev=$(side_commit)
+    repack "$rev"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the entry example-1.0.0/a.txt differs"* ]]
+    printf 'sea\n' > "$REPO/c.txt"
+    rev=$(side_commit)
+    repack "$rev"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the draft has the entry example-1.0.0/c.txt, which the build has not"* ]]
+    git -C "$REPO" rm -q b.txt
+    rev=$(side_commit)
+    repack "$rev"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the draft lacks the entry example-1.0.0/b.txt"* ]]
+    chmod +x "$REPO/a.txt"
+    rev=$(side_commit)
+    repack "$rev"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the entry example-1.0.0/a.txt differs"* ]]
+    rev=$(DATE="$(( $(git -C "$REPO" log -1 --format=%ct HEAD) + 120 )) +0000" side_commit)
+    repack "$rev"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the entry example-1.0.0/ differs"* ]]
+    # Every entry the same; only the commit in the zip comment differs.
+    rev=$(side_commit)
+    repack "$rev"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the zip comments differ"* ]]
+}
+
+@test "release-build --compare names the tar entry that differs in its contents, mode or place" {
+    local rev x=$BATS_TEST_TMPDIR/x
+    compare_repo tar 'café.txt'
+    # The same size, so only the contents tell.
+    printf 'two\n' > "$REPO/a.txt"
+    rev=$(side_commit)
+    repack "$rev"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the entry example-1.0.0/a.txt differs in its contents"* ]]
+    # Under the C locale tar escapes this name in its listings; the entry is still named.
+    printf 'two\n' > "$REPO/café.txt"
+    rev=$(side_commit)
+    repack "$rev"
+    LC_ALL=C tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the entry example-1.0.0/café.txt differs in its contents"* ]]
+    chmod +x "$REPO/b.txt"
+    rev=$(side_commit)
+    repack "$rev"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the entry example-1.0.0/b.txt differs"* ]]
+    # Every entry the same; only the commit in the pax header differs.
+    rev=$(side_commit)
+    repack "$rev"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the tar streams differ outside their entries"* ]]
+    # a.txt and b.txt swapped, packed by tar from the build's own files.
+    repack HEAD
+    mkdir "$x"
+    tar -xzf "$DRAFT/$ARCHIVE" -C "$x"
+    tar -tzf "$DRAFT/$ARCHIVE" |
+        awk '$0 == "example-1.0.0/a.txt" { held = $0; next } { print } $0 == "example-1.0.0/b.txt" { print held }' \
+        > "$BATS_TEST_TMPDIR/list"
+    tar --no-recursion -C "$x" -cf - -T "$BATS_TEST_TMPDIR/list" | gzip -n > "$DRAFT/$ARCHIVE"
+    resum
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the draft has the entry example-1.0.0/b.txt where the build has example-1.0.0/a.txt"* ]]
+}
+
+@test "release-build --compare holds the other assets and SHA256SUMS to the build, and needs every asset" {
+    compare_repo tar
+    cp -R "$DRAFT" "$BATS_TEST_TMPDIR/saved"
+    printf ' ' >> "$DRAFT/example-release.json"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the asset example-release.json differs from the build's"* ]]
+    cp "$BATS_TEST_TMPDIR/saved/example-release.json" "$DRAFT/"
+    printf '\n' >> "$DRAFT/SHA256SUMS"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"SHA256SUMS differs from the build's"* ]]
+    cp "$BATS_TEST_TMPDIR/saved/SHA256SUMS" "$DRAFT/"
+    rm "$DRAFT/$ARCHIVE"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the draft has no example-1.0.0.tar.gz"* ]]
+    cp "$BATS_TEST_TMPDIR/saved/$ARCHIVE" "$DRAFT/"
+    printf 'x\n' > "$DRAFT/other.txt"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the draft has other.txt, which the build has not"* ]]
+}
+
+@test "release-build --compare is usage with --out, --dry-run or --image, and needs a release and a folder" {
+    compare_repo tar
+    tool release-build --compare "$DRAFT" --out "$BATS_TEST_TMPDIR/out"
+    [ "$status" -eq 64 ]
+    tool release-build --compare "$DRAFT" --dry-run
+    [ "$status" -eq 64 ]
+    tool release-build --compare "$DRAFT" --image --digest "sha256:$(printf '4%.0s' {1..64})"
+    [ "$status" -eq 64 ]
+    tool release-build --compare
+    [ "$status" -eq 64 ]
+    tool release-build --compare "$BATS_TEST_TMPDIR/none"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the draft folder $BATS_TEST_TMPDIR/none does not exist"* ]]
+    printf '1.0.1-dev\n' > "$REPO/VERSION"
+    commit_all "chore: start 1.0.1"
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"VERSION is 1.0.1-dev, which is no release"* ]]
+}
+
 @test "release-build --image writes image.json, SHA256SUMS and notes for the pushed digest" {
     local commit digest out=$BATS_TEST_TMPDIR/out
     digest=sha256:$(printf '4%.0s' {1..64})

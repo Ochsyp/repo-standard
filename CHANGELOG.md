@@ -27,6 +27,9 @@ Each version is the GitHub release `vX.Y.Z`.
   shortcut stay as they are
 - `release-seal` always asks through its own `release-seal-askpass` and ignores an `SSH_ASKPASS`
   the desktop session sets; `RELEASE_SEAL_ASKPASS` names another prompt program
+- `release-build --compare DIR` builds the checked-out commit and compares it with a draft's
+  assets in `DIR`, file by file. Another zlib packs the same files into other bytes, so the
+  archive passes when its entries are equal, and the tool says when only the compression differs
 
 ## [1.5.1] - 2026-12-11
 

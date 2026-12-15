@@ -21,7 +21,7 @@ file    all      fe115bffd14e5029e316e21240fdfdd670d404a2  100644  .github/stand
 file    all      896c9969b818ba9bdbb300858c3fe95058849a25  100755  .github/standard/bin/no-skips
 file    all      0cfb2b62c2520808cbd839c13ac4cb1373b1c4ad  100755  .github/standard/bin/pr-text
 file    all      2862d99e304d411b863b54b91452f44d62749af2  100755  .github/standard/bin/pr-title
-file    all      2382701bae471ba5c88e357ca7b979665a8ec929  100755  .github/standard/bin/release-build
+file    all      0c35ef5045721080dc1564ab5e9d87cdf3024f9c  100755  .github/standard/bin/release-build
 file    all      bb7f1ce139499e4cf591772935eeb916168adf05  100755  .github/standard/bin/release-draft
 file    all      011516f4e0fe9f5b1cfb17e719579fb03ad3ac50  100755  .github/standard/bin/release-meta
 file    all      cd030c99dcea29aae9549613dc1e0ac650fe4edb  100755  .github/standard/bin/release-prepare
@@ -37,7 +37,7 @@ file    all      5b922b9bbc0b43ce419575826a09b4324e58b74b  100644  .github/stand
 file    all      a2b0137e7a408d81f982f23fa4b2327b0ea25912  100755  .github/standard/tests/lint.bats
 file    all      94cf502b2a142c99c4667ada680e03923768f9f6  100755  .github/standard/tests/privacy-scan.bats
 file    all      43ecb760af6c408d796f120d308d546bde7e5cae  100755  .github/standard/tests/release-meta.bats
-file    all      bb223221dcbd7a60d90d8ef555e937441810529b  100755  .github/standard/tests/release-tools.bats
+file    all      be146511105e0bbee8faf41676e28e4d5cc82e1d  100755  .github/standard/tests/release-tools.bats
 file    all      740269bdf3d9ac8a9879f435496d613eab940b8d  100755  .github/standard/tests/secret-scan.bats
 file    all      46928e623898fb453e81cdc9a3d4d16045c63f37  100755  .github/standard/tests/standard-check.bats
 file    all      0dc7bf3a939fcbe91f4e89701b19d8374d0f9698  100755  .github/standard/tests/stub-bin/docker
@@ -56,8 +56,8 @@ block   all      fbf40e18c649149589ca70f6bd098ab297dbc42e  -       .gitattribute
 block   all      c2dd27932badeafcfe63cfd36e3aaccae60a3396  -       .github/dependabot.yml#dependabot
 block   private  6885ca198cfc101bfa0dfa4898fd626490978e26  -       CONTRIBUTING.md#guard-rails@private
 block   public   c19ffcc7d3de1868028091ea14704cc6743b3d63  -       CONTRIBUTING.md#guard-rails@public
-block   release  526f26df598ff04f1ea22670e68f06e01521db94  -       CONTRIBUTING.md#releasing
-block   seal     560dcf26a73f4128ff9e279ce1fc82c2a9e08034  -       CONTRIBUTING.md#releasing@seal
+block   release  08cd76523b6290cd8b374e24b4b587a386b06fa5  -       CONTRIBUTING.md#releasing
+block   seal     722d53d485a71bd91e04bebedc6dc3f2c4513990  -       CONTRIBUTING.md#releasing@seal
 block   all      332ac0ab2ce8f0149703dc247352a6d17c35953d  -       CONTRIBUTING.md#standard
 block   all      1ee7edfd3c2263ed71de857099f82efbd2e0498b  -       CONTRIBUTING.md#workflow
 block   private  294a4f4990494de886e7c044bda468db8fa3f7d5  -       SECURITY.md#automated-checks@private

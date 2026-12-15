@@ -10,9 +10,12 @@ GitHub Actions builds each release, and only the maintainer publishes it, in the
 2. The maintainer reviews and squash-merges it. The push to `main` that changes `VERSION` runs
    the `release` workflow: the checks of `ci` on that commit, the build, an attestation in the
    public repositories, and a draft release `vX.Y.Z` of that commit.
-3. The maintainer checks the draft (notes, assets, target commit, image digest) and clicks
-   **Publish release**. GitHub creates the tag and the immutable release. The `verify` job then
-   checks the published release, and the maintainer looks for it to pass.
+3. The maintainer checks the draft (notes, assets, target commit, image digest). For a zip, tar
+   or stack release, `.github/standard/bin/release-build --compare DIR` at the target commit checks
+   the draft's assets in `DIR`, from `gh release download`, against a local build, file by file.
+   Then the maintainer clicks **Publish release**. GitHub creates the tag and the immutable
+   release. The `verify` job then checks the published release, and the maintainer looks for it
+   to pass.
 4. To fix a draft, merge a pull request from `fix/release-X.Y.Z-<slug>`; its `CHANGELOG.md` line
    goes into `## [X.Y.Z]`. Then run the `release` workflow on `main` (Actions, release, Run
    workflow). Merge nothing else until the draft is published: CI says so on every pull request
