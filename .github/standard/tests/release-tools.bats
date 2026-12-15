@@ -328,12 +328,15 @@ image_release() {
 }
 
 # A published release v1.0.0 of the tar kind in the stub: its archive with the release manifest
-# of the commit $1, SHA256SUMS, and the API's view of it.
+# of the commit $1 and a VERSION file that holds $2 (default 1.0.0 and a newline; - for no
+# VERSION), SHA256SUMS, and the API's view of it.
 published_tar() {
     local dir=$BATS_TEST_TMPDIR/pkg
+    rm -rf "$dir"
     mkdir -p "$dir/example-1.0.0" "$STUB_GH/assets-v1.0.0"
     printf '{\n  "schema": 1,\n  "name": "example",\n  "version": "1.0.0",\n  "tag": "v1.0.0",\n  "commit": "%s"\n}\n' \
         "$1" > "$dir/example-1.0.0/example-release.json"
+    [[ ${2-} == - ]] || printf '%s' "${2-$'1.0.0\n'}" > "$dir/example-1.0.0/VERSION"
     tar -czf "$STUB_GH/assets-v1.0.0/example-1.0.0.tar.gz" -C "$dir" example-1.0.0
     (cd "$STUB_GH/assets-v1.0.0" && sha256sum example-1.0.0.tar.gz > SHA256SUMS)
     gh_reply api "repos/$SLUG/releases/tags/v1.0.0" --jq '[.draft, .immutable, .author.login] | @tsv' \
@@ -378,4 +381,34 @@ published_tar() {
     tool release-verify --tag v1.0.0
     [ "$status" -eq 1 ]
     [[ $stderr == *"SHA256SUMS does not match the assets"* ]]
+}
+
+@test "release-verify requires the archive's VERSION to name the tag's version" {
+    local commit
+    release_repo tar
+    commit=$(git -C "$REPO" rev-parse HEAD)
+    published_tar "$commit" $'1.0.1\n'
+    tool release-verify --tag v1.0.0
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"VERSION in the archive says 1.0.1, not 1.0.0"* ]]
+    [[ $stderr == *"v1.0.0 failed 1 check(s)"* ]]
+    published_tar "$commit" -
+    tool release-verify --tag v1.0.0
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the archive holds no example-1.0.0/VERSION"* ]]
+    published_tar "$commit" ''
+    tool release-verify --tag v1.0.0
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"VERSION in the archive says nothing, not 1.0.0"* ]]
+    published_tar "$commit" $'1.0.0\n1.0.0\n'
+    tool release-verify --tag v1.0.0
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"VERSION in the archive holds more than one line"* ]]
+    # A CR at the end, as a checkout on Windows may leave it, and no newline at all both pass.
+    published_tar "$commit" $'1.0.0\r\n'
+    tool release-verify --tag v1.0.0
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    published_tar "$commit" 1.0.0
+    tool release-verify --tag v1.0.0
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
 }
