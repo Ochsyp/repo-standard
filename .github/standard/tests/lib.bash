@@ -72,8 +72,13 @@ make_repo() {
         mkdir -p "$build/.github/standard"
         cp -R "$REPO_ROOT/.github/standard/bin" "$build/.github/standard/bin"
         git -C "$build" config core.hooksPath .githooks
-        # -T renames the folder itself, never into a template that is already there.
-        mv -T "$build" "$template" 2> /dev/null || rm -rf "$build"
+        # -T renames the folder itself, never into a template that is already there. Only a
+        # template in place means the race was lost; any other failure is tried once more and
+        # shown, not swallowed.
+        if ! mv -T "$build" "$template" 2> /dev/null; then
+            [[ -d $template ]] || mv -T "$build" "$template" || return 1
+            rm -rf "$build"
+        fi
     fi
     cp -R "$template" "$REPO"
 }

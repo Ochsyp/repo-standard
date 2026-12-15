@@ -498,7 +498,7 @@ out() {
 # make_repo of lib.bash, which every suite shares, under `bats --jobs N`: two tests of one file
 # that start together must not copy a template the other is still building.
 @test "make_repo gives whole repositories when two tests build its template at once" {
-    local round side pid
+    local round side pid failed
     local -a pids
     for round in $(seq 20); do
         local BATS_FILE_TMPDIR="$BATS_TEST_TMPDIR/round-$round"
@@ -511,9 +511,12 @@ out() {
             ) &
             pids+=("$!")
         done
+        # Wait for both before judging, so no build still runs when the test ends.
+        failed=0
         for pid in "${pids[@]}"; do
-            wait "$pid" || { printf 'round %s: make_repo failed\n' "$round" >&2; return 1; }
+            wait "$pid" || failed=1
         done
+        [ "$failed" -eq 0 ] || { printf 'round %s: make_repo failed\n' "$round" >&2; return 1; }
         for side in a b; do
             REPO="$BATS_FILE_TMPDIR/$side/repo"
             git -C "$REPO" rev-parse -q --verify HEAD > /dev/null &&
