@@ -315,7 +315,11 @@ cat "$tmp/checks"
 mgit var GIT_COMMITTER_IDENT > /dev/null 2>&1 ||
     fail "git has no user.name and user.email for the seal's tagger"
 if [[ -n ${RELEASE_SEAL_ASKPASS:-} ]]; then
-    askpass=$RELEASE_SEAL_ASKPASS
+    # ssh-keygen runs in the mirror, so a relative path counts from here.
+    case $RELEASE_SEAL_ASKPASS in
+        /* | [A-Za-z]:[/\\]*) askpass=$RELEASE_SEAL_ASKPASS ;;
+        *) askpass=$PWD/$RELEASE_SEAL_ASKPASS ;;
+    esac
     [[ -x $askpass ]] || fail "no passphrase prompt: RELEASE_SEAL_ASKPASS names no program"
 else
     askpass=$here/release-seal-askpass
