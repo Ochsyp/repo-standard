@@ -24,8 +24,8 @@ in the browser.
 
 The seal tool is code from this repository that runs with the offline release key. A stolen
 token that pushed to `main` here and published a release could offer a changed tool. So the
-maintainer installs a new version only from a verified asset (CONTRIBUTING.md, Release
-contract), and `tools/status` reports direct pushes. The tool itself:
+maintainer installs a new version only from a verified asset (`docs/maintainer.md`, The seal
+tool), and `tools/status` reports direct pushes. The tool itself:
 - asks the key's passphrase only in the prompt of `release-seal-askpass` (KDE's on Linux, its
   own dialog on Windows), never in one the desktop session sets, with no ssh agent. Only
   `RELEASE_SEAL_ASKPASS`, set for one run, names another program; the tests use it;
@@ -42,24 +42,28 @@ also fetches and pushes, as Known exposure says.
 
 ## Data that stays private
 
-The denylists stay on the maintainer's machine. The hooks and the tools print counts and kinds,
-never a term or a matched value.
+The denylists stay on the maintainer's machine. The hooks and the tools print places, counts and
+kinds, never a term or a matched value.
 
 <!-- standard:begin automated-checks -->
 ## Automated checks
 
-- **Secret scan.** The `secret-scan` workflow runs gitleaks (MIT, pinned by version and SHA-256,
-  always with its default rules) and this repository's rule packs. It scans the commits of each
-  pull request and each push to `main`, and the whole history every Monday and when run by hand.
-  Positive controls run first, so a scanner that finds nothing fails. Findings are redacted.
-  GitHub's secret scanning and push protection are on as well. GitHub turns the Monday run off
-  after 60 days without activity in this repository; repo-standard's `tools/status` reports it.
-- **Hooks.** The hooks in `.githooks/` check every commit and push on the maintainer's machine:
-  content, path names, messages, ref names and identities, against the rule packs and a denylist
-  that never leaves that machine. The maintainer also checks regularly, with repo-standard's
-  `tools/status`, what reached GitHub, pull request texts and release notes included.
-- **CI and releases.** The `ci` workflow checks the standard's copies, the privacy rules over the
-  tree, the version, the changelog and the pull request, and runs the tests. The `release`
+- **Secret scan.** The `secret-scan` workflow runs gitleaks and this repository's rule packs over
+  the commits of each pull request and each push to `main`. It scans the whole history every
+  Monday and when run by hand.
+  - Gitleaks (MIT) is pinned by version and SHA-256, and always runs with its default rules.
+  - Positive controls run first, so a scanner that finds nothing fails.
+  - Findings are redacted.
+  - GitHub's secret scanning and push protection are on as well.
+  - GitHub turns the Monday run off after 60 days without activity in this repository; the
+    maintainer's audit, below, reports it.
+- **Hooks.** The hooks in `.githooks/` check every commit and push on the maintainer's machine.
+  They check content, path names, messages, ref names and identities against the rule packs and
+  a denylist that never leaves that machine.
+- **Audit.** The maintainer regularly audits every repository of the standard on GitHub, and
+  checks what reached it, pull request texts and release notes included.
+- **CI and releases.** The `ci` workflow runs the tests and checks the standard's copies, the
+  privacy rules over the tree, the version, the changelog and the pull request. The `release`
   workflow builds, attests and drafts each release, and verifies it once it is published.
 - **Dependencies.** Dependabot watches the ecosystems in `.github/dependabot.yml`, with security
   updates on.
