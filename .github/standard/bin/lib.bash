@@ -14,6 +14,10 @@
 #   version_lt A B        true when version A is lower than version B, both X.Y.Z
 #   check_sums DIR        true when DIR/SHA256SUMS lists exactly the other files of DIR and
 #                         matches them; else false after an error that names the problem
+#   check_version_file FILE X.Y.Z
+#                         true when FILE holds the bytes X.Y.Z, then at most one CR and one
+#                         newline; else false after an error that names the problem and
+#                         speaks of VERSION in the archive
 #   extract ARCHIVE PATH  print the member PATH of a .zip or .tar.gz ARCHIVE
 #   json_value FILE KEY   print the value of KEY in a release JSON file with one key per line,
 #                         without its quotes; false unless KEY is there exactly once
@@ -91,6 +95,26 @@ check_sums() {
     fi
     if ! (cd "$1" && sha256sum --check --strict --quiet SHA256SUMS) > /dev/null 2>&1; then
         error "SHA256SUMS does not match the assets"
+        return 1
+    fi
+}
+
+check_version_file() {
+    local got
+    # The bytes as they are, so a blank line after the version counts as a second line.
+    got=$(head -c 1024 "$1"; printf x)
+    got=${got%x}
+    got=${got%$'\n'}
+    got=${got%$'\r'}
+    if [[ $got == *[$'\r\n']* ]]; then
+        error "VERSION in the archive holds more than one line"
+        return 1
+    fi
+    if [[ $got != "$2" ]]; then
+        # Shown short and harmless: the text goes into an Actions annotation.
+        got=${got//[^0-9A-Za-z.-]/?}
+        got=${got:0:40}
+        error "VERSION in the archive says ${got:-nothing}, not $2"
         return 1
     fi
 }

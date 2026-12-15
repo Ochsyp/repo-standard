@@ -173,7 +173,7 @@ release_repo() {
     release_repo zip
     mkdir -p "$REPO/ci"
     printf '%s\n' '#!/bin/bash' 'set -eu' 'while (( $# )); do case $1 in --out) out=$2; shift ;; esac; shift; done' \
-        'mkdir -p "$out/assets"' 'printf "zip\n" > "$out/assets/example-1.0.0.zip"' \
+        'mkdir -p "$out/assets"' 'git archive --format=zip --prefix=example-1.0.0/ HEAD > "$out/assets/example-1.0.0.zip"' \
         '(cd "$out/assets" && sha256sum example-1.0.0.zip > SHA256SUMS && echo "0  other.zip" >> SHA256SUMS)' \
         > "$REPO/ci/release-build"
     printf '#!/bin/sh\necho "$*" > "%s/check-args"\n' "$BATS_TEST_TMPDIR" > "$REPO/ci/release-check"
@@ -187,6 +187,77 @@ release_repo() {
     GITHUB_REF=refs/heads/main tool release-build --out "$BATS_TEST_TMPDIR/out2"
     [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
     [[ $(cat "$BATS_TEST_TMPDIR/check-args") == "--archive "*"example-1.0.0.zip --version 1.0.0" ]]
+}
+
+# A ci/release-build in $REPO that packs a tar archive whose VERSION holds STUB_VERSION, or the
+# version it is given with a newline; STUB_VERSION=- leaves VERSION out. A ci/release-check
+# notes that it ran.
+version_hook() {
+    mkdir -p "$REPO/ci"
+    cat > "$REPO/ci/release-build" << 'EOF'
+#!/bin/bash
+set -eu
+while (( $# )); do case $1 in --out) out=$2; shift ;; --version) version=$2; shift ;; esac; shift; done
+stage=$(mktemp -d)
+mkdir -p "$stage/example-$version" "$out/assets"
+text=${STUB_VERSION-$version$'\n'}
+[[ $text == - ]] || printf '%s' "$text" > "$stage/example-$version/VERSION"
+printf 'x\n' > "$stage/example-$version/README"
+tar --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - -C "$stage" "example-$version" |
+    gzip -n > "$out/assets/example-$version.tar.gz"
+rm -rf "$stage"
+EOF
+    printf '#!/bin/sh\ntouch "%s/checked"\n' "$BATS_TEST_TMPDIR" > "$REPO/ci/release-check"
+    chmod +x "$REPO/ci/release-build" "$REPO/ci/release-check"
+}
+
+@test "release-build requires VERSION in the archive of ci/release-build to name the version" {
+    release_repo tar
+    version_hook
+    commit_all "build: a release build of its own"
+    # The dry run of a pull request builds the -dev version, and catches a wrong VERSION there.
+    tool release-build --dry-run --out "$BATS_TEST_TMPDIR/dry"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    STUB_VERSION=$'1.0.0\n' tool release-build --dry-run --out "$BATS_TEST_TMPDIR/dry2"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"VERSION in the archive says 1.0.0, not 1.0.0-dev"* ]]
+    tool release-prepare 1.0.0
+    commit_all "chore: release 1.0.0"
+    rm -f "$BATS_TEST_TMPDIR/checked"
+    STUB_VERSION=- GITHUB_REF=refs/heads/main tool release-build --out "$BATS_TEST_TMPDIR/out1"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the archive holds no example-1.0.0/VERSION"* ]]
+    # The check comes before ci/release-check.
+    [ ! -e "$BATS_TEST_TMPDIR/checked" ]
+    STUB_VERSION=$'1.0.1\n' GITHUB_REF=refs/heads/main tool release-build --out "$BATS_TEST_TMPDIR/out2"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"VERSION in the archive says 1.0.1, not 1.0.0"* ]]
+    STUB_VERSION=$'1.0.0\n1.0.0\n' GITHUB_REF=refs/heads/main tool release-build --out "$BATS_TEST_TMPDIR/out3"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"VERSION in the archive holds more than one line"* ]]
+    STUB_VERSION="1.0.0 %0A$(printf 'x%.0s' {1..60})" GITHUB_REF=refs/heads/main \
+        tool release-build --out "$BATS_TEST_TMPDIR/out4"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"VERSION in the archive says 1.0.0??0A$(printf 'x%.0s' {1..31}), not 1.0.0"* ]]
+    STUB_VERSION=$'1.0.0\r\n' GITHUB_REF=refs/heads/main tool release-build --out "$BATS_TEST_TMPDIR/out5"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [ -e "$BATS_TEST_TMPDIR/checked" ]
+}
+
+@test "release-build requires VERSION in the generic archive to name the version" {
+    release_repo tar
+    tool release-prepare 1.0.0
+    printf '1.0.0\n\n' > "$REPO/VERSION"
+    commit_all "chore: release 1.0.0"
+    GITHUB_REF=refs/heads/main tool release-build --out "$BATS_TEST_TMPDIR/out1"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"VERSION in the archive holds more than one line"* ]]
+    printf '1.0.0\n' > "$REPO/VERSION"
+    printf 'VERSION export-ignore\n' > "$REPO/.gitattributes"
+    commit_all "chore: leave VERSION out of the archive"
+    GITHUB_REF=refs/heads/main tool release-build --out "$BATS_TEST_TMPDIR/out2"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the archive holds no example-1.0.0/VERSION"* ]]
 }
 
 @test "release-build --image writes image.json, SHA256SUMS and notes for the pushed digest" {

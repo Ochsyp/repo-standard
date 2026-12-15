@@ -19,6 +19,9 @@ Each version is the GitHub release `vX.Y.Z`.
 - `release-verify` requires `NAME-X.Y.Z/VERSION` in the release archive to hold the one line
   `X.Y.Z` of the tag. An archive without it fails the `verify` job, so a `ci/release-build` that
   packs a list of its own must add `VERSION`
+- `release-build` holds the archive's `VERSION` to the same rule before the draft, for
+  `ci/release-build` and the generic build alike. A build that leaves it out fails the dry run of
+  its pull request, the 1.6.0 sync included, not the `verify` job after the publish
 
 ## [1.5.1] - 2026-12-11
 
