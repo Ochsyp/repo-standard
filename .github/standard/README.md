@@ -41,8 +41,10 @@ The rules that the copies hold this repository to. Tools and their error message
 `KEY=value`, `#` starts a comment line, and a key appears once unless it repeats by design
 (`PRIVACY_ALLOW`, `PRIVACY_HISTORY_ACCEPT`, `VERSION_COPY`). `templates/standard.conf` in
 repo-standard lists every key with its default; without a `PRIVACY_RULES` line the `base` pack
-runs. `RELEASE_KIND=image` needs `IMAGE_PLATFORMS`, and `SEAL=yes` needs `VISIBILITY=public`. The
-hooks read the config from `HEAD`, so a change to it takes effect once it is committed.
+runs. `CI_SYSTEM_ARCH` (`amd64` without the line, `arm64`, or both) runs the `system` stage once
+per architecture, each as its own job. `RELEASE_KIND=image` needs `IMAGE_PLATFORMS`, and
+`SEAL=yes` needs `VISIBILITY=public`. The hooks read the config from `HEAD`, so a change to it
+takes effect once it is committed.
 
 ### standard-check, rules 1 to 10
 

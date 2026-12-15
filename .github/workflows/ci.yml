@@ -2,8 +2,9 @@
 # change it in repo-standard, never here. standard checks the standard's copies, the privacy rules
 # over the tree, the documents, VERSION, CHANGELOG.md and the pull request, and says what the other
 # jobs run.
-# lint, test and system run this repository's ci/<stage>; image builds and smoke-tests the
-# container image; hooks-windows runs the hook tests in Git Bash where minutes are free.
+# lint, test and system run this repository's ci/<stage>, system once per architecture in
+# CI_SYSTEM_ARCH; image builds and smoke-tests the container image; hooks-windows runs the hook
+# tests in Git Bash where minutes are free.
 # all-passed is the check a ruleset requires. Actions are pinned to commit SHAs.
 name: ci
 
@@ -45,6 +46,7 @@ jobs:
       lint: ${{ steps.conf.outputs.lint }}
       test: ${{ steps.conf.outputs.test }}
       system: ${{ steps.conf.outputs.system }}
+      system-matrix: ${{ steps.conf.outputs.system-matrix }}
       python: ${{ steps.conf.outputs.python }}
       ps-modules: ${{ steps.conf.outputs.ps-modules }}
       image: ${{ steps.conf.outputs.image }}
@@ -156,10 +158,16 @@ jobs:
           .github/standard/bin/install-tools "${modules[@]}"
       - run: .github/standard/bin/run-stage test
 
+  # One leg per architecture of CI_SYSTEM_ARCH, each with its own result; conf names the runners.
   system:
     needs: standard
     if: needs.standard.outputs.system == 'true'
-    runs-on: ubuntu-26.04
+    name: system (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.standard.outputs.system-matrix) }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     permissions:
       contents: read
