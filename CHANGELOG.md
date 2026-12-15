@@ -31,6 +31,11 @@ Each version is the GitHub release `vX.Y.Z`.
   assets in `DIR`, file by file. Another zlib packs the same files into other bytes, so the
   archive passes when its entries are equal, and the tool says when only the compression differs
 
+### Changed
+
+- repo-standard's own config accepts, in its history only, the made-up disk names of the disk
+  pack's early tests, so the weekly scan can use the disk pack next. Nothing that ships changes
+
 ## [1.5.1] - 2026-12-11
 
 ### Fixed
