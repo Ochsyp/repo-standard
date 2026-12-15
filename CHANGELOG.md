@@ -22,6 +22,11 @@ Each version is the GitHub release `vX.Y.Z`.
 - `release-build` holds the archive's `VERSION` to the same rule before the draft, for
   `ci/release-build` and the generic build alike. A build that leaves it out fails the dry run of
   its pull request, the 1.6.0 sync included, not the `verify` job after the publish
+- The seal tool runs on Linux, in a terminal: outside Windows `release-seal-askpass` asks for the
+  passphrase in KDE's `ksshaskpass`, and says so when it is missing. On Windows the dialog and its
+  shortcut stay as they are
+- `release-seal` always asks through its own `release-seal-askpass` and ignores an `SSH_ASKPASS`
+  the desktop session sets; `RELEASE_SEAL_ASKPASS` names another prompt program
 
 ## [1.5.1] - 2026-12-11
 
