@@ -18,7 +18,7 @@ The hooks in `.githooks/` guard every commit and push. They refuse:
     too;
   - a line that the branch adds to `CHANGELOG.md` in a form CI would refuse. A branch without its
     line still goes through, and CI asks for it;
-  - under `DOC_CHECK=fail`, a pushed commit with a `doc-check` finding;
+  - under `DOC_CHECK=fail`, a `doc-check` finding that the pushed branch brings;
   - what this repository's own `ci/pre-push` refuses, where there is one.
 
 Two sources say what is private:

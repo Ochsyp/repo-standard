@@ -201,18 +201,38 @@ How it counts:
 - A docs page that holds the line `<!-- doc-check: runbook -->` is a runbook, with no length
   budget.
 
+### Only what a branch changed
+
+`doc-check --changed [BASE]` shows only the findings that a branch brings since its merge base
+with `BASE`: a commit, or a remote's name for its default branch (default: `origin`). A finding
+is the branch's when:
+
+- one of its lines changed, as when a paragraph gets one more sentence;
+- it is a finding of the whole file, as a length budget, and the file changed;
+- the merge base does not have it, as a link to a file that the branch moved.
+
+A moved or renamed document counts as new, with all its findings. The output ends with how many
+older findings it hides; `doc-check` without `--changed` lists them all. Without a merge base it
+shows every finding, with a note.
+
+On a pull request CI runs `doc-check --changed` against the pull request's base. On main it lists
+every finding.
+
 ### Warn, then fail
 
 `DOC_CHECK` in `.github/standard.conf` sets how strict it is:
 
 - `warn`, the default: CI shows each finding as a warning and passes. The push stays quiet.
-- `fail`: a finding fails CI, and `pre-push` refuses a push whose commit has one.
+- `fail`: a finding that a branch brings fails its pull request, and `pre-push` refuses a push
+  that brings one, against the remote's default branch.
 
 A repository switches to `fail` once its own documents keep to the rules.
 
 Run it yourself from the top of the repository:
 
 ```sh
-.github/standard/bin/doc-check             # the tracked files of the work tree
-.github/standard/bin/doc-check --rev HEAD  # a commit
+.github/standard/bin/doc-check                   # the tracked files of the work tree
+.github/standard/bin/doc-check --rev HEAD        # a commit
+.github/standard/bin/doc-check --changed         # only what is new since the merge base with origin
+.github/standard/bin/doc-check --changed main --rev HEAD
 ```

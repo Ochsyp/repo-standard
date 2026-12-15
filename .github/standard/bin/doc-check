@@ -5,10 +5,16 @@
 # the [Unreleased] section of CHANGELOG.md; in repo-standard (ROLE=source) also the blocks and
 # the copied README and pull request template. It skips code blocks, tables (but not their links),
 # HTML comments, the standard's blocks and, outside repo-standard, the MANIFEST's copies.
-#   doc-check [--rev REV]   check the tracked files of the work tree, or the commit REV
+#   doc-check [--rev REV] [--changed [BASE]]
+#     --rev REV         check the commit REV, not the tracked files of the work tree
+#     --changed [BASE]  show only the findings that are new since the merge base with BASE: a
+#                       commit, or a remote's name for its default branch (default: origin). A
+#                       finding is old when its lines are unchanged and the merge base has it
+#                       too; the output says how many it hides. Without a merge base it shows
+#                       every finding, with a note.
 # Each finding is a line "FILE:LINE: CHECK: TEXT" on stdout, or an annotation in Actions.
 # DOC_CHECK in .github/standard.conf (of the work tree, or of REV) sets the mode: warn (the
-# default) prints the findings and exits 0; fail exits 1 when there is one.
+# default) prints the findings and exits 0; fail exits 1 when it shows one.
 # Exit 0; 1 a finding under DOC_CHECK=fail; 2 the check cannot run; 64 usage.
 set -euo pipefail
 # Bytes, not characters: a word is a run that holds an ASCII letter or digit, the same in every
@@ -20,17 +26,26 @@ here=${BASH_SOURCE[0]%/*}
 conf=$(cd "$here" && pwd)/conf
 
 usage() {
-    echo "usage: doc-check [--rev REV]" >&2
+    echo "usage: doc-check [--rev REV] [--changed [BASE]]" >&2
     exit 64
 }
 
 rev=
+changed=0
+base=origin
 while [[ $# -gt 0 ]]; do
     case $1 in
         --rev)
             [[ $# -ge 2 && -n $2 ]] || usage
             rev=$2
             shift
+            ;;
+        --changed)
+            changed=1
+            if [[ $# -ge 2 && -n $2 && $2 != -* ]]; then
+                base=$2
+                shift
+            fi
             ;;
         *) usage ;;
     esac
@@ -46,49 +61,62 @@ cant() {
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/doc-check.XXXXXX") || cant "cannot create a temp folder"
 trap 'rm -rf -- "$tmp"' EXIT
 
+if [[ -n $rev ]]; then
+    head=$(git rev-parse --verify --quiet "$rev^{commit}") || cant "no commit $rev"
+else
+    head=$(git rev-parse --verify --quiet "HEAD^{commit}") || head=
+fi
+gitdir=$(git rev-parse --absolute-git-dir) || cant "cannot find the git folder"
+
+# scan OID DIR: the findings of the commit OID, or of the work tree when OID is empty, as lines
+# "FILE<tab>FIRST<tab>LAST<tab>CHECK<tab>TEXT" in DIR/found, where FIRST to LAST are the lines
+# that make the finding; and the DOC_CHECK of that config in DIR/mode. It runs in a subshell of
+# its own, so it is free to cd and to set what it needs. Its body is not indented, so that the
+# awk program keeps to 100 columns.
+scan() (
+oid=$1
+dir=$2
 # The snapshot: the folder the files are read from, the tracked files, and how git is told to
 # read .gitattributes there. For a commit, its files go to a folder of their own through an index
 # of their own, so neither the work tree nor the index changes.
-if [[ -n $rev ]]; then
-    oid=$(git rev-parse --verify --quiet "$rev^{commit}") || cant "no commit $rev"
-    gitdir=$(git rev-parse --absolute-git-dir) || cant "cannot find the git folder"
-    root=$tmp/tree
+if [[ -n $oid ]]; then
+    root=$dir/tree
     mkdir "$root"
     snap_git() {
         GIT_DIR=$(mixed_path "$gitdir") GIT_WORK_TREE=$(mixed_path "$root") \
-            GIT_INDEX_FILE=$(mixed_path "$tmp/index") git -c core.quotePath=false "$@"
+            GIT_INDEX_FILE=$(mixed_path "$dir/index") git -c core.quotePath=false "$@"
     }
-    snap_git read-tree "$oid" || cant "cannot read $rev"
-    (cd "$root" && snap_git ls-files) > "$tmp/tracked" || cant "cannot list the files of $rev"
+    snap_git read-tree "$oid" || cant "cannot read $oid"
+    (cd "$root" && snap_git ls-files) > "$dir/tracked" || cant "cannot list the files of $oid"
     # Only the files it reads, so a filter such as Git LFS on other files never runs.
     awk '/\.md$/ || /(^|\/)\.gitattributes$/ || $0 == ".github/standard.conf" ||
-        $0 == ".github/standard/MANIFEST"' "$tmp/tracked" > "$tmp/needed"
-    (cd "$root" && snap_git checkout-index -f --stdin < "$tmp/needed") ||
-        cant "cannot read the files of $rev"
+        $0 == ".github/standard/MANIFEST"' "$dir/tracked" > "$dir/needed"
+    (cd "$root" && snap_git checkout-index -f --stdin < "$dir/needed") ||
+        cant "cannot read the files of $oid"
 else
     root=$top
     snap_git() {
         git -c core.quotePath=false "$@"
     }
-    git -c core.quotePath=false ls-files > "$tmp/all" || cant "cannot list the tracked files"
+    git -c core.quotePath=false ls-files > "$dir/all" || cant "cannot list the tracked files"
     # A tracked file deleted from the work tree is not there to read or to link to. A submodule
     # is a folder.
     while IFS= read -r path; do
         if [[ -e $path ]]; then printf '%s\n' "$path"; fi
-    done < "$tmp/all" > "$tmp/tracked"
+    done < "$dir/all" > "$dir/tracked"
 fi
 cd "$root"
 
 if [[ -f .github/standard.conf ]]; then
-    sh "$conf" --print .github/standard.conf > "$tmp/conf" 2> /dev/null ||
+    sh "$conf" --print .github/standard.conf > "$dir/conf" 2> /dev/null ||
         cant ".github/standard.conf does not parse: sh .github/standard/bin/conf --check says why"
 else
-    sh "$conf" --defaults > "$tmp/conf" 2> /dev/null || cant "conf failed"
+    sh "$conf" --defaults > "$dir/conf" 2> /dev/null || cant "conf failed"
 fi
 value() {
-    sed -n "s/^$1=//p" "$tmp/conf"
+    sed -n "s/^$1=//p" "$dir/conf"
 }
-mode=$(value DOC_CHECK)
+value DOC_CHECK > "$dir/mode"
 role=$(value ROLE)
 
 # The files and folders that stay out of a release archive: git archive, and so GitHub's source
@@ -102,20 +130,20 @@ awk '{
         p = p (i > 1 ? "/" : "") part[i]
         if (!(p in seen)) { seen[p] = 1; print p "/" }
     }
-}' "$tmp/tracked" > "$tmp/paths"
-snap_git check-attr --stdin export-ignore < "$tmp/paths" > "$tmp/attr" ||
+}' "$dir/tracked" > "$dir/paths"
+snap_git check-attr --stdin export-ignore < "$dir/paths" > "$dir/attr" ||
     cant "cannot read the export-ignore attributes"
-sed -n 's/\/\{0,1\}: export-ignore: set$//p' "$tmp/attr" > "$tmp/ignored"
+sed -n 's/\/\{0,1\}: export-ignore: set$//p' "$dir/attr" > "$dir/ignored"
 
 # The copies that the standard owns are checked in repo-standard, not in each repository.
-: > "$tmp/copies"
+: > "$dir/copies"
 if [[ $role != source && -f .github/standard/MANIFEST ]]; then
-    awk '$1 == "file" { print $5 }' .github/standard/MANIFEST > "$tmp/copies"
+    awk '$1 == "file" { print $5 }' .github/standard/MANIFEST > "$dir/copies"
 fi
 
 # The files to check, as "KIND PATH" lines. A path that holds "=" would read as an awk
 # assignment, so it is left out.
-awk -v role="$role" -v copies="$tmp/copies" '
+awk -v role="$role" -v copies="$dir/copies" '
     BEGIN { while ((getline l < copies) > 0) copy[l] = 1 }
     /=/ || ($0 in copy) { next }
     $0 == "README.md" { print "readme", $0; next }
@@ -128,7 +156,7 @@ awk -v role="$role" -v copies="$tmp/copies" '
     $0 == ".github/pull_request_template.md" { print "page", $0; next }
     /^blocks\/CONTRIBUTING\.md\/[^\/]*\.md$/ { print "block", $0; next }
     /^blocks\/SECURITY\.md\/[^\/]*\.md$/ { print "blocksec", $0; next }
-' "$tmp/tracked" > "$tmp/check"
+' "$dir/tracked" > "$dir/check"
 
 # The awk arguments: first every tracked Markdown file, for the anchors its headings give, then
 # each file to check after its kind.
@@ -138,17 +166,14 @@ while IFS= read -r path; do
         *=*) ;;
         *.md) args+=("$path") ;;
     esac
-done < "$tmp/tracked"
+done < "$dir/tracked"
 args+=(phase=check)
 while read -r k path; do
     args+=("kind=$k" "$path")
-done < "$tmp/check"
+done < "$dir/check"
 
-level=warning
-if [[ $mode == fail ]]; then level=error; fi
 rc=0
-awk -v tracked="$tmp/tracked" -v ignored="$tmp/ignored" -v gha="${GITHUB_ACTIONS:-}" \
-    -v level="$level" -v count="$tmp/count" '
+awk -v tracked="$dir/tracked" -v ignored="$dir/ignored" -v found="$dir/found" '
 # The position of the last "/" in s, or 0.
 function lastslash(s,    i, j) {
     j = 0
@@ -206,15 +231,10 @@ function slug(h,    s, out, i, c) {
     }
     return out
 }
-function report(ln, check, msg,    f) {
-    found++
-    hit[cur] = 1
-    if (gha == "true") {
-        gsub(/%/, "%25", msg)
-        f = cur
-        gsub(/%/, "%25", f); gsub(/,/, "%2C", f); gsub(/:/, "%3A", f)
-        printf "::%s file=%s,line=%d,title=doc-check %s::%s\n", level, f, ln, check, msg
-    } else printf "%s:%d: %s: %s\n", cur, ln, check, msg
+# A finding on the lines ln to to: the lines that, when one of them changes, may change it.
+function report(ln, check, msg, to) {
+    gsub(/\t/, " ", msg)
+    printf "%s\t%d\t%d\t%s\t%s\n", cur, ln, (to > ln ? to : ln), check, msg > found
 }
 # Check the link target t of line ln. A scheme or // leaves the repository; a bare #anchor stays
 # in this file.
@@ -325,17 +345,19 @@ function codes(s, ln,    t) {
 }
 function sentence_end() {
     if (swords > 30)
-        report(sline, "sentence", swords " words in one sentence; keep it to 30, or make a list")
+        report(sline, "sentence", swords " words in one sentence; keep it to 30, or make a list",
+            slast)
     swords = 0
 }
 function unit_end() {
     if (!inunit) return
     sentence_end()
     if (uwords > 80)
-        report(uline, "paragraph", uwords " words in one paragraph or list item; keep it to 80")
+        report(uline, "paragraph", uwords " words in one paragraph or list item; keep it to 80",
+            ulast)
     if (ck == "changelog" && ubullet && ulines > 3)
         report(uline, "length", "a new CHANGELOG.md bullet of " ulines " lines; keep it to 3 and" \
-            " link to the details")
+            " link to the details", ulast)
     if (ck == "readme" && h1 && !h2 && !introend && uwords > 0) {
         introline = uline
         introend = ulast
@@ -354,6 +376,7 @@ function prose(s, ln,    n, w, i, t) {
     for (i = 1; i <= n; i++) {
         if (w[i] ~ /[A-Za-z0-9]/) {
             if (swords == 0) sline = ln
+            slast = ln
             swords++
             uwords++
         }
@@ -388,30 +411,33 @@ function finish(    i, miss, n) {
     unit_end()
     own = last - blocklines
     if (ck == "readme") {
+        # These and the length budgets are findings of the whole file: each line may change them.
         if (h1line == 0 || (firstline && firstline < h1line))
-            report(firstline ? firstline : 1, "readme-start", "a README opens with its # heading")
+            report(firstline ? firstline : 1, "readme-start", "a README opens with its # heading",
+                last)
         if (!introend)
             report(h2 ? h2 : 1, "readme-start", "no intro before the first ## heading: say what" \
-                " it is and who it is for")
+                " it is and who it is for", last)
         else if (introend > 25)
             report(introline, "readme-start", "the intro ends on line " introend "; it fits in" \
-                " the first 25 lines")
+                " the first 25 lines", last)
         miss = ""
         for (i = 1; i <= 6; i++) {
             if (seen[i] || (i == 6 && !("LICENSE" in tr))) continue
             miss = miss (miss == "" ? "" : ", ") name[i]
         }
-        if (miss != "") report(1, "readme-order", "no section for: " miss)
+        if (miss != "") report(1, "readme-order", "no section for: " miss, last)
         if (last > 300)
-            report(1, "length", last " lines; a README keeps to 300 and moves the rest to docs/")
+            report(1, "length", last " lines; a README keeps to 300 and moves the rest to docs/",
+                last)
     }
     if (ck == "contributing" && own > 200)
         report(1, "length", own " lines of its own; CONTRIBUTING.md keeps to 200 and moves the" \
-            " rest to docs/")
+            " rest to docs/", last)
     if (ck == "security" && own > 120)
-        report(1, "length", own " lines of its own; SECURITY.md keeps to 120")
+        report(1, "length", own " lines of its own; SECURITY.md keeps to 120", last)
     if ((ck == "docs" || ck == "page") && last > 400 && !runbook)
-        report(1, "length", last " lines; a docs page keeps to 400, or is split")
+        report(1, "length", last " lines; a docs page keeps to 400, or is split", last)
 }
 BEGIN {
     while ((getline l < tracked) > 0) {
@@ -558,13 +584,126 @@ FNR == 1 {
 }
 END {
     finish()
-    n = 0
-    for (f in hit) n++
-    print found + 0, n > count
+    printf "" > found
 }' "${args[@]}" || rc=$?
 [[ $rc -eq 0 ]] || cant "awk failed"
+)
 
-read -r found files < "$tmp/count" || cant "cannot read the count"
+note() {
+    if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+        printf '::warning::%s: %s\n' "$std_tool" "$*" >&2
+    else
+        say "$@"
+    fi
+}
+
+mkdir "$tmp/head"
+scan "${rev:+$head}" "$tmp/head" || exit
+mode=$(cat "$tmp/head/mode")
+: > "$tmp/diff"
+: > "$tmp/old"
+if (( changed )); then
+    mb=
+    if [[ $'\n'$(git remote)$'\n' == *$'\n'"$base"$'\n'* ]]; then
+        from=$(default_branch "$base") || from=
+    else
+        from=$(git rev-parse --verify --quiet "$base^{commit}") || from=
+    fi
+    if [[ -n $from && -n $head ]]; then
+        mb=$(git merge-base "$from" "$head") || mb=
+    fi
+    if [[ -z $mb ]]; then
+        note "no merge base with $base, so every finding is shown"
+        changed=0
+    else
+        mkdir "$tmp/base"
+        scan "$mb" "$tmp/base" || exit
+        cp "$tmp/base/found" "$tmp/old"
+        # Without rename detection a moved document is new as a whole: its relative links now
+        # start from another folder.
+        git -c core.quotePath=false diff -U0 --no-renames --no-ext-diff --no-textconv \
+            --no-color "$mb" ${rev:+"$head"} -- > "$tmp/diff" || cant "cannot compare with $base"
+    fi
+fi
+
+level=warning
+if [[ $mode == fail ]]; then level=error; fi
+# The changed lines of each file from the diff, then the findings of the merge base, then those
+# to show. A finding is old when none of its lines changed and the merge base has it on the
+# same line, with the same text: so a finding that a change elsewhere caused, as a link to a
+# moved file, still shows.
+rc=0
+awk -F '\t' -v changed="$changed" -v gha="${GITHUB_ACTIONS:-}" -v level="$level" \
+    -v count="$tmp/count" '
+FILENAME == ARGV[1] {
+    if (left > 0 || right > 0) {
+        c = substr($0, 1, 1)
+        if (c == "-") left--
+        else if (c == "+") right--
+        next
+    }
+    if (substr($0, 1, 4) == "+++ ") {
+        f = substr($0, 5)
+        if (f ~ /^".*"$/) f = substr(f, 2, length(f) - 2)
+        f = (substr(f, 1, 2) == "b/") ? substr(f, 3) : ""
+        next
+    }
+    if (f != "" && match($0, /^@@ -[0-9]+(,[0-9]+)? \+[0-9]+(,[0-9]+)? @@/)) {
+        split(substr($0, 4, RLENGTH - 6), r, " ")
+        b = (index(r[1], ",") ? substr(r[1], index(r[1], ",") + 1) : 1) + 0
+        split(substr(r[2], 2), nr, ",")
+        a = nr[1] + 0
+        d = (2 in nr ? nr[2] : 1) + 0
+        left = b; right = d
+        # A deletion changes the lines on both sides of it.
+        e = d ? a + d - 1 : a + 1
+        for (i = a; i <= e; i++) touched[f, i] = 1
+        h = ++hunks[f]
+        hend[f, h] = d ? a + d - 1 : a
+        hshift[f, h] = b - d
+    }
+    next
+}
+FILENAME == ARGV[2] { old[$1, $2, $4, $5] = 1; next }
+{
+    if (changed) {
+        new = 0
+        for (i = $2; i <= $3 && !new; i++) if (($1, i) in touched) new = 1
+        if (!new) {
+            ln = $2
+            for (h = 1; h <= hunks[$1]; h++) if (hend[$1, h] < $2) ln += hshift[$1, h]
+            if (!(($1, ln, $4, $5) in old)) new = 1
+        }
+        if (!new) { hidden++; next }
+    }
+    shown++
+    files[$1] = 1
+    if (gha == "true") {
+        msg = $5; f = $1
+        gsub(/%/, "%25", msg)
+        gsub(/%/, "%25", f); gsub(/,/, "%2C", f); gsub(/:/, "%3A", f)
+        printf "::%s file=%s,line=%d,title=doc-check %s::%s\n", level, f, $2, $4, msg
+    } else printf "%s:%d: %s: %s\n", $1, $2, $4, $5
+}
+END {
+    n = 0
+    for (f in files) n++
+    print shown + 0, n, hidden + 0 > count
+}' "$tmp/diff" "$tmp/old" "$tmp/head/found" || rc=$?
+[[ $rc -eq 0 ]] || cant "awk failed"
+
+read -r found files hidden < "$tmp/count" || cant "cannot read the count"
+if (( changed )); then
+    if (( hidden == 0 )); then
+        say "no finding in text older than the merge base with $base is hidden"
+    elif (( hidden == 1 )); then
+        say "1 finding in text older than the merge base with $base is hidden:" \
+            "doc-check without --changed lists every finding"
+    else
+        say "$hidden findings in text older than the merge base with $base are hidden:" \
+            "doc-check without --changed lists every finding"
+    fi
+fi
 if (( found == 0 )); then
     exit 0
 fi

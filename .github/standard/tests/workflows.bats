@@ -294,8 +294,19 @@ jobs.system.strategy.matrix.include\t${{ fromJSON(needs.standard.outputs.system-
     fi
     # The jobs that run the standard's suites see the release tags: release-meta.bats checks a
     # repository against its tags, and without them a published release looks as if it waits.
+    # The full history also holds the merge base that doc-check --changed needs.
     if [[ $(flat "$1" | awk -F '\t' '$1 == "jobs.standard.steps.0.with.fetch-depth" { print $2 }') != 0 ]]; then
         printf 'ci.yml: the standard job checks out without the history and the tags\n' >&2
+        bad=1
+    fi
+    # On a pull request doc-check shows only what it changed, against the base it is merged into.
+    if ! flat "$1" | awk -F '\t' '
+            $1 ~ /^jobs\.standard\.steps\.[0-9]+\.env\.BASE$/ &&
+                $2 == "${{ github.event.pull_request.base.sha }}" { split($1, p, "."); base[p[4]] = 1 }
+            $1 ~ /^jobs\.standard\.steps\.[0-9]+\.run$/ &&
+                $2 ~ /^\.github\/standard\/bin\/doc-check --changed "\$BASE"$/ { split($1, p, "."); run[p[4]] = 1 }
+            END { for (i in run) if (i in base) ok = 1; exit !ok }'; then
+        printf 'ci.yml: doc-check does not show only what a pull request changed\n' >&2
         bad=1
     fi
     if [[ $(flat "$1" | awk -F '\t' '$1 == "jobs.test.steps.0.with.fetch-tags" { print $2 }') != true ]]; then
@@ -538,6 +549,10 @@ checked_workflows() {
     run contract_ci "$FIX/system-name.yml"
     [ "$status" -eq 1 ]
     [[ $output == *"a job has a name"* ]]
+    sed 's/doc-check --changed "\$BASE"$/doc-check/' "$WF/ci.yml" > "$FIX/all-findings.yml"
+    run contract_ci "$FIX/all-findings.yml"
+    [ "$status" -eq 1 ]
+    [[ $output == *"doc-check does not show only what a pull request changed"* ]]
     grep -v -E '^ +fetch-tags: true$' "$WF/ci.yml" > "$FIX/tagless.yml"
     run contract_ci "$FIX/tagless.yml"
     [ "$status" -eq 1 ]

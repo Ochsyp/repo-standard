@@ -21,6 +21,8 @@
 #   extract ARCHIVE PATH  print the member PATH of a .zip or .tar.gz ARCHIVE
 #   json_value FILE KEY   print the value of KEY in a release JSON file with one key per line,
 #                         without its quotes; false unless KEY is there exactly once
+#   default_branch REMOTE print the ref of REMOTE's default branch: its HEAD as a clone records
+#                         it, else main, else master; false when it has none of them
 # TOOL is the name of the script that sources this file. The tools run from the top of the
 # repository, where ci/ lives.
 
@@ -152,4 +154,16 @@ run_hook() {
         TEMP=$temp TMP=$temp "${POWERSHELL:-powershell.exe}" -NoProfile -ExecutionPolicy Bypass \
             -File "$(win_path "ci/$name.ps1")" "$@" || return
     fi
+}
+
+default_branch() {
+    local ref
+    for ref in "$(git symbolic-ref --quiet "refs/remotes/$1/HEAD" 2> /dev/null || true)" \
+        "refs/remotes/$1/main" "refs/remotes/$1/master"; do
+        if [[ -n $ref ]] && git rev-parse --verify --quiet "$ref^{commit}" > /dev/null; then
+            printf '%s\n' "$ref"
+            return 0
+        fi
+    done
+    return 1
 }

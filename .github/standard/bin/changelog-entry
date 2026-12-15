@@ -38,16 +38,7 @@ top=$(git rev-parse --show-toplevel 2> /dev/null) || { error "not in a git work 
 cd "$top"
 if (( push )); then
     head=$(git rev-parse --verify --quiet "$3^{commit}") || { error "no commit $3"; exit 2; }
-    # The remote's default branch: its HEAD as a clone records it, else main, else master.
-    default=
-    for ref in "$(git symbolic-ref --quiet "refs/remotes/$2/HEAD" 2> /dev/null || true)" \
-        "refs/remotes/$2/main" "refs/remotes/$2/master"; do
-        if [[ -n $ref ]] && git rev-parse --verify --quiet "$ref^{commit}" > /dev/null; then
-            default=$ref
-            break
-        fi
-    done
-    [[ -n $default ]] || exit 0
+    default=$(default_branch "$2") || exit 0
     BASE=$(git merge-base "$default" "$head") || exit 0
     git cat-file -e "$head:CHANGELOG.md" 2> /dev/null || exit 0
     changelog() { git cat-file blob "$head:CHANGELOG.md"; }
