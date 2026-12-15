@@ -252,7 +252,9 @@ contract() {
     [[ $got == "$jobs" ]] || { printf '%s: jobs %s, not %s\n' "${file##*/}" "$got" "$jobs" >&2; bad=1; }
     got=$(perm_map "$flat" permissions)
     [[ $got == "$top" ]] || { printf '%s: top-level permissions %s, not %s\n' "${file##*/}" "$got" "$top" >&2; bad=1; }
-    if grep -q -E $'^jobs\\.[^.]+\\.name\t' "$flat"; then
+    # A matrix job's name is its job id and the leg, as ci.yml's system job has it.
+    if grep -v -F -x -e $'jobs.system.name\tsystem (${{ matrix.arch }})' "$flat" |
+        grep -q -E $'^jobs\\.[^.]+\\.name\t'; then
         printf '%s: a job has a name, so its check is not its job id\n' "${file##*/}" >&2
         bad=1
     fi
@@ -274,6 +276,20 @@ contract_ci() {
     needs=$(flat "$1" | awk -F '\t' '$1 == "jobs.all-passed.needs" { print $2 }')
     if [[ $needs != '[standard, lint, test, system, image, hooks-windows]' ]]; then
         printf 'ci.yml: all-passed needs %s, not every other job\n' "$needs" >&2
+        bad=1
+    fi
+    # The system job runs once per architecture of CI_SYSTEM_ARCH, on the runner conf names, and
+    # each leg reports its own result.
+    if [[ $(flat "$1" | awk -F '\t' '$1 ~ /^jobs\.system\.(name|runs-on|strategy)/ ||
+        $1 == "jobs.standard.outputs.system-matrix"' | LC_ALL=C sort) != \
+        $'jobs.standard.outputs.system-matrix\t${{ steps.conf.outputs.system-matrix }}
+jobs.system.name\tsystem (${{ matrix.arch }})
+jobs.system.runs-on\t${{ matrix.runner }}
+jobs.system.strategy\t
+jobs.system.strategy.fail-fast\tfalse
+jobs.system.strategy.matrix\t
+jobs.system.strategy.matrix.include\t${{ fromJSON(needs.standard.outputs.system-matrix) }}' ]]; then
+        printf 'ci.yml: the system job does not run the matrix of system-matrix\n' >&2
         bad=1
     fi
     # The jobs that run the standard's suites see the release tags: release-meta.bats checks a
@@ -510,6 +526,18 @@ checked_workflows() {
         "$WF/ci.yml" > "$FIX/needs.yml"
     run contract_ci "$FIX/needs.yml"
     [ "$status" -eq 1 ]
+    sed 's/^      fail-fast: false$/      fail-fast: true/' "$WF/ci.yml" > "$FIX/fail-fast.yml"
+    run contract_ci "$FIX/fail-fast.yml"
+    [ "$status" -eq 1 ]
+    [[ $output == *"the system job does not run the matrix of system-matrix"* ]]
+    sed 's/^    runs-on: \${{ matrix.runner }}$/    runs-on: ubuntu-26.04/' "$WF/ci.yml" > "$FIX/runner.yml"
+    run contract_ci "$FIX/runner.yml"
+    [ "$status" -eq 1 ]
+    [[ $output == *"the system job does not run the matrix of system-matrix"* ]]
+    sed 's/^    name: system (\${{ matrix.arch }})$/    name: system tests/' "$WF/ci.yml" > "$FIX/system-name.yml"
+    run contract_ci "$FIX/system-name.yml"
+    [ "$status" -eq 1 ]
+    [[ $output == *"a job has a name"* ]]
     grep -v -E '^ +fetch-tags: true$' "$WF/ci.yml" > "$FIX/tagless.yml"
     run contract_ci "$FIX/tagless.yml"
     [ "$status" -eq 1 ]

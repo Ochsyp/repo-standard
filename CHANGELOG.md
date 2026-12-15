@@ -33,9 +33,15 @@ Each version is the GitHub release `vX.Y.Z`.
 - `release-build --compare DIR --out KEEP` keeps that local build in `KEEP`, as `--out` writes
   it, whether the compare passes or fails, so the entry that differs can be looked at. A `KEEP`
   that is not empty or lies in `DIR` is refused before the build
+- `CI_SYSTEM_ARCH` in `.github/standard.conf` picks the architectures of the `system` job:
+  `amd64` (the default), `arm64` or both. Each one runs as its own job on GitHub's Linux runner
+  of that architecture, and all-passed waits for every one. On arm64, `install-tools` has no lint
+  tools, but bats and Docker work. Each extra job costs Actions minutes in a private repository
 
 ### Changed
 
+- The `system` check is now named `system (amd64)`, or `system (arm64)` for the arm64 job. The
+  rulesets require only `all-passed`, so they need no change
 - repo-standard's own config accepts, in its history only, the made-up disk names of the disk
   pack's early tests, so the weekly scan can use the disk pack next. Nothing that ships changes
 - repo-standard's own config turns on the packs `base`, `disk` and `vm`, so its hooks refuse a

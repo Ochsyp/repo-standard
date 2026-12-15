@@ -1,10 +1,14 @@
 #!/bin/bash
-# ci/system of repo-standard: the system stage on Linux. It runs the bats tests of tools/, then
-# the standard's suites, lint included, in a public and a private scratch consumer. Each consumer
-# holds only what the MANIFEST vendors (tools/consumer-suite). So a vendored test that needs a
-# file only this repository holds, or scans a consumer's own files, fails before a release. Then
-# no-skips checks every run. The job standard runs the suites in this repository itself, and
-# ci/test runs those of the code that runs on Windows there.
+# ci/system of repo-standard: the system stage on Linux, once per architecture in CI_SYSTEM_ARCH.
+# On x86_64 it runs the bats tests of tools/, then the standard's suites, lint included, in a
+# public and a private scratch consumer. Each consumer holds only what the MANIFEST vendors
+# (tools/consumer-suite). So a vendored test that needs a file only this repository holds, or
+# scans a consumer's own files, fails before a release. Then no-skips checks every run. The job
+# standard runs the suites in this repository itself, and ci/test runs those of the code that runs
+# on Windows there.
+# On arm64 install-tools has no lint tools, so it runs the tests of tools/ without them, and a
+# container that must report the runner's architecture: it proves the arm64 leg that a
+# repository turns on with CI_SYSTEM_ARCH, bats and Docker included.
 set -euo pipefail
 dir=${RUNNER_TEMP:-${TMPDIR:-/tmp}}/repo-standard-system
 if [[ -e $dir ]]; then
@@ -12,9 +16,22 @@ if [[ -e $dir ]]; then
     exit 1
 fi
 mkdir -p "$dir"
+arch=$(uname -m)
+echo "ci/system: running on $arch"
+status=0
+if [[ $arch != x86_64 ]]; then
+    bin=$(.github/standard/bin/install-tools bats)
+    PATH=$bin:$PATH
+    bats --tap --filter-tags '!lint' tests/ | tee "$dir/tools.tap" || status=1
+    image=busybox:1.37@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+    seen=$(docker run --rm "$image" uname -m) || status=1
+    echo "ci/system: a container reports ${seen:-nothing}"
+    [[ $seen == "$arch" ]] || status=1
+    .github/standard/bin/no-skips "$dir/tools.tap" || status=1
+    exit "$status"
+fi
 bin=$(.github/standard/bin/install-tools bats shellcheck actionlint)
 PATH=$bin:$PATH
-status=0
 bats --tap tests/ | tee "$dir/tools.tap" || status=1
 for shape in public private; do
     sh tools/consumer-suite --shape "$shape" "$dir/$shape"

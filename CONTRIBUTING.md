@@ -126,7 +126,9 @@ maintainer's machine.
    the dependabot `github-actions` entry at `open-pull-requests-limit: 0` itself; the
    repository's own entries go below it.
 5. Write what only the repository knows:
-   - `ci/<stage>` for each stage in `CI_STAGES`, from `templates/ci/<stack>/`;
+   - `ci/<stage>` for each stage in `CI_STAGES`, from `templates/ci/<stack>/`; with
+     `CI_SYSTEM_ARCH` set to `arm64`, `ci/system` must run on arm64 too, where `install-tools`
+     has no lint tools;
    - `tests/helpers.bash` from `templates/tests/helpers.bash`, so the tests source the standard's
      `lib.bash` first;
    - a root `VERSION` (`X.Y.Z` or `X.Y.Z-dev`; `VERSION_COPY` keeps other copies equal), and

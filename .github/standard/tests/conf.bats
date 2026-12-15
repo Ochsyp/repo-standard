@@ -33,6 +33,7 @@ ROLE=consumer
 LICENSE=MIT
 CI_RUNNER=ubuntu
 CI_STAGES=test
+CI_SYSTEM_ARCH=amd64
 CI_WEEKLY=no
 PYTHON=
 PS_MODULES=
@@ -70,8 +71,9 @@ MAX_BLOB_KB=1024" ]
 
 @test "every key takes the values of the standard" {
     write_config NAME=example-2 VISIBILITY=public ROLE=source LICENSE=none CI_RUNNER=windows \
-        'CI_STAGES=lint test system' CI_WEEKLY=yes PYTHON=3.13 'PS_MODULES=pester psscriptanalyzer' \
-        'IMAGE_PLATFORMS=linux/amd64 linux/arm64' RELEASE_KIND=image RELEASE_RUNNER=windows \
+        'CI_STAGES=lint test system' 'CI_SYSTEM_ARCH=amd64 arm64' CI_WEEKLY=yes PYTHON=3.13 \
+        'PS_MODULES=pester psscriptanalyzer' 'IMAGE_PLATFORMS=linux/amd64 linux/arm64' \
+        RELEASE_KIND=image RELEASE_RUNNER=windows \
         RELEASE_MANIFEST=example.json 'RELEASE_ASSETS=src/install.ps1 example.json' \
         'VERSION_COPY=share/example/VERSION|X.Y.Z' SEAL=yes 'PRIVACY_RULES=base disk vm' \
         "PRIVACY_ALLOW=home-path ^tests/ ^$SYN_HOME$" \
@@ -103,7 +105,9 @@ MAX_BLOB_KB=1024" ]
 @test "each key refuses a value outside its form" {
     local bad
     for bad in NAME=Example_Name VISIBILITY=internal ROLE=owner LICENSE=GPL CI_RUNNER=macos \
-        'CI_STAGES=test test' 'CI_STAGES=test  lint' CI_STAGES=deploy CI_WEEKLY=maybe PYTHON=2.7 \
+        'CI_STAGES=test test' 'CI_STAGES=test  lint' CI_STAGES=deploy CI_SYSTEM_ARCH=x86 \
+        CI_SYSTEM_ARCH=x86_64 'CI_SYSTEM_ARCH=amd64 amd64' 'CI_SYSTEM_ARCH=amd64  arm64' \
+        CI_SYSTEM_ARCH= CI_WEEKLY=maybe PYTHON=2.7 \
         PS_MODULES=pester-extra IMAGE_PLATFORMS=linux/386 RELEASE_KIND=deb 'RELEASE_KIND=zip tar' \
         RELEASE_RUNNER=mac RELEASE_MANIFEST=dir/file.json RELEASE_ASSETS=../outside \
         RELEASE_ASSETS=/abs 'VERSION_COPY=file' 'VERSION_COPY=../f|X.Y.Z' \
@@ -363,6 +367,36 @@ out() {
     [ "$(out rehearse)" = false ]
     run grep -v -E '^[a-z][a-z-]*=' <<< "$output"
     [ "$status" -eq 1 ]
+}
+
+@test "--ci prints system-matrix, one runner per CI_SYSTEM_ARCH, amd64 without the key" {
+    local amd='{"arch":"amd64","runner":"ubuntu-26.04"}'
+    local arm='{"arch":"arm64","runner":"ubuntu-26.04-arm"}'
+    write_config 'CI_STAGES=test system'
+    run_ci EVENT=pull_request WORKFLOW=ci PRIVATE=true
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [ "$(out system-matrix)" = "[$amd]" ]
+    write_config 'CI_STAGES=test system' 'CI_SYSTEM_ARCH=amd64 arm64'
+    run_ci EVENT=pull_request WORKFLOW=ci PRIVATE=true
+    [ "$(out system-matrix)" = "[$amd,$arm]" ]
+    [ "$(out required)" = "test system" ]
+    # The order of the value does not change the order of the checks.
+    write_config 'CI_STAGES=test system' 'CI_SYSTEM_ARCH=arm64 amd64'
+    run_ci EVENT=pull_request WORKFLOW=ci PRIVATE=true
+    [ "$(out system-matrix)" = "[$amd,$arm]" ]
+    write_config 'CI_STAGES=system' CI_SYSTEM_ARCH=arm64 CI_RUNNER=windows
+    run_ci EVENT=pull_request WORKFLOW=ci PRIVATE=true
+    [ "$(out system-matrix)" = "[$arm]" ]
+    [ "$(out system)" = true ]
+    # ci.yml expands the matrix even where the job is off, so the list is never empty.
+    write_config 'CI_STAGES=test' CI_SYSTEM_ARCH=arm64
+    run_ci EVENT=pull_request WORKFLOW=ci PRIVATE=true
+    [ "$(out system)" = false ]
+    [ "$(out system-matrix)" = "[$arm]" ]
+    write_config 'CI_STAGES=test system'
+    run_ci EVENT=schedule WORKFLOW=ci PRIVATE=true
+    [ "$(out system)" = false ]
+    [ "$(out system-matrix)" = "[$amd]" ]
 }
 
 @test "--ci runs the stages and the image on schedule only with CI_WEEKLY=yes, and hooks-windows never" {
