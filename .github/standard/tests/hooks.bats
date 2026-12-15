@@ -610,6 +610,23 @@ named_home() {
     [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
 }
 
+@test "pre-push leaves the CHANGELOG lines of a tag push to CI" {
+    local head
+    head=$(printf '%s\n' '# Changelog' '' '## [Unreleased]' '' '- A first line.')
+    make_repo
+    stage CHANGELOG.md "$head"
+    commit_unchecked "docs: a changelog"
+    add_remote
+    git -C "$REPO" switch -q -c feat/example
+    commit_config RELEASE_KIND=legacy
+    stage CHANGELOG.md "$head"$'\n'"- $(printf 'w%.0s' {1..99})"
+    commit_unchecked "docs: a long line"
+    run_pre_push refs/tags/v1.0.0
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    run_pre_push refs/heads/feat/example
+    [ "$status" -eq 1 ]
+}
+
 @test "privacy-scan runs under dash" {
     need command dash
     make_repo

@@ -74,9 +74,13 @@ if [ -s "$std_tmp/tips" ]; then
     done < "$std_tmp/tips"
     sh "$std_here/privacy-scan" --range "$@" --not --remotes="$remote" < /dev/null
 fi
-# Only the form of the lines: a branch may be pushed before its entry, which CI requires.
+# Only the form of the lines: a branch may be pushed before its entry, which CI requires. CI
+# checks the lines anyway, so a system without bash still pushes.
+if [ -s "$std_tmp/branches" ] && ! command -v bash > /dev/null 2>&1; then
+    std_say "without bash, only CI checks the CHANGELOG.md lines."
+    : > "$std_tmp/branches"
+fi
 if [ -s "$std_tmp/branches" ]; then
-    command -v bash > /dev/null 2>&1 || std_fail "changelog-entry needs bash"
     while read -r sha; do
         status=0
         bash "$std_here/../.github/standard/bin/changelog-entry" --push "$remote" "$sha" \

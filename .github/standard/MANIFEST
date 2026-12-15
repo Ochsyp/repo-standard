@@ -5,7 +5,7 @@ file    all      0c3c9c971991b2943b468bf94d911cfb6dd984c4  100755  .githooks/com
 file    all      97ac25c45051485071977ac3e676458cc9d2593b  100644  .githooks/lib.sh
 file    all      d5c698aa8c8da0560bb52304c8aafca57a0bf5c3  100755  .githooks/pre-commit
 file    all      a75b31ca1d9056f5487e50c0d1d262725236ce5f  100755  .githooks/pre-merge-commit
-file    all      8bf1523a1c77efd63c019df0e0aac5ff4b24b559  100755  .githooks/pre-push
+file    all      187ec5e4a4afa6b0557d7f535c7ed2ebd04c6810  100755  .githooks/pre-push
 file    all      4f5b3cdb160b8dc2720991a3c2aa569a4e780a23  100755  .githooks/privacy-scan
 file    all      0cbb587f8e8aea0fff4b1e61d129f1ccf7ebaacd  100644  .githooks/rules/base
 file    all      4a58f0f9a3fb9ce5db8f1413e9755e402ddcddb4  100644  .githooks/rules/disk
@@ -32,7 +32,7 @@ file    all      7c96f4aacb3b0d8cddd410079e9778fa9ac166b4  100755  .github/stand
 file    all      7b4e085b86bdded41a99df303c70074db80340b4  100755  .github/standard/bin/standard-check
 file    all      75dcd8459e9b49d49e0f11cb3c333a28105a7797  100755  .github/standard/tests/conf.bats
 file    all      df9ca79b74555030e7a16e0ac62a1a822a156d29  100755  .github/standard/tests/doc-check.bats
-file    all      49d3b83367cbb0cd33c5db6e8c1f3f8bc9b0fa8d  100755  .github/standard/tests/hooks.bats
+file    all      cb48ddddd4efea4211d8e3f8455b8e98ed2270da  100755  .github/standard/tests/hooks.bats
 file    all      5b922b9bbc0b43ce419575826a09b4324e58b74b  100644  .github/standard/tests/lib.bash
 file    all      a2b0137e7a408d81f982f23fa4b2327b0ea25912  100755  .github/standard/tests/lint.bats
 file    all      94cf502b2a142c99c4667ada680e03923768f9f6  100755  .github/standard/tests/privacy-scan.bats
