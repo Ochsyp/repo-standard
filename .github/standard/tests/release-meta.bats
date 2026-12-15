@@ -3,8 +3,9 @@
 # here. release-meta check and notes against synthetic VERSION files, CHANGELOG.md files and
 # tags: the states, the version and changelog rules, the pull request rules,
 # and its output. Then changelog-entry on synthetic pull requests: the CHANGELOG line a pull
-# request adds, its form, and the exceptions for a release, a draft fix and Dependabot. Last,
-# it tests the version rules and the -dev rule.
+# request adds, its form, and the exceptions for a release, a draft fix and Dependabot; and its
+# --push mode for pre-push, which checks only the form. Last, it tests the version rules and
+# the -dev rule.
 
 # The sh -c scripts are single-quoted, and bats runs each test in a subshell, both on purpose.
 # shellcheck disable=SC2016,SC2030,SC2031
@@ -510,7 +511,7 @@ long_line() {
     push_entry
     [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
     # No remote branch to compare with: a push to a URL, or a remote without main or master.
-    sed -i "s/^- The first release\.\$/$(long_line)/" "$REPO/CHANGELOG.md"
+    sed -i 's/^- The first release\.$/- Built in phase 3 of the plan./' "$REPO/CHANGELOG.md"
     commit_pr
     push_entry
     [ "$status" -eq 1 ]
@@ -533,6 +534,10 @@ long_line() {
     git -C "$REPO" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/trunk
     push_entry
     [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    # A HEAD that names a branch the remote no longer has falls back to main.
+    git -C "$REPO" update-ref -d refs/remotes/origin/trunk
+    push_entry
+    [ "$status" -eq 1 ]
 }
 
 @test "changelog-entry --push needs a remote and a commit" {

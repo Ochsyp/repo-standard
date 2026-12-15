@@ -2,7 +2,8 @@
 # hooks.bats of the repository standard: the same file in every repository; never edit it here.
 # The hooks as git runs them: the branch guards of pre-commit, pre-merge-commit and pre-push, the
 # tag rules of pre-push, the size guard, the denylist loader, and what the hooks scan: staged
-# content, path names, author and committer, the message, ref names and the pushed commits.
+# content, path names, author and committer, the message, ref names and the pushed commits; and
+# the form of the CHANGELOG lines a pushed branch adds.
 # Every value is synthetic; values that look private are built from fragments at run time.
 
 # The sh -c scripts are single-quoted, ~ stays literal in git config values, and bats runs each
