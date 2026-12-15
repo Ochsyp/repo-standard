@@ -14,12 +14,16 @@ seals it. `SECURITY.md`, Sealed releases, says what the seal is for.
 3. The maintainer checks the draft (notes, assets, target commit, image digest) and clicks
    **Publish release**. GitHub creates the tag and the immutable release. The `verify` job then
    checks the published release, and the maintainer looks for it to pass.
-4. Then the maintainer seals the release. Double-click this repository's seal shortcut and check
-   what the dialog shows: the version, its commit, the release pull request, the commits since
-   the last seal and each check the tool ran. Click **Seal** and type the passphrase of the
-   offline signing key. The tool pushes the annotated, SSH-signed tag `seal/vX.Y.Z` on the
-   release's commit, from a mirror of its own; `pre-push` refuses `refs/tags/seal/*` from every
-   clone.
+4. Then the maintainer seals the release with the seal tool, from its install folder:
+   - On Linux, in a terminal, run `release-seal check --repo OWNER/NAME --version X.Y.Z`. Read
+     what it prints: each check the tool ran, the release's commit and pull request, and the
+     commits since the last seal. Then run the same line with `seal` in place of `check`, and
+     type the passphrase of the offline signing key into KDE's prompt.
+   - On Windows, double-click this repository's seal shortcut and check the same in the dialog.
+     Click **Seal** and type the passphrase there.
+
+   The tool pushes the annotated, SSH-signed tag `seal/vX.Y.Z` on the release's commit, from a
+   mirror of its own; `pre-push` refuses `refs/tags/seal/*` from every clone.
 5. To fix a draft, merge a pull request from `fix/release-X.Y.Z-<slug>`; its `CHANGELOG.md` line
    goes into `## [X.Y.Z]`. Then run the `release` workflow on `main` (Actions, release, Run
    workflow). Merge nothing else until the draft is published: CI says so on every pull request

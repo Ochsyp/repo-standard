@@ -279,7 +279,7 @@ refute_sealed() {
     [ "$(grep -c $'^fact\tsince\t' <<< "$output")" -eq 0 ]
 }
 
-@test "a wrong passphrase or a cancelled passphrase dialog seals and pushes nothing" {
+@test "a wrong passphrase or a cancelled passphrase prompt seals and pushes nothing" {
     SEAL_TEST_PASS='not the passphrase' run_seal seal --repo "$SLUG" --version 1.1.0
     [ "$status" -eq 1 ]
     [[ $stderr == *"the seal could not be signed"* ]]

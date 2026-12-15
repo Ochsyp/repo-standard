@@ -262,9 +262,10 @@ A release `vX.Y.Z` holds:
 `tools/sync` takes a release only when it is published and immutable and its MANIFEST equals the
 release's `MANIFEST` asset. `tools/status` compares each repository's MANIFEST with that asset.
 
-The seal tool runs on the maintainer's Windows PC. It needs Git for Windows
-(bash, git, ssh-keygen) and a logged-in `gh`. The maintainer installs or updates it only from a
-published, immutable release:
+The seal tool runs on the maintainer's PC. On Linux it needs bash, git, ssh-keygen, a logged-in
+`gh` and KDE's `ksshaskpass`, which asks for the passphrase. On Windows it needs Git for Windows
+(bash, git, ssh-keygen) and a logged-in `gh`, and asks in its own dialog. The maintainer installs
+or updates it only from a published, immutable release:
 
 1. `gh release download vX.Y.Z -R OWNER/repo-standard --pattern 'release-seal*' --dir FOLDER`,
    into a folder of its own outside every git work tree.
@@ -272,8 +273,9 @@ published, immutable release:
    files; any failure stops the install.
 3. `FOLDER/config` with the lines `SIGNING_KEY=` the offline key's private file and
    `ALLOWED_SIGNERS=` the allowed signers file that the hosts trust, principal `maintainer`.
-4. For each repository with `SEAL=yes`, a shortcut "Seal NAME release" in `FOLDER` itself, beside
-   the three files, with the target
+4. On Linux, `chmod +x FOLDER/release-seal FOLDER/release-seal-askpass`; the tool then runs from
+   a terminal, with no shortcut. On Windows, a shortcut "Seal NAME release" per repository
+   with `SEAL=yes`, beside the three files, with the target
    `powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File
    "FOLDER\release-seal.ps1" -Repo OWNER/NAME`.
 

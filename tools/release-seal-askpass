@@ -1,8 +1,18 @@
 #!/bin/sh
-# release-seal-askpass of repo-standard: the SSH_ASKPASS program of release-seal on Windows,
-# released and installed beside it. ssh-keygen runs it when it needs the seal key's passphrase.
-# It shows the passphrase dialog of release-seal.ps1 and passes what is typed to ssh-keygen on
-# stdout, or exits 1 on Cancel. The prompt it gets names the key file and is never shown.
-here=$(dirname -- "$0")
-exec powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
-    -File "$(cygpath -w "$here/release-seal.ps1")" -Askpass
+# release-seal-askpass of repo-standard: the SSH_ASKPASS program of release-seal, released and
+# installed beside it. ssh-keygen runs it when it needs the seal key's passphrase, with a prompt
+# that names the key file. It prints what is typed on stdout, or exits 1 on Cancel.
+# On Windows it shows the passphrase dialog of release-seal.ps1, which never shows the prompt.
+# Elsewhere it runs KDE's ksshaskpass with the prompt; without it, it exits 1 and says so.
+case $(uname -s) in
+    MINGW* | MSYS* | CYGWIN*)
+        here=$(dirname -- "$0")
+        exec powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+            -File "$(cygpath -w "$here/release-seal.ps1")" -Askpass
+        ;;
+esac
+if ! command -v ksshaskpass > /dev/null 2>&1; then
+    echo "release-seal-askpass: no passphrase prompt: install KDE's ksshaskpass" >&2
+    exit 1
+fi
+exec ksshaskpass "$@"

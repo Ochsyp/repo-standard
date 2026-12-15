@@ -3,7 +3,8 @@
 # repository whose hosts install sealed releases only (SEAL=yes). On seal, it signs and pushes the
 # release's seal: the annotated tag seal/vX.Y.Z on the release's commit, with the message
 # "<name> vX.Y.Z", signed with the maintainer's offline SSH key. It is released as an asset of
-# repo-standard and runs outside every clone, from the dialog release-seal.ps1 or a shell:
+# repo-standard and runs outside every clone, from a terminal or, on Windows, from the dialog
+# release-seal.ps1:
 #   release-seal versions --repo OWNER/NAME [--home DIR]
 #   release-seal check --repo OWNER/NAME --version X.Y.Z [--home DIR]
 #   release-seal seal --repo OWNER/NAME --version X.Y.Z [--home DIR]
@@ -22,9 +23,10 @@
 # base to the release, newest first.
 # seal runs the checks again. When all pass, it signs the seal with git tag -s (gpg.format=ssh,
 # the key SIGNING_KEY names, no agent). It asks for the key's passphrase only through SSH_ASKPASS
-# (by default release-seal-askpass beside this file), with SSH_ASKPASS_REQUIRE=force. It then
-# verifies the seal for the principal maintainer against ALLOWED_SIGNERS, pushes exactly
-# refs/tags/seal/vX.Y.Z without force, and reads it back from the remote. The tag carries git's
+# (by default release-seal-askpass beside this file: KDE's ksshaskpass outside Windows, the
+# dialog on Windows), with SSH_ASKPASS_REQUIRE=force. It then verifies the seal for the
+# principal maintainer against ALLOWED_SIGNERS, pushes exactly refs/tags/seal/vX.Y.Z without
+# force, and reads it back from the remote. The tag carries git's
 # user.name and user.email as its tagger, and nothing else of this machine.
 # Its home is --home, else $RELEASE_SEAL_HOME, else the folder of this file. The home must lie
 # outside every git work tree. It holds "config" and "mirrors/". "config" has the lines
@@ -307,18 +309,23 @@ cat "$tmp/checks"
 (( failed == 0 )) || exit 1
 [[ $command == seal ]] || exit 0
 
-# Sign the seal in the mirror. The passphrase comes through the dialog only.
+# Sign the seal in the mirror. The passphrase comes through the askpass only.
 mgit var GIT_COMMITTER_IDENT > /dev/null 2>&1 ||
     fail "git has no user.name and user.email for the seal's tagger"
 askpass=${SSH_ASKPASS:-$here/release-seal-askpass}
-[[ -x $askpass ]] || fail "no passphrase dialog: SSH_ASKPASS names no program"
+[[ -x $askpass ]] || fail "no passphrase prompt: SSH_ASKPASS names no program"
 commit=$(mgit rev-parse "refs/tags/$tag^{commit}")
 if ! env -u SSH_AUTH_SOCK SSH_ASKPASS="$askpass" SSH_ASKPASS_REQUIRE=force \
     git -C "$mirror" -c core.hooksPath="$nohooks" -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen \
     -c user.signingKey="$signing_key" tag -s -m "$name $tag" "seal/$tag" "$commit" \
     > /dev/null 2> "$tmp/sign" < /dev/null; then
     mgit tag -d "seal/$tag" > /dev/null 2>&1 || true
-    say "the seal could not be signed: a wrong passphrase, a cancelled dialog or an unreadable key; nothing was pushed"
+    # The askpass's own reason, such as a missing prompt program, comes before the last line,
+    # which the dialog shows.
+    reason=$(tr -d '\r' < "$tmp/sign" | sed -n 's/^.*\(release-seal-askpass: \)/\1/p' | head -n 1) ||
+        reason=''
+    [[ -z $reason ]] || say "$reason"
+    say "the seal could not be signed: a wrong passphrase, a cancelled prompt or an unreadable key; nothing was pushed"
     exit 1
 fi
 # The hosts' check, before anything leaves this machine.

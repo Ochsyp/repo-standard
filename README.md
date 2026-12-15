@@ -27,8 +27,8 @@ repository holds the canonical files at their real paths and publishes immutable
 - `tools/sync` (CONTRIBUTING.md, Changing the standard and Adopting a repository) and
   `tools/status`, the read-only audit of the repositories (SECURITY.md, Automated checks).
 - `tools/release-seal`, `tools/release-seal.ps1` and `tools/release-seal-askpass`: the seal tool
-  of the repositories with `SEAL=yes`, its dialog and its passphrase dialog (CONTRIBUTING.md,
-  Release contract).
+  of the repositories with `SEAL=yes`, its dialog for Windows, and the passphrase prompt it opens
+  (CONTRIBUTING.md, Release contract).
 - `templates/`: the starters of an adoption (CONTRIBUTING.md, Adopting a repository).
 - `ci/test`, `ci/test.ps1` and `ci/system`: this repository's CI stages (CONTRIBUTING.md, Checks).
 - CONTRIBUTING.md and SECURITY.md: the contributor guide and the security policy.

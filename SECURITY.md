@@ -26,7 +26,8 @@ The seal tool is code from this repository that runs with the offline release ke
 token that pushed to `main` here and published a release could offer a changed tool. So the
 maintainer installs a new version only from a verified asset (CONTRIBUTING.md, Release
 contract), and `tools/status` reports direct pushes. The tool itself:
-- asks the key's passphrase only in its own dialog, with no ssh agent;
+- asks the key's passphrase only through the prompt that `release-seal-askpass` opens (KDE's
+  prompt on Linux, its own dialog on Windows), with no ssh agent;
 - fetches the repository it seals into mirrors of its own, where no hook runs and no file of a
   repository is run;
 - verifies each new seal for `maintainer` against the hosts' allowed signers before the push;
