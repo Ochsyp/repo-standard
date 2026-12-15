@@ -168,10 +168,11 @@ stand for the repository's owner and name, and `TAG-CLONE` for the folder of the
    sync adds the dependabot `github-actions` entry at `open-pull-requests-limit: 0` itself; the
    repository's own entries go below it.
 5. Write what only the repository knows:
-   - `ci/<stage>` for each stage in `CI_STAGES`, from `templates/ci/<stack>/`. `ci/system` runs on
-     each architecture in `CI_SYSTEM_ARCH` (`.github/standard/README.md`, The config).
-   - For a zip, tar or stack release, a `ci/release-build` of the repository's own packs
-     `VERSION` (`.github/standard/README.md`, The changelog and releases).
+   - `ci/<stage>` for each stage in `CI_STAGES`, from `templates/ci/<stack>/`. `ci/system` must
+     work on each architecture in `CI_SYSTEM_ARCH`, on arm64 without the lint tools
+     (`.github/standard/README.md`, The config).
+   - For a zip, tar or stack release, the repository's own `ci/release-build`, if it has one,
+     packs `VERSION` (`.github/standard/README.md`, The changelog and releases).
    - `tests/helpers.bash` from `templates/tests/helpers.bash`, so the tests source the standard's
      `lib.bash` first.
    - A root `VERSION`, `X.Y.Z` or `X.Y.Z-dev`; `VERSION_COPY` keeps other copies equal.
@@ -318,6 +319,6 @@ A release `vX.Y.Z` holds:
 `tools/sync` takes a release only when it is published and immutable and its MANIFEST equals the
 release's `MANIFEST` asset. `tools/status` compares each repository's MANIFEST with that asset.
 
-The maintainer installs or updates the seal tool only from a published, immutable release, and
-checks each file first: `docs/maintainer.md`, The seal tool, gives the steps.
+`docs/maintainer.md`, The seal tool, says how the maintainer installs the seal tool from a
+release.
 

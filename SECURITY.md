@@ -24,8 +24,8 @@ in the browser.
 
 The seal tool is code from this repository that runs with the offline release key. A stolen
 token that pushed to `main` here and published a release could offer a changed tool. So the
-maintainer installs a new version only from a verified asset (CONTRIBUTING.md, Release
-contract), and `tools/status` reports direct pushes. The tool itself:
+maintainer installs a new version only from a verified asset (`docs/maintainer.md`, The seal
+tool), and `tools/status` reports direct pushes. The tool itself:
 - asks the key's passphrase only in the prompt of `release-seal-askpass` (KDE's on Linux, its
   own dialog on Windows), never in one the desktop session sets, with no ssh agent. Only
   `RELEASE_SEAL_ASKPASS`, set for one run, names another program; the tests use it;

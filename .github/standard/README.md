@@ -15,11 +15,11 @@ sync.
 
 ## Sync
 
-`tools/sync` of repo-standard, run from a clone at a published release, writes that release's
-copies and blocks into this repository on a branch `chore/standard-X.Y.Z` and prints the pull
-request text. That pull request changes nothing else. A first adoption runs `tools/sync --init`;
-repo-standard's `CONTRIBUTING.md`, Adopting a repository, lists every step and the GitHub
-settings.
+`tools/sync` of repo-standard runs from a clone at a published release. It writes that release's
+copies and blocks into this repository's worktree, which is on a branch `chore/standard-X.Y.Z`,
+and prints the pull request text. That pull request changes nothing else. A first adoption runs
+`tools/sync --init`; repo-standard's `CONTRIBUTING.md`, Adopting a repository, lists every step
+and the GitHub settings.
 
 ## Test
 
@@ -49,52 +49,52 @@ The rules that the copies hold this repository to. Tools and their error message
 
 `CI_SYSTEM_ARCH` names the architectures of the `system` stage: `amd64`, `arm64`, or both,
 space-separated; without the line, `amd64`.
-- Each one runs as a job of its own, such as `system (arm64)`, on GitHub's Linux runner of that
-  architecture.
+- Each one runs as a job of its own, such as `system (arm64)`, on GitHub's Ubuntu runner of that
+  architecture, whatever `CI_RUNNER` says.
 - On arm64, `install-tools` has no lint tools (shellcheck, actionlint, hadolint, gitleaks), but
   bats and Docker work.
 - Each job takes Actions minutes, which a private repository pays for.
 
 ### standard-check, rules 1 to 10
 
-1. The config parses. On a pull request or a push, `VISIBILITY` agrees with GitHub.
-2. to 4. The copies and blocks:
-   - every copy and block of the profiles the config selects equals the `MANIFEST`, byte for
-     byte and with its mode;
-   - a block sits once, in order, between its markers;
-   - no other file sits in the standard's folders, and a block the config does not select is
-     absent.
+- **1.** The config parses. On a pull request or a push, `VISIBILITY` agrees with GitHub.
+- **2 to 4.** The copies and blocks:
+  - every copy and block of the profiles the config selects equals the `MANIFEST`, byte for
+    byte and with its mode;
+  - a block sits once, in order, between its markers;
+  - no other file sits in the standard's folders, and a block the config does not select is
+    absent.
 
-   Under `RELEASE_KIND=legacy`, `release.yml` and `image.yml` are the repository's own: they must
-   exist but need not equal the `MANIFEST`, and rule 7 does not count them as copies. Workflows,
-   below, holds them to its general rules, except `actions.allow`. The releasing block is not
-   checked then, present or not.
-5. `LICENSE` exists exactly when `LICENSE=MIT`.
-6. The files the repository owns have their form:
-   - `VERSION` is one line `X.Y.Z` or `X.Y.Z-dev`, without leading zeros;
-   - each `VERSION_COPY` file holds its line for that version;
-   - `.github/dependabot.yml` has a `github-actions` entry for `/`, with
-     `open-pull-requests-limit: 0` in a repository that uses the standard (repo-standard's own
-     entry has no limit);
-   - each stage in `CI_STAGES` has its `ci/STAGE` or `ci/STAGE.ps1`;
-   - `tests/helpers.bash`, where it exists, sources `.github/standard/tests/lib.bash`;
-   - no tracked file holds gitleaks' inline allow marker.
-7. On a pull request, a copy or block changes only on a `chore/standard-*` branch of this
-   repository.
-8. A path the standard removed does not come back: `.github/workflows/tests.yml`,
-   `.github/workflows/validate.yml`, `.githooks/denylist.sh` and `.gitleaks.toml`.
-9. In repo-standard only: its own documents hold the blocks its config selects, and the
-   `MANIFEST` equals the one rebuilt from the tree. A `MANIFEST` that differs is an error on the
-   release pull request and a notice otherwise.
-10. On a pull request, a change that loosens a check comes in a `chore/privacy-*` pull request of
-    its own, from this repository, that changes only `.github/standard.conf`, `.gitleaksignore`
-    and `CHANGELOG.md`. Loosening means:
-    - a new `PRIVACY_ALLOW` or `PRIVACY_HISTORY_ACCEPT` line;
-    - a dropped rule pack or CI stage;
-    - a changed `ROLE`;
-    - a raised `MAX_BLOB_KB`;
-    - a switch to `RELEASE_KIND=legacy`;
-    - any change to `.gitleaksignore`.
+  Under `RELEASE_KIND=legacy`, `release.yml` and `image.yml` are the repository's own: they must
+  exist but need not equal the `MANIFEST`, and rule 7 does not count them as copies. Workflows,
+  below, holds them to its general rules, except `actions.allow`. The releasing block is not
+  checked then, present or not.
+- **5.** `LICENSE` exists exactly when `LICENSE=MIT`.
+- **6.** The files the repository owns have their form:
+  - `VERSION` is one line `X.Y.Z` or `X.Y.Z-dev`, without leading zeros;
+  - each `VERSION_COPY` file holds its line for that version;
+  - `.github/dependabot.yml` has a `github-actions` entry for `/`, with
+    `open-pull-requests-limit: 0` in a repository that uses the standard (repo-standard's own
+    entry has no limit);
+  - each stage in `CI_STAGES` has its `ci/STAGE` or `ci/STAGE.ps1`;
+  - `tests/helpers.bash`, where it exists, sources `.github/standard/tests/lib.bash`;
+  - no tracked file holds gitleaks' inline allow marker.
+- **7.** On a pull request, a copy or block changes only on a `chore/standard-*` branch of this
+  repository.
+- **8.** A path the standard removed does not come back: `.github/workflows/tests.yml`,
+  `.github/workflows/validate.yml`, `.githooks/denylist.sh` and `.gitleaks.toml`.
+- **9.** In repo-standard only: its own documents hold the blocks its config selects, and the
+  `MANIFEST` equals the one rebuilt from the tree. A `MANIFEST` that differs is an error on the
+  release pull request and a notice otherwise.
+- **10.** On a pull request, a change that loosens a check comes in a `chore/privacy-*` pull request of
+  its own, from this repository, that changes only `.github/standard.conf`, `.gitleaksignore`
+  and `CHANGELOG.md`. Loosening means:
+  - a new `PRIVACY_ALLOW` or `PRIVACY_HISTORY_ACCEPT` line;
+  - a dropped rule pack or CI stage;
+  - a changed `ROLE`;
+  - a raised `MAX_BLOB_KB`;
+  - a switch to `RELEASE_KIND=legacy`;
+  - any change to `.gitleaksignore`.
 
 ### The ci/ interface
 

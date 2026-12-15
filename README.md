@@ -37,9 +37,9 @@ flowchart LR
 | `docs/writing.md` | the writing rules, which every repository gets as a copy |
 | `docs/maintainer.md` | the maintainer's git setup and the seal tool's install; not copied |
 | `blocks/` | the body of each block that repositories carry inside files of their own |
-| `templates/` | the starters of an adoption |
+| `templates/` | the starters of an adoption (CONTRIBUTING.md, Adopting a repository) |
 | `tools/` | the tools below, which run from here and are not copied |
-| `ci/` | this repository's own CI stages: `ci/test` and `ci/test.ps1` for `test`, and `ci/system` |
+| `ci/` | this repository's own CI stages: `ci/test` and `ci/test.ps1` for `test`, and `ci/system` (CONTRIBUTING.md, Checks) |
 | `tests/` | the tests of `tools/` |
 
 The release tools are `release-meta`, `release-prepare`, `release-build`, `release-draft`,
@@ -47,13 +47,16 @@ The release tools are `release-meta`, `release-prepare`, `release-build`, `relea
 
 In `blocks/`, a path names the file and the block, such as
 `blocks/SECURITY.md/reporting@private.md`. A hidden name's leading dot is written as `_`, as in
-`blocks/_github/dependabot.yml/`, since git refuses a folder named `.gitattributes`.
+`blocks/_github/dependabot.yml/`. git refuses a folder named `.gitattributes`, which the block
+of that file would need otherwise.
 
 The tools:
 
-- `tools/sync` writes a release into a repository, and `tools/status` audits the repositories.
+- `tools/sync` writes a release into a repository (CONTRIBUTING.md, Adopting a repository), and
+  `tools/status` audits the repositories.
 - `tools/manifest` writes `.github/standard/MANIFEST`. `tools/consumer-suite` builds a scratch
-  consumer for the tests (CONTRIBUTING.md, Checks).
+  consumer, a throwaway repository that holds only the copies, for the tests (CONTRIBUTING.md,
+  Checks).
 - The seal tool, for the repositories that set `SEAL=yes`, is `tools/release-seal`. It comes with
   `tools/release-seal-askpass`, the passphrase prompt it opens, and `tools/release-seal.ps1`, its
   dialog for Windows (`docs/maintainer.md`, The seal tool).
@@ -88,7 +91,7 @@ repository, gives the clone command and every step of a first adoption.
 | What you see | Why, and what to do |
 |---|---|
 | `standard-check` fails on a copy or block | it was edited in the repository; undo the edit, since a change belongs in repo-standard |
-| `tools/sync` refuses | for example, the clone is not exactly a tag `vX.Y.Z`, the release is a draft or not immutable, or its `MANIFEST` differs from the release's asset; the message says which |
+| `tools/sync` refuses | the message says why; CONTRIBUTING.md, Release contract, says which releases it takes |
 | a hook refuses a commit | the change holds a private value; use the synthetic values of CONTRIBUTING.md, Test data |
 | `tools/status` says `FAIL` | the line names the repository, the check and the reason |
 

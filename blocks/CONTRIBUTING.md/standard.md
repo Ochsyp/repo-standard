@@ -22,7 +22,7 @@ flowchart LR
    `chore/standard-*`.
 4. The maintainer reviews and merges the pull request.
 
-Some changes to `.github/standard.conf` need a branch of their own kind:
+Some changes need a branch of their own kind:
 
 | A pull request that | comes from |
 |---|---|

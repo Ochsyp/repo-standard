@@ -9,7 +9,7 @@ worked on. None of it sits in a repository.
 
 ## Git setup
 
-The settings that the hooks rely on (CONTRIBUTING.md, Guard rails) sit in one file on the
+The settings that CONTRIBUTING.md, Workflow and Guard rails, rely on sit in one file on the
 maintainer's machine, never in a repository. `PATH-TO` stands for a folder of that machine.
 
 ```
@@ -47,8 +47,10 @@ includeIf lines, and the number of denylist terms.
 
 ## The seal tool
 
-The seal tool seals the releases of the repositories with `SEAL=yes` (CONTRIBUTING.md,
-Releasing). It runs on the maintainer's PC:
+The seal tool seals the releases of the repositories with `SEAL=yes`. A seal is a signed tag
+`seal/vX.Y.Z`; the maintainer's hosts install only a release that has one. Step 4 of Releasing,
+in the CONTRIBUTING.md of such a repository, says how to seal. The tool runs on the maintainer's
+PC:
 
 | | Linux | Windows |
 |---|---|---|
