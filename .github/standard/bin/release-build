@@ -10,13 +10,13 @@
 # byte. When a hook wrote SHA256SUMS, it must list exactly the assets; otherwise the build writes
 # it. Last, notes.md gets the version's CHANGELOG section.
 # --dry-run builds twice and compares every file. A real build refuses any ref but main.
-# --compare DIR builds HEAD into a temporary folder and compares it with a draft's assets in DIR,
-# fetched with gh release download. Another zlib deflates the same files into other bytes, so
-# the archive passes when its entries are equal: a tar.gz by its tar stream, a zip by each
-# entry's name, place, attributes, CRC-32 and contents. Every other asset must be equal byte for
-# byte, and SHA256SUMS apart from the archive's hash. With --out KEEP the build stays in KEEP,
-# as a normal build writes it, whatever the compare finds; KEEP may not lie in DIR, where its files
-# would count as the draft's.
+# --compare DIR builds HEAD into a temporary folder, or into KEEP with --out KEEP, and compares
+# it with a draft's assets in DIR, fetched with gh release download. Another zlib deflates the
+# same files into other bytes, so the archive passes when its entries are equal: a tar.gz by its
+# tar stream, a zip by each entry's name, place, attributes, CRC-32 and contents. Every other
+# asset must be equal byte for byte, and SHA256SUMS apart from the archive's hash. KEEP keeps the
+# build whatever the compare finds; it may not be DIR or lie in it, where its files would count
+# as the draft's.
 # The image kind (--image, in image.yml) writes image.json (schema 1) for the pushed digest,
 # SHA256SUMS and notes.md.
 #   release-build --out DIR [--dry-run]
