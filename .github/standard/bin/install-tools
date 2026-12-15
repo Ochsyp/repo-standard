@@ -52,7 +52,9 @@ modules="$root/modules"
 mkdir -p "$bin"
 
 # Download URL to FILE and check it against SHA256. A refused download (a 403 or 404) is retried
-# too, since a host sometimes refuses a runner for a moment; a wrong pin still fails, later.
+# like a timeout or a 5xx, since a host sometimes refuses a runner for a moment; a wrong version
+# still fails, a few seconds later. Each retry waits 2 seconds, or longer when the host asks for
+# it (Retry-After). --retry-all-errors needs curl 7.71.0 or later.
 fetch() {
     curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 2 \
         --output "$2" "$1" ||

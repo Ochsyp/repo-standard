@@ -16,7 +16,7 @@ file    all      a29ad273f519ed29d86dd3c3af12f93517b9edba  100644  .github/stand
 file    all      2b62f87309f0c5ae90852d1bd9fe429f59527ef3  100755  .github/standard/bin/changelog-entry
 file    all      667a7d4a2a54f93b7c0bb8ad55788f46a047d1ed  100755  .github/standard/bin/conf
 file    all      37c4647ebb418f14dc95ac6829b242432a907165  100755  .github/standard/bin/doc-check
-file    all      e2e0690b737a74ce1aefb36927e329f61bc08bee  100755  .github/standard/bin/install-tools
+file    all      9df4d85706c45ace1d66d0f87c2de2ae2a315093  100755  .github/standard/bin/install-tools
 file    all      fe115bffd14e5029e316e21240fdfdd670d404a2  100644  .github/standard/bin/lib.bash
 file    all      896c9969b818ba9bdbb300858c3fe95058849a25  100755  .github/standard/bin/no-skips
 file    all      0cfb2b62c2520808cbd839c13ac4cb1373b1c4ad  100755  .github/standard/bin/pr-text
