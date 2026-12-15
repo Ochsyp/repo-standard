@@ -21,7 +21,7 @@ file    all      fe115bffd14e5029e316e21240fdfdd670d404a2  100644  .github/stand
 file    all      896c9969b818ba9bdbb300858c3fe95058849a25  100755  .github/standard/bin/no-skips
 file    all      0cfb2b62c2520808cbd839c13ac4cb1373b1c4ad  100755  .github/standard/bin/pr-text
 file    all      2862d99e304d411b863b54b91452f44d62749af2  100755  .github/standard/bin/pr-title
-file    all      a73e95908716ce587c2e1b1eec82d0affa144b2f  100755  .github/standard/bin/release-build
+file    all      4fb39c63f634ecbb3eed54796bfa8c5ac536cba4  100755  .github/standard/bin/release-build
 file    all      bb7f1ce139499e4cf591772935eeb916168adf05  100755  .github/standard/bin/release-draft
 file    all      011516f4e0fe9f5b1cfb17e719579fb03ad3ac50  100755  .github/standard/bin/release-meta
 file    all      cd030c99dcea29aae9549613dc1e0ac650fe4edb  100755  .github/standard/bin/release-prepare
@@ -56,8 +56,8 @@ block   all      fbf40e18c649149589ca70f6bd098ab297dbc42e  -       .gitattribute
 block   all      c2dd27932badeafcfe63cfd36e3aaccae60a3396  -       .github/dependabot.yml#dependabot
 block   private  6885ca198cfc101bfa0dfa4898fd626490978e26  -       CONTRIBUTING.md#guard-rails@private
 block   public   c19ffcc7d3de1868028091ea14704cc6743b3d63  -       CONTRIBUTING.md#guard-rails@public
-block   release  876be32ae8bf6aca803404a710748fd7ffe736eb  -       CONTRIBUTING.md#releasing
-block   seal     1b298af9ab14413ba251f47e4acd42575f783827  -       CONTRIBUTING.md#releasing@seal
+block   release  08cd76523b6290cd8b374e24b4b587a386b06fa5  -       CONTRIBUTING.md#releasing
+block   seal     722d53d485a71bd91e04bebedc6dc3f2c4513990  -       CONTRIBUTING.md#releasing@seal
 block   all      332ac0ab2ce8f0149703dc247352a6d17c35953d  -       CONTRIBUTING.md#standard
 block   all      1ee7edfd3c2263ed71de857099f82efbd2e0498b  -       CONTRIBUTING.md#workflow
 block   private  294a4f4990494de886e7c044bda468db8fa3f7d5  -       SECURITY.md#automated-checks@private

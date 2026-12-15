@@ -231,10 +231,11 @@ build() {
     write_notes "$dir"
 }
 
-# Print the number of the first line where the files $1 and $2 differ, or nothing.
+# Print the number of the first line where the files $1 and $2 differ, or nothing. The "" keeps
+# awk from comparing two lines that look like numbers as numbers.
 first_difference() {
     awk 'NR == FNR { line[FNR] = $0; n = FNR; next }
-        FNR > n || line[FNR] != $0 { print FNR; found = 1; exit }
+        FNR > n || line[FNR] "" != $0 "" { print FNR; found = 1; exit }
         { m = FNR }
         END { if (!found && m < n) print m + 1 }' "$1" "$2"
 }
@@ -261,10 +262,12 @@ list_archive() {
                 "$dir/verbose" > "$dir/outside"
             ;;
         *)
+            # Literal names, so each one is the path its file unpacks to, in any locale.
             gzip -dc "$file" > "$dir/stream" || die "cannot decompress ${file##*/}"
-            tar -tf "$dir/stream" > "$dir/names" || die "cannot read ${file##*/}"
-            TZ=UTC tar -tvf "$dir/stream" --full-time --numeric-owner > "$dir/entries" ||
+            tar -tf "$dir/stream" --quoting-style=literal > "$dir/names" ||
                 die "cannot read ${file##*/}"
+            TZ=UTC tar -tvf "$dir/stream" --full-time --numeric-owner --quoting-style=literal \
+                > "$dir/entries" || die "cannot read ${file##*/}"
             : > "$dir/outside"
             ;;
     esac
@@ -280,7 +283,8 @@ unpack_archive() {
 }
 
 # Compare the archive $2 of the draft with the archive $1 of the build; exit 1 at the first
-# difference. Equal names come first, so unpacking the draft writes nothing the build would not.
+# difference. Equal names, types and modes come first, so unpacking the draft writes nothing the
+# build would not.
 compare_archive() {
     local build=$tmp/compare/build draft=$tmp/compare/draft at name other one two i
     local -a fields_one fields_two names
@@ -302,8 +306,6 @@ compare_archive() {
         [[ -n $name && -n $other ]] || die "the draft lacks the entry ${name:-$other}, or holds it twice"
         die "the draft has the entry $other where the build has $name: the order differs"
     fi
-    unpack_archive "$1" "$build"
-    unpack_archive "$2" "$draft"
     mapfile -t names < "$build/names"
     at=$(first_difference "$build/entries" "$draft/entries")
     if [[ -n $at ]]; then
@@ -315,6 +317,8 @@ compare_archive() {
         done
         die "the entry ${names[at - 1]} differs: the build has '$one', the draft '$two'"
     fi
+    unpack_archive "$1" "$build"
+    unpack_archive "$2" "$draft"
     for name in "${names[@]}"; do
         one=$build/files/$name two=$draft/files/$name
         if [[ -L $one || -L $two ]]; then
@@ -324,6 +328,9 @@ compare_archive() {
             if [[ ! -f $one || ! -f $two ]] || ! cmp -s -- "$one" "$two"; then
                 die "the entry $name differs in its contents"
             fi
+        elif [[ $name != */ && $1 != *.zip ]]; then
+            # unzip may store a name under another spelling; there CRC-32 and size stand in.
+            die "the entry $name has no file after unpacking, so its contents cannot be compared"
         fi
     done
     if [[ $1 == *.zip ]]; then
