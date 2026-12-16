@@ -83,14 +83,16 @@ and keeps working. `FOLDER` stands for the tool's own folder, outside every git 
    The first proves the file is an asset of that release. The second proves that the release
    workflow built it on `main`, so a release made by hand fails.
 3. In a clone of repo-standard, up to date on `main`, audit repo-standard itself. Every line
-   must say `ok`; `history` names any commit that reached `main` without a pull request:
+   must say `ok`; `history` names any commit that reached `main` without a pull request. A warn
+   that a run has not ended yet means: wait, and run it again:
 
    ```sh
    tools/status --checks history,health repo-standard
    ```
 
 4. For an update, read the change of each file. This is the only check against a change merged
-   with the maintainer's own account (SECURITY.md, Known exposure):
+   with the maintainer's own account (SECURITY.md, Known exposure). A first installation has no
+   older file to compare, so it trusts the release:
 
    ```sh
    git diff --no-index FOLDER/FILE "$NEW/FILE"
@@ -100,6 +102,7 @@ and keeps working. `FOLDER` stands for the tool's own folder, outside every git 
    dialog first:
 
    ```sh
+   mkdir -p FOLDER
    mv "$NEW/release-seal" "$NEW/release-seal-askpass" "$NEW/release-seal.ps1" FOLDER/
    rmdir "$NEW"
    ```

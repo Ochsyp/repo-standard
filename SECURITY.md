@@ -29,7 +29,8 @@ token of the maintainer's account could offer a changed tool. The install steps 
   built it on `main`. A release made by hand fails.
 - `tools/status` reports a commit that reached `main` without a pull request.
 - A change merged through a pull request with the maintainer's own account passes both. Only
-  reading the change of the three files before an update catches it.
+  reading the change of the three files before an update catches it; a first installation
+  trusts the release.
 
 The tool itself:
 - asks the key's passphrase only in the prompt of `release-seal-askpass` (KDE's on Linux, its

@@ -289,7 +289,7 @@ refute_sealed() {
     # The remote's hook interrupts the tool's whole process group, as Ctrl-C at a credentials
     # prompt does, while the push waits for it. set -m gives the run its own group, in which
     # SIGINT is not ignored.
-    printf '%s\n' '#!/bin/sh' 'kill -INT -- "-$(cat "$SEAL_TEST_GROUP")"' 'sleep 20' 'exit 1' \
+    printf '%s\n' '#!/bin/sh' 'kill -INT "-$(cat "$SEAL_TEST_GROUP")"' 'sleep 20' 'exit 1' \
         > "$ORIGIN/hooks/pre-receive"
     chmod +x "$ORIGIN/hooks/pre-receive"
     export SEAL_TEST_GROUP=$BATS_TEST_TMPDIR/group
