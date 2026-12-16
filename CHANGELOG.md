@@ -11,8 +11,9 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ### Migration
 
-- A repository that comes from 1.5.1 or older also takes the Migration steps of 2.0.0, in its
-  section of `CHANGELOG.md`: a zip, tar or stack release must hold `NAME-X.Y.Z/VERSION`
+- A repository that comes from 1.5.1 or older also takes the Migration steps of
+  [2.0.0](https://github.com/Ochsyp/repo-standard/releases/tag/v2.0.0): a zip, tar or stack
+  release must hold `NAME-X.Y.Z/VERSION`
 - CI lints with ShellCheck 0.12.0, so a repository's own shell scripts pass 0.12.0 before it
   syncs. It adds SC2336 (`cp -r`) and SC2337 (a pipe into `grep -q` under `pipefail`), and
   SC2115 now flags `rm "$dir"/*` too. `.github/standard/bin/install-tools shellcheck` installs it
