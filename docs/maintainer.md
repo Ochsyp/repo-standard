@@ -5,7 +5,7 @@ worked on. None of it sits in a repository.
 
 - [Git setup](#git-setup): the hooks, the denylists, and the lines that load them for each
   repository.
-- [The seal tool](#the-seal-tool): what it needs, and how to install or update it.
+- [The seal tool](#the-seal-tool): what it needs, and how to install and update it.
 
 ## Git setup
 
@@ -59,9 +59,12 @@ PC:
 | Asks for the passphrase | in KDE's prompt, in the desktop session | in its own dialog |
 | Starts | from a terminal, with no shortcut | from a shortcut per repository |
 
-The maintainer installs or updates it only from a published, immutable release, and checks
-every file before it lies where the tool runs. Until step 5, an installed tool stays as it is
-and keeps working. `FOLDER` stands for the tool's own folder, outside every git work tree:
+The tool comes only from a published, immutable release, and every file is checked before it
+lies where the tool runs. `FOLDER` stands for the tool's own folder, outside every git work tree.
+
+### First installation
+
+The first installation is by hand. Until step 4, nothing is installed:
 
 1. Download the three files into a new, empty folder. On Linux, make the two shell files
    executable there:
@@ -90,16 +93,8 @@ and keeps working. `FOLDER` stands for the tool's own folder, outside every git 
    tools/status --checks history,health repo-standard
    ```
 
-4. For an update, read the change of each file. This is the only check against a change merged
-   with the maintainer's own account (SECURITY.md, Known exposure). A first installation has no
-   older file to compare, so it trusts the release:
-
-   ```sh
-   git diff --no-index FOLDER/FILE "$NEW/FILE"
-   ```
-
-5. Only then move the three files into `FOLDER`, over the old ones. On Windows, close the seal
-   dialog first:
+4. Only then move the three files into `FOLDER`. A first installation has no older file to
+   compare, so it trusts the release (SECURITY.md, Known exposure):
 
    ```sh
    mkdir -p FOLDER
@@ -107,7 +102,7 @@ and keeps working. `FOLDER` stands for the tool's own folder, outside every git 
    rmdir "$NEW"
    ```
 
-A first installation also needs:
+It also needs:
 
 - `FOLDER/config` with two lines: `SIGNING_KEY=` the offline key's private file, and
   `ALLOWED_SIGNERS=` the allowed signers file that the hosts trust, principal `maintainer`.
@@ -117,6 +112,39 @@ A first installation also needs:
   ```
   powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "FOLDER\release-seal.ps1" -Repo OWNER/NAME
   ```
+
+### Update
+
+The installed tool updates itself, in two calls from a terminal, in Git Bash on Windows. The
+first checks the release and installs nothing:
+
+```sh
+FOLDER/release-seal update --repo OWNER/repo-standard --version X.Y.Z
+```
+
+It stops at the first check that fails:
+
+- the three files in `FOLDER` are those of a release; if not, install by hand as above;
+- the release is published, immutable, drafted by the release workflow and newer, and its
+  commit is on `main`;
+- each commit on `main` since the installed release came from a merged pull request;
+- each new file is an asset of the release, the release workflow built it on `main` from that
+  commit, and it equals its file in `tools/` at the tag.
+
+Then it prints the pull requests that changed the tool, the change of its three files, and a
+code. A `?` there stands for a control character or a byte outside ASCII, which could hide a
+line on the terminal; the three files hold none.
+
+Read the change: it is the only check against a change merged with the maintainer's own
+account (SECURITY.md, Known exposure). The second call checks everything again and installs only
+when the change still has that code. On Windows, close the seal dialog first:
+
+```sh
+FOLDER/release-seal update --repo OWNER/repo-standard --version X.Y.Z --accept CODE
+```
+
+A replace that stops halfway leaves the file `FOLDER/updating`, and `seal` refuses until an
+update finishes. Run the two calls again; they install all three files.
 
 The tool keeps its mirrors in `FOLDER/mirrors/`. SECURITY.md, Known exposure, says what it does
 and never does.

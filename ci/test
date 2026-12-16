@@ -2,7 +2,7 @@
 # ci/test of repo-standard: the test stage on Windows (CI_RUNNER=windows), in Git Bash. It runs
 # only the suites of the code that runs on Windows: conf.bats, the tests of run-stage and
 # install-tools in standard-check.bats, the pre-push tests of doc-check.bats, and
-# tests/release-seal.bats. The job hooks-windows runs
+# tests/release-seal.bats and tests/release-seal-update.bats. The job hooks-windows runs
 # hooks.bats and privacy-scan.bats. Every suite runs on Linux, in the job standard and in
 # ci/system; in Git Bash all of them took 23 of the job's 30 minutes. Then no-skips checks each
 # run. run-stage runs ci/test.ps1 next: the smoke test of the pinned PowerShell modules and the
@@ -21,7 +21,7 @@ suites=.github/standard/tests
 status=0
 # A SIGINT to a process group does not reach git dependably in Git Bash; the seal tests prove the
 # same without a signal.
-bats --tap --filter-tags '!posix-signals' "$suites/conf.bats" tests/release-seal.bats |
+bats --tap --filter-tags '!posix-signals' "$suites/conf.bats" tests/release-seal.bats tests/release-seal-update.bats |
     tee "$dir/suites.tap" || status=1
 # The tests are picked by the start of their names; a renamed one drops out of this run.
 bats --tap --filter '^(run-stage|install-tools) ' "$suites/standard-check.bats" |

@@ -328,5 +328,5 @@ A release `vX.Y.Z` holds:
 `tools/sync` takes a release only when it is published and immutable and its MANIFEST equals the
 release's `MANIFEST` asset. `tools/status` compares each repository's MANIFEST with that asset.
 
-`docs/maintainer.md`, The seal tool, says how the maintainer installs the seal tool from a release.
+`docs/maintainer.md`, The seal tool, says how the maintainer installs and updates the seal tool.
 

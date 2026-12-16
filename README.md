@@ -35,7 +35,7 @@ flowchart LR
 | `.github/standard/tests/` | the bats suites of the copied code, their `lib.bash` and the `gh`, `docker` and `gitleaks` stubs |
 | `.github/standard/actions.allow` | the actions the workflows may use |
 | `docs/writing.md` | the writing rules, which every repository gets as a copy |
-| `docs/maintainer.md` | the maintainer's git setup and the seal tool's install; not copied |
+| `docs/maintainer.md` | the maintainer's git setup, and the seal tool's install and update; not copied |
 | `blocks/` | the body of each block that repositories carry inside files of their own |
 | `templates/` | the starters of an adoption (CONTRIBUTING.md, Adopting a repository) |
 | `tools/` | the tools below, which run from here and are not copied |
@@ -107,7 +107,7 @@ repository, gives the clone command and every step of a first adoption.
   (SECURITY.md, Automated checks).
 - `.github/standard/README.md`, Rules: the rules the copies hold each repository to.
 - `docs/writing.md`: the writing rules.
-- `docs/maintainer.md`: the maintainer's git setup, and how to install the seal tool.
+- `docs/maintainer.md`: the maintainer's git setup, and how to install and update the seal tool.
 - `CHANGELOG.md`, and GitHub's Releases page: the releases and their notes.
 
 ## Licence
