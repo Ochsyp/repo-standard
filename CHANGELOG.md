@@ -28,8 +28,11 @@ Each version is the GitHub release `vX.Y.Z`.
 - The seal tool keeps a seal in its mirror only once the remote has it. After an interrupted
   push, `versions` and `check` never count a seal that the remote does not have
 - The seal tool recognises a moved tag also when git speaks another language
-- The `release` workflow checks an edited older release only against the tags below it. Ticking
-  pre-release on it, or editing its notes, after a newer release passes
+- The `release` workflow checks an edited older release only against the tags below it. An edit
+  runs the workflow of the release's own tag, so this holds for releases made with this version
+  or later
+- `tools/status` checks the verify run of the newest release's tag, not the newest run of any
+  release. A failed run of an edited older release no longer counts as the newest one's
 - `doc-check --changed` shows a finding of the whole file, such as a length budget, only when
   the merge base lacks it or has another text. A sync then brings none of its own
 - Releasing, step 1, says to run `release-prepare X.Y.Z` on a branch made first, and what it

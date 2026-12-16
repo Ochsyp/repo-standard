@@ -308,15 +308,17 @@ refute_sealed() {
 @test "a push interrupted as by Ctrl-C leaves no seal, in the mirror or on the remote" {
     local pid dog rc=0
     # The remote's hook interrupts the tool's whole process group, as Ctrl-C at a credentials
-    # prompt does, while the push waits for it. set -m gives the run its own group, in which
-    # SIGINT is not ignored. Nothing it starts keeps bats' descriptors 3 and 4, and every
-    # process has an end of its own; a watchdog ends the run after 60 seconds.
+    # prompt does, while the push waits for it. set -m gives the run its own group, and env
+    # starts it with SIGINT at its default, as a terminal does: under bats --jobs the test
+    # inherits SIGINT ignored, which no shell can undo. Nothing it starts keeps bats'
+    # descriptors 3 and 4, and every process has an end of its own; a watchdog ends the run
+    # after 60 seconds.
     printf '%s\n' '#!/bin/sh' 'kill -INT "-$(cat "$SEAL_TEST_GROUP")"' 'sleep 10' 'exit 1' \
         > "$ORIGIN/hooks/pre-receive"
     chmod +x "$ORIGIN/hooks/pre-receive"
     export SEAL_TEST_GROUP=$BATS_TEST_TMPDIR/group
     set -m
-    env PATH="$REPO_ROOT/.github/standard/tests/stub-bin:$PATH" \
+    env --default-signal=INT PATH="$REPO_ROOT/.github/standard/tests/stub-bin:$PATH" \
         bash "$REPO_ROOT/tools/release-seal" seal --repo "$SLUG" --version 1.1.0 --home "$SEAL_HOME" \
         < /dev/null > "$BATS_TEST_TMPDIR/out" 2> "$BATS_TEST_TMPDIR/err" 3>&- 4>&- &
     pid=$!
