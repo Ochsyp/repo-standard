@@ -465,6 +465,24 @@ said() {
     said 'no finding in text older than the merge base with origin is hidden'
 }
 
+@test "--changed reads the changes of a document with a space in its name" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put "docs/my page.md"
+    { printf '# Long\n'; lines 399; printf 'End.\n'; } | put "docs/long page.md"
+    commit_docs "docs: two pages with spaces"
+    add_remote
+    git -C "$REPO" switch -q -c topic
+    # A new paragraph above the old sentence moves it down; the long page keeps 401 lines.
+    sed -i '2a\Short.\n' "$REPO/docs/my page.md"
+    sed -i '200s/^$/Middle./' "$REPO/docs/long page.md"
+    git -C "$REPO" add docs
+    commit_docs "docs: a line in each page"
+    run_check --changed
+    has "docs/long page.md" 1 length '401 lines'
+    [[ $output != *"docs/my page.md"* ]]
+    [ "$(wc -l <<< "$output")" -eq 1 ]
+    said '1 finding in text older than the merge base with origin is hidden'
+}
+
 @test "--changed with --rev checks that commit against its merge base, not the work tree" {
     printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
     commit_docs "docs: an old long sentence"

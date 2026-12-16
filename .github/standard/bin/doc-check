@@ -652,6 +652,8 @@ FILENAME == ARGV[1] {
     }
     if (substr($0, 1, 4) == "+++ ") {
         f = substr($0, 5)
+        # git ends the name with a tab when it holds a space.
+        sub(/\t$/, "", f)
         if (f ~ /^".*"$/) f = substr(f, 2, length(f) - 2)
         f = (substr(f, 1, 2) == "b/") ? substr(f, 3) : ""
         next
