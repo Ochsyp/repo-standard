@@ -217,7 +217,7 @@ stand for the repository's owner and name, and `TAG-CLONE` for the folder of the
      --input TAG-CLONE/templates/github/selected-actions.json
    ```
 
-   Public repositories also get secret scanning, push protection, private reporting and the ruleset:
+   A public repository also gets these three settings and the ruleset:
 
    ```sh
    gh api --method PATCH repos/OWNER/NAME \
