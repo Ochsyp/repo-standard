@@ -20,8 +20,7 @@ flowchart LR
 2. Each release `vX.Y.Z` is immutable. `.github/standard/MANIFEST` lists every copy and block it
    ships, with its blob id.
 3. `tools/sync`, run from a clone of a published release, writes the copies and blocks into a
-   repository's worktree. The maintainer makes its branch `chore/standard-X.Y.Z` from an
-   up-to-date `main` first; sync makes no branch.
+   repository's worktree, on the branch `chore/standard-X.Y.Z` that the maintainer makes for it.
 4. In that repository, `standard-check` fails CI on any copy or block that differs from the
    `MANIFEST`. A repository never edits the copies.
 5. `tools/status` audits every repository, read-only.
@@ -48,8 +47,9 @@ The release tools are `release-meta`, `release-prepare`, `release-build`, `relea
 
 In `blocks/`, a path names the file and the block, such as
 `blocks/SECURITY.md/reporting@private.md`. A hidden name's leading dot is written as `_`, as in
-`blocks/_github/dependabot.yml/`. git refuses a folder named `.gitattributes`, which the block
-of that file would need otherwise.
+`blocks/_github/dependabot.yml/`. The block of `.gitattributes` would otherwise need a folder of
+that name. git's object check (`git fsck`, error `gitattributesBlob`) refuses one at any depth,
+and so does a server that checks pushed objects.
 
 The tools:
 
@@ -71,8 +71,8 @@ The tools:
 
 ## Get it
 
-A repository takes the standard from a published release, never from `main`: `tools/sync`
-refuses a clone that is not exactly the tag of its `VERSION`. CONTRIBUTING.md, Adopting a
+`tools/sync` runs only from a clone of exactly a release's tag, never from `main`, and takes the
+release on the terms of CONTRIBUTING.md, Release contract. CONTRIBUTING.md, Adopting a
 repository, gives the clone command and every step of a first adoption.
 
 ## Use it

@@ -13,8 +13,9 @@ then **Report a vulnerability**. Do not open a public issue.
 ## Trust model
 
 The standard trusts GitHub, the actions of `.github/standard/actions.allow` pinned by commit, and
-the tools that `install-tools` checks by version and SHA-256. A repository takes a release of the
-standard only on the terms of CONTRIBUTING.md, Release contract.
+the tools that `install-tools` checks by version and SHA-256. It also trusts the container images
+that CI pulls from Docker Hub by digest. A repository takes a release of the standard only on the
+terms of CONTRIBUTING.md, Release contract.
 
 ## Known exposure
 
@@ -43,9 +44,10 @@ The tool itself:
 
 ## Network
 
-The hooks make no connection. CI downloads the tools and actions that Trust model names.
-`tools/sync`, `tools/status` and the seal tool read GitHub with `gh`, GET only. The seal tool
-also fetches and pushes, as Known exposure says.
+The hooks make no connection. CI downloads the tools, actions and images that Trust model names.
+`tools/sync`, `tools/status` and the seal tool read GitHub with `gh`, GET only. With `--sweep`,
+`tools/status` also clones and fetches mirrors of the repositories. The seal tool also fetches
+and pushes, as Known exposure says.
 
 ## Data that stays private
 

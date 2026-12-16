@@ -15,10 +15,11 @@ flowchart TD
   G --> H["Maintainer seals it:<br>tag seal/vX.Y.Z"]
 ```
 
-1. `.github/standard/bin/release-prepare` writes the release pull request `chore/release-X.Y.Z`:
-   `VERSION`, the `VERSION_COPY` files, and the `CHANGELOG.md` section with its links. Its body
-   names the dependency updates since the last release. CI checks the version, the date and the
-   links.
+1. On a branch `chore/release-X.Y.Z` from an up-to-date `main`, run
+   `.github/standard/bin/release-prepare X.Y.Z`. It writes `VERSION`, the `VERSION_COPY` files
+   and the `CHANGELOG.md` section with its links. It prints the pull request's body, which names
+   the dependency updates since the last release. Commit, push and open the pull request with
+   that body. CI checks the version, the date and the links.
 
    For a zip, tar or stack release, the dry run of the `release` workflow builds it twice and
    compares the builds. It runs on every pull request that touches the release files:

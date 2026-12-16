@@ -117,3 +117,47 @@ tool_in_checkout() {
     [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
     [ "$(cat "$STUB_DOCKER_TAGS")" = "ghcr.io/$SLUG:rehearsal $digest" ]
 }
+
+# The run script of the step $1 of the job $2 of this repository's release.yml, as bash reads it.
+step_script() {
+    awk -v job="  $2:" -v step="      - id: $1" '
+        $0 == job { injob = 1; next }
+        injob && /^  [a-z-]+:$/ { exit }
+        injob && $0 == step { instep = 1; next }
+        instep && /^      - / { exit }
+        instep && /^        run: \|$/ { body = 1; next }
+        body && /^          / { sub(/^          /, ""); print; next }
+        body { exit }' "$REPO_ROOT/.github/workflows/release.yml"
+}
+
+@test "the meta job accepts an edit of an older release once a newer one is out" {
+    local script
+    script=$(step_script meta meta)
+    [[ -n $script ]] || { printf 'release.yml has no run script for the step meta\n' >&2; return 1; }
+    make_repo
+    {
+        printf '%s\n' '# Changelog' '' \
+            'All notable changes to this project are listed here. The format follows' \
+            '[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow' \
+            '[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version is the GitHub release `vX.Y.Z`.' '' \
+            '## [Unreleased]' '' '## [1.0.0] - 2000-01-01' '' '### Added' '' '- The first release.' '' \
+            "[Unreleased]: https://github.com/$SLUG/compare/v1.0.0...HEAD" \
+            "[1.0.0]: https://github.com/$SLUG/releases/tag/v1.0.0"
+    } > "$REPO/CHANGELOG.md"
+    printf '1.0.0\n' > "$REPO/VERSION"
+    git -C "$REPO" add -A
+    git -C "$REPO" -c core.hooksPath=no-hooks commit -q -m "chore: release 1.0.0"
+    git -C "$REPO" tag v1.0.0
+    printf '1.1.0\n' > "$REPO/VERSION"
+    sed -i -e 's/^## \[Unreleased\]$/&\n\n## [1.1.0] - 2000-01-02\n\n### Added\n\n- A second feature./' \
+        -e 's/v1\.0\.0\.\.\.HEAD$/v1.1.0...HEAD\n[1.1.0]: https:\/\/github.com\/example-owner\/example\/compare\/v1.0.0...v1.1.0/' \
+        "$REPO/CHANGELOG.md"
+    git -C "$REPO" -c core.hooksPath=no-hooks commit -q -a -m "chore: release 1.1.0"
+    git -C "$REPO" tag v1.1.0
+    git -C "$REPO" checkout -q --detach v1.0.0
+    run --separate-stderr env EVENT=release TAG=v1.0.0 GITHUB_OUTPUT="$BATS_TEST_TMPDIR/output" \
+        bash -c 'cd "$1" && eval "$2"' sh "$REPO" "$script"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    grep -q -x 'state=released' "$BATS_TEST_TMPDIR/output"
+    grep -q -x 'version=1.0.0' "$BATS_TEST_TMPDIR/output"
+}

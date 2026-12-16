@@ -28,6 +28,12 @@ Each version is the GitHub release `vX.Y.Z`.
 - The seal tool keeps a seal in its mirror only once the remote has it. After an interrupted
   push, `versions` and `check` never count a seal that the remote does not have
 - The seal tool recognises a moved tag also when git speaks another language
+- The `release` workflow checks an edited older release only against the tags below it. Ticking
+  pre-release on it, or editing its notes, after a newer release passes
+- `doc-check --changed` shows a finding of the whole file, such as a length budget, only when
+  the merge base lacks it or has another text. A sync then brings none of its own
+- Releasing, step 1, says to run `release-prepare X.Y.Z` on a branch made first, and what it
+  writes and prints. SECURITY.md names the sweep's mirror fetch and the images CI pulls
 
 ## [2.1.0] - 2026-12-16
 
@@ -183,7 +189,7 @@ Each version is the GitHub release `vX.Y.Z`.
 - `tools/status --checks settings`, where the config says `SEAL=yes`: a tag ruleset must keep
   every login from deleting or moving a `seal/*` tag (target tags, `refs/tags/seal/*`, the rules
   deletion and update, active, no bypass), and no active tag ruleset may block creating a seal.
-  Otherwise the check fails (r38)
+  Otherwise the check fails
 - `tools/sync` notes a block that exists only as a seal variant, such as `SECURITY.md`'s
   `sealed-releases`, when it stays in a repository whose config does not say `SEAL=yes`, since
   `standard-check` refuses it there
