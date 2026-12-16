@@ -43,8 +43,8 @@ git config --global 'includeIf.hasconfig:remote.*.url:https://github.com/OWNER/N
   PATH-TO/standard.gitconfig
 ```
 
-`tools/status --clones` checks each clone: the hooks on, `privacy.requireDenylist` on, the
-includeIf lines, and the number of denylist terms.
+`tools/status --clones` checks each clone: the hooks on, `privacy.requireDenylist` on, at least
+one includeIf line for the repository, and the number of denylist terms.
 
 ## The seal tool
 
