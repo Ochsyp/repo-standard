@@ -56,9 +56,9 @@ A reader who has never seen the file is the goal, not a short file. Keep one lin
 | # | Rule | Who checks |
 |---|---|---|
 | 1 | A sentence that names three or more parallel things becomes a list | `doc-check`: a sentence holds at most 30 words |
-| 2 | A list whose items share two or more attributes becomes a table | the reviewer |
+| 2 | A list whose items share two or more attributes becomes a table | the reviewer; `doc-check`: a table cell holds at most 30 words |
 | 3 | A paragraph or list item makes one point | `doc-check`: at most 80 words |
-| 4 | A flow of four or more steps with a branch, a lifecycle, or three or more parts that talk gets a diagram | the reviewer |
+| 4 | A flow of four or more steps with a branch, a lifecycle, or three or more parts that talk gets a diagram; a command block stops at its first failure | the reviewer |
 | 5 | A README follows a fixed order | `doc-check`: the first screen and the section order |
 | 6 | A term is explained where it first appears; internal codes stay out of user documents | the reviewer; `doc-check` finds the codes |
 | 7 | Each kind of file stays within a length budget | `doc-check` |
@@ -82,6 +82,10 @@ Before the push:
 
 A list such as "**Hold** holds the project; **Hold all** holds every project…" becomes a table
 with the columns Button, What it does and Asks first.
+
+A cell holds at most 30 words, counted as a sentence is. When a cell grows past that, move the
+detail below the table, or split the row. A `|` inside a cell, also in code, is written `\|`:
+GitHub ends the cell at any other.
 
 ### Rule 3: one point per paragraph
 
@@ -110,6 +114,22 @@ flowchart LR
 1. Work on a branch.
 2. Open a pull request.
 3. When CI fails, fix it on the branch; when it passes, the pull request is reviewed and merged.
+
+A block of commands is a flow too. A reader pastes it as a whole, so it stops at the first
+failure. Join the commands with `&&`, or end the block at the check and say what to do when it
+fails. Before, `make install` runs even when the build failed:
+
+```sh
+./configure
+make
+sudo make install
+```
+
+After:
+
+```sh
+./configure && make && sudo make install
+```
 
 ### Rule 5: the README order
 
@@ -165,6 +185,10 @@ What moves out of a README, and what is deleted:
 | history | deleted |
 | what the code already says | deleted |
 
+The lines inside a Mermaid diagram count in no budget: its steps are in the text below it (rule
+4), and they count there. Its two fence lines count, and a diagram that is never closed counts to
+the end of the file.
+
 Past CHANGELOG releases stay as they are; the rules apply to new bullets. `changelog-entry` still
 holds each added line to 100 columns.
 
@@ -174,9 +198,11 @@ holds each added line to 100 columns.
 Markdown file under docs/, and the `[Unreleased]` section of CHANGELOG.md. It skips:
 
 - code blocks, Mermaid diagrams included;
-- the prose of tables, though not their links or internal codes;
 - HTML comments;
 - the standard's blocks and copies, which repo-standard checks.
+
+It reads a table cell by cell, for long cells, links and internal codes, but not as sentences
+or paragraphs.
 
 Each finding names the file, the line and the check:
 
@@ -184,6 +210,7 @@ Each finding names the file, the line and the check:
 |---|---|---|
 | `sentence` | a sentence of more than 30 words (rule 1) | split it, or make a list |
 | `paragraph` | a paragraph or list item of more than 80 words (rule 3) | one point each; a list or a table |
+| `table-cell` | a table cell of more than 30 words (rule 2); the finding names its column | move the detail below the table, or split the row |
 | `heading-depth` | a `####` heading or deeper | fold it into its `###` section, or split the page |
 | `readme-start` | a README that does not open with its `#` heading and the intro (rule 5) | two sentences under the heading, before the first `##` |
 | `readme-order` | a rule 5 section that is missing or out of order | add or move the section; see the heading table |
@@ -198,6 +225,8 @@ How it counts:
   link counts by its text.
 - A sentence ends at `.`, `!` or `?`, and at the end of a list item. `e.g.` and `i.e.` do not end
   one.
+- A table is a header row, a delimiter row such as `|---|---|` with as many cells, and the rows
+  below. Its header cells count too; a cell past the last heading is not shown, so not read.
 - A docs page that holds the line `<!-- doc-check: runbook -->` is a runbook, with no length
   budget.
 

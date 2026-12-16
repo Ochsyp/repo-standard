@@ -172,7 +172,7 @@ EOF
     has docs/page.md 8 table-cell '31 words in a cell of the column "Check"'
     has docs/page.md 9 table-cell '31 words in a cell of the column "What it finds"'
     has docs/page.md 13 table-cell '31 words in the heading of column 1; keep it to 30'
-    has docs/page.md 19 table-cell '31 words in a cell of the column 1'
+    has docs/page.md 19 table-cell '31 words in a cell of column 1'
     has docs/page.md 30 table-cell '31 words in a cell of the column "b"'
     count_is 6
 }
@@ -274,7 +274,7 @@ EOF
     # 300 lines with the fences, past 50 diagram lines and a code block that counts.
     { good_readme; printf '```mermaid\n'; lines 50; printf '```\n\n```sh\n'; lines 10
       printf '```\n'; lines $(( 300 - n - 15 )); } | put README.md
-    { printf '# Page\n\n~~~ Mermaid title\n'; lines 30; printf '~~~\n'; lines 396; } | put docs/page.md
+    { printf '# Page\n\n~~~ mermaid title\n'; lines 30; printf '~~~\n'; lines 396; } | put docs/page.md
     # A diagram in a standard block counts with the block, and not twice.
     { printf '# Contributing\n\n```mermaid\n'; lines 30; printf '```\n'; lines 196
       printf '<!-- standard:begin x -->\n```mermaid\n'; lines 20; printf '```\n<!-- standard:end x -->\n'

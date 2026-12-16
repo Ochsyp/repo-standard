@@ -70,16 +70,16 @@ The first installation is by hand. Until step 4, nothing is installed:
    executable there:
 
    ```sh
-   NEW=$(mktemp -d)
-   gh release download vX.Y.Z -R OWNER/repo-standard --pattern 'release-seal*' --dir "$NEW"
-   chmod +x "$NEW/release-seal" "$NEW/release-seal-askpass"
+   NEW=$(mktemp -d) &&
+     gh release download vX.Y.Z -R OWNER/repo-standard --pattern 'release-seal*' --dir "$NEW" &&
+     chmod +x "$NEW/release-seal" "$NEW/release-seal-askpass"
    ```
 
 2. Verify each of the three files, with `FILE` for its name. Any failure stops the install:
 
    ```sh
-   gh release verify-asset vX.Y.Z "$NEW/FILE" -R OWNER/repo-standard
-   gh attestation verify "$NEW/FILE" -R OWNER/repo-standard --deny-self-hosted-runners \
+   gh release verify-asset vX.Y.Z "$NEW/FILE" -R OWNER/repo-standard &&
+     gh attestation verify "$NEW/FILE" -R OWNER/repo-standard --deny-self-hosted-runners \
      --signer-workflow OWNER/repo-standard/.github/workflows/release.yml --source-ref refs/heads/main
    ```
 

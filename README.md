@@ -91,10 +91,15 @@ repository, gives the clone command and every step of a first adoption.
 
 | What you see | Why, and what to do |
 |---|---|
-| `standard-check` fails on a copy or block | the message names the rule. A copy or block was edited here: undo the edit, since a change belongs in repo-standard. The config switched `VISIBILITY` or `SEAL` without a sync: sync on `chore/standard-X.Y.Z`. A copy changed on a branch other than `chore/standard-*`: move the change there |
+| `standard-check` fails: a copy or block was edited here | undo the edit, since a change belongs in repo-standard |
+| `standard-check` fails: the config switched `VISIBILITY` or `SEAL` without a sync | sync on `chore/standard-X.Y.Z` |
+| `standard-check` fails: a copy changed on a branch other than `chore/standard-*` | move the change there |
 | `tools/sync` refuses | the message says why; Get it above says which clone it takes, and CONTRIBUTING.md, Release contract, which releases |
-| a hook refuses a commit | the message names the reason: a commit on `main`, a changed copy, a file above `MAX_BLOB_KB`, or a private value. For a private value, use the synthetic values of CONTRIBUTING.md, Test data |
+| a hook refuses a commit on `main`, a changed copy or a file above `MAX_BLOB_KB` | the message names the reason |
+| a hook refuses a private value | use the synthetic values of CONTRIBUTING.md, Test data |
 | `tools/status` says `FAIL` | the line names the repository, the check and the reason |
+
+The message of `standard-check` names the rule that failed.
 
 `tools/sync` exits 1 when it refuses and 2 when a step cannot run. `tools/status` exits 1 with a
 `FAIL` and 2 when the run cannot start.

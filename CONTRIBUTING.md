@@ -192,9 +192,9 @@ stand for the repository's owner and name, and `TAG-CLONE` for the folder of the
 8. Run these until they are clean, with the repository's own tests:
 
    ```sh
-   sh .github/standard/bin/standard-check --local
-   sh .githooks/privacy-scan --tracked
-   git tag -l 'v*' | bash .github/standard/bin/release-meta check
+   sh .github/standard/bin/standard-check --local &&
+     sh .githooks/privacy-scan --tracked &&
+     git tag -l 'v*' | bash .github/standard/bin/release-meta check
    ```
 
    Then commit, push and open the pull request; CI must pass.
