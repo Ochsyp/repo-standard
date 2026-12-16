@@ -7,10 +7,12 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-16
+
 ### Changed
 
-- The tests' `gh` stub prints a reply's `.err` file on stderr, so a test can give a call gh's
-  message for a 404
+- The tests' `gh` stub also prints a reply's `.err` file on stderr, so a test can give a call
+  gh's own error message, such as a 404's
 
 ### Fixed
 
@@ -27,14 +29,18 @@ Each version is the GitHub release `vX.Y.Z`.
   tool. SECURITY.md says what verifying proves and what only reading the change catches
 - The seal tool keeps a seal in its mirror only once the remote has it. After an interrupted
   push, `versions` and `check` never count a seal that the remote does not have
-- The seal tool recognises a moved tag also when git speaks another language
+- The seal tool recognises a moved tag also when git speaks another language. An installed seal
+  tool gets these two fixes only when the maintainer updates it, by the steps of
+  `docs/maintainer.md`, The seal tool
 - The `release` workflow checks an edited older release only against the tags below it. An edit
   runs the workflow of the release's own tag, so this holds for releases made with this version
   or later
 - `tools/status` checks the verify run of the newest release's tag, not the newest run of any
   release. A failed run of an edited older release no longer counts as the newest one's
 - `doc-check --changed` shows a finding of the whole file, such as a length budget, only when
-  the merge base lacks it or has another text. A sync then brings none of its own
+  the merge base lacks it or has another text. A sync then brings no such finding of its own
+- `docs/writing.md` names the line that marks a runbook, `<!-- doc-check: runbook -->`, and says
+  that `doc-check` also checks the internal codes in tables
 - Releasing, step 1, says to run `release-prepare X.Y.Z` on a branch made first, and what it
   writes and prints. SECURITY.md names the sweep's mirror fetch and the images CI pulls
 
@@ -539,7 +545,8 @@ Each version is the GitHub release `vX.Y.Z`.
   request passes; `standard-check` still holds the release pull request to the whole MANIFEST
   (phase 2)
 
-[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/Ochsyp/repo-standard/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/Ochsyp/repo-standard/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Ochsyp/repo-standard/compare/v1.5.1...v2.0.0
 [1.5.1]: https://github.com/Ochsyp/repo-standard/compare/v1.5.0...v1.5.1
