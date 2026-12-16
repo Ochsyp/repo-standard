@@ -11,7 +11,16 @@ Each version is the GitHub release `vX.Y.Z`.
 
 - `release-seal update` replaces the seal tool's three files with those of a newer release of
   repo-standard. Its first call checks the release and prints the change and a code; only a
-  second call with `--accept CODE` installs. `seal` refuses while an update has not finished
+  second call with `--accept CODE` installs. `seal` refuses while an update has not finished.
+- `doc-check` reports a table cell of more than 30 words as `table-cell`, so 2.2.0 can bring new
+  findings for long cells. Under `DOC_CHECK=fail` a branch fails when it adds or changes one, or
+  renames its column.
+- docs/writing.md: a block of commands that a reader pastes stops at its first failure.
+
+### Changed
+
+- The length budgets of `doc-check` leave out the lines inside a Mermaid diagram, so a README or
+  another document with diagrams may count fewer lines.
 
 ## [2.1.1] - 2026-12-16
 

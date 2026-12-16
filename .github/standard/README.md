@@ -27,13 +27,15 @@ repository, lists every step and the GitHub settings.
 ## Test
 
 ```sh
-PATH=$(.github/standard/bin/install-tools bats):$PATH
-bats .github/standard/tests/
+PATH=$(.github/standard/bin/install-tools bats):$PATH &&
+  bats .github/standard/tests/
 ```
 
 `install-tools` installs the pinned bats and prints its folder, which the first line puts on
-`PATH`. In Git Bash on Windows, run the suites one file at a time, and leave `lint.bats` to Linux.
-CI runs them in the job `standard`.
+`PATH`; when it fails, no test runs with another bats.
+
+In Git Bash on Windows, run the suites one file at a time, and leave `lint.bats` to Linux. CI runs
+them in the job `standard`.
 `lint.bats` uses the ShellCheck on `PATH`, and notes when it is not the version CI runs. On Linux
 x86_64, `install-tools bats shellcheck` in the first line puts that version on `PATH` as well.
 

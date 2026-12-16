@@ -3,9 +3,9 @@
 # It holds the documents to docs/writing.md, whose table "What doc-check checks" explains each
 # finding and how to fix it. It reads README.md, CONTRIBUTING.md, SECURITY.md, docs/**/*.md and
 # the [Unreleased] section of CHANGELOG.md; in repo-standard (ROLE=source) also the blocks and
-# the copied README and pull request template. It skips code blocks, tables (but not their links
-# or internal codes), HTML comments, the standard's blocks and, outside repo-standard, the
-# MANIFEST's copies.
+# the copied README and pull request template. It skips code blocks, HTML comments, the
+# standard's blocks and, outside repo-standard, the MANIFEST's copies. A table is read cell by
+# cell, not as sentences, and the lines inside a Mermaid diagram count in no length budget.
 #   doc-check [--rev REV] [--changed [BASE]] [--warn]
 #     --rev REV         check the commit REV, not the tracked files of the work tree
 #     --changed [BASE]  show only the findings that are new since the merge base with BASE: a
@@ -351,6 +351,54 @@ function codes(s, ln,    t) {
         report(ln, "internal-code", "\"" t "\" is an internal code; say what it means instead")
     }
 }
+# The words of s, as a sentence counts them.
+function nwords(s,    n, w, i, k) {
+    n = split(plain(s), w, /[ \t]+/)
+    k = 0
+    for (i = 1; i <= n; i++) if (w[i] ~ /[A-Za-z0-9]/) k++
+    return k
+}
+# A table row s on line ln, read as GitHub reads it: the row under the header row must be the
+# delimiter row, with as many cells, or the lines are no table. A pipe splits a cell even in a
+# code span; only "\|" does not. A cell past the last heading is not shown, so not read.
+function row(s, ln,    n, c, i, ch, cell, k, w) {
+    trow = (tline == ln - 1) ? trow + 1 : 1
+    tline = ln
+    n = 0; c = ""
+    for (i = 1; i <= length(s); i++) {
+        ch = substr(s, i, 1)
+        if (ch == "\\" && substr(s, i + 1, 1) == "|") { c = c "|"; i++ }
+        else if (ch == "|") { cell[++n] = c; c = "" }
+        else c = c ch
+    }
+    # The pipe that opens the row leaves an empty first cell; one that closes it, an empty rest.
+    if (c !~ /^[ \t]*$/) cell[++n] = c
+    if (trow == 1) {
+        tcols = n - 1; theadln = ln; tistable = 0
+        for (k = 1; k <= tcols; k++) {
+            c = cell[k + 1]
+            gsub(/^[ \t]+|[ \t]+$/, "", c)
+            thead[k] = c
+        }
+        return
+    }
+    if (trow == 2) {
+        tistable = n - 1 == tcols
+        for (k = 2; k <= n && tistable; k++) if (cell[k] !~ /^[ \t]*:?-+:?[ \t]*$/) tistable = 0
+        if (!tistable) return
+        for (k = 1; k <= tcols; k++)
+            if ((w = nwords(thead[k])) > 30)
+                report(theadln, "table-cell", w " words in the heading of column " k "; keep it" \
+                    " to 30: say the rest below the table")
+        return
+    }
+    if (!tistable) return
+    for (k = 1; k < n && k <= tcols; k++)
+        if ((w = nwords(cell[k + 1])) > 30)
+            report(ln, "table-cell", w " words in a cell of " \
+                (thead[k] == "" ? "column " k : "the column \"" thead[k] "\"") "; keep it to 30:" \
+                " move the detail below the table, or split the row")
+}
 function sentence_end() {
     if (swords > 30)
         report(sline, "sentence", swords " words in one sentence; keep it to 30, or make a list",
@@ -417,7 +465,11 @@ function slot(h,    s) {
 function finish(    i, miss, n) {
     if (cur == "" || cphase != "check") return
     unit_end()
-    own = last - blocklines
+    # A Mermaid diagram is no reading length, and the steps below it count already (rule 4).
+    # One in a standard block is left out only where the block counts.
+    own = last - blocklines - mlines
+    long = last - mlines - mblock
+    aside = mlines + mblock ? ", diagrams aside" : ""
     if (ck == "readme") {
         # These and the length budgets are findings of the whole file: each line may change them.
         if (h1line == 0 || (firstline && firstline < h1line))
@@ -435,17 +487,17 @@ function finish(    i, miss, n) {
             miss = miss (miss == "" ? "" : ", ") name[i]
         }
         if (miss != "") report(1, "readme-order", "no section for: " miss, last, 1)
-        if (last > 300)
-            report(1, "length", last " lines; a README keeps to 300 and moves the rest to docs/",
-                last, 1)
+        if (long > 300)
+            report(1, "length", long " lines" aside "; a README keeps to 300 and moves the rest" \
+                " to docs/", last, 1)
     }
     if (ck == "contributing" && own > 200)
-        report(1, "length", own " lines of its own; CONTRIBUTING.md keeps to 200 and moves the" \
-            " rest to docs/", last, 1)
+        report(1, "length", own " lines of its own" aside "; CONTRIBUTING.md keeps to 200 and" \
+            " moves the rest to docs/", last, 1)
     if (ck == "security" && own > 120)
-        report(1, "length", own " lines of its own; SECURITY.md keeps to 120", last, 1)
-    if ((ck == "docs" || ck == "page") && last > 400 && !runbook)
-        report(1, "length", last " lines; a docs page keeps to 400, or is split", last, 1)
+        report(1, "length", own " lines of its own" aside "; SECURITY.md keeps to 120", last, 1)
+    if ((ck == "docs" || ck == "page") && long > 400 && !runbook)
+        report(1, "length", long " lines" aside "; a docs page keeps to 400, or is split", last, 1)
 }
 BEGIN {
     while ((getline l < tracked) > 0) {
@@ -473,6 +525,7 @@ FNR == 1 {
     finish()
     cur = FILENAME; ck = kind; cphase = phase
     fence = ""; comment = 0; inblock = 0; blocklines = 0; inunit = 0; unrel = 0; runbook = 0
+    mermaid = 0; mpend = 0; mlines = 0; mblock = 0; tline = -1; trow = 0
     h1 = 0; h1line = 0; h2 = 0; firstline = 0; introend = 0; introline = 0; maxslot = 0
     for (i = 1; i <= 6; i++) seen[i] = 0
 }
@@ -482,11 +535,17 @@ FNR == 1 {
     line = $0
     ind = indent(line)
     t = substr(line, ind + 1)
-    # A fenced code block: nothing inside counts, a Mermaid diagram included.
+    # A fenced code block: nothing inside counts, a Mermaid diagram included. The lines of a
+    # diagram count in no length budget once its fence closes: one never closed does not stop
+    # the count of the rest of the file. Its fence lines count.
     if (fence != "") {
         if (match(t, substr(fence, 1, 1) == "`" ? "^`+" : "^~+") &&
-            RLENGTH >= length(fence) && substr(t, RLENGTH + 1) ~ /^[ \t]*$/)
+            RLENGTH >= length(fence) && substr(t, RLENGTH + 1) ~ /^[ \t]*$/) {
             fence = ""
+            if (minblock) mblock += mpend
+            else mlines += mpend
+            mermaid = 0
+        } else if (mermaid) mpend++
         if (inblock) blocklines++
         next
     }
@@ -494,6 +553,13 @@ FNR == 1 {
     if (substr(t, 1, 3) == "```" || substr(t, 1, 3) == "~~~") {
         match(t, substr(t, 1, 1) == "`" ? "^`+" : "^~+")
         fence = substr(t, 1, RLENGTH)
+        # GitHub draws a diagram for the info string "mermaid" only, and none in a comment.
+        info = substr(t, RLENGTH + 1)
+        sub(/^[ \t]+/, "", info)
+        sub(/[ \t].*/, "", info)
+        mermaid = !comment && info == "mermaid"
+        minblock = inblock
+        mpend = 0
         if (inblock) blocklines++
         else if (phase == "check") unit_end()
         next
@@ -572,11 +638,12 @@ FNR == 1 {
     # A block quote reads as prose, and a bare ">" ends its paragraph.
     while (match(t, /^> ?/)) t = substr(t, RLENGTH + 1)
     if (t ~ /^[ \t]*$/) { unit_end(); next }
-    # Tables, reference definitions and HTML lines hold no prose, but links and codes. A footnote
-    # is prose.
+    # Tables, reference definitions and HTML lines hold no prose, but links and codes; a table
+    # holds cells. A footnote is prose.
     if (substr(t, 1, 1) == "|" || t ~ /^\[[^]^][^]]*\]:/ ||
         (t ~ /^<\/?[A-Za-z]/ && t !~ /^<[A-Za-z][A-Za-z0-9+.-]*:/)) {
         unit_end()
+        if (substr(t, 1, 1) == "|") row(t, FNR)
         if (ck != "block" && ck != "blocksec") links(t, FNR)
         codes(t, FNR)
         next
