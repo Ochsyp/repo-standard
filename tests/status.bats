@@ -86,6 +86,7 @@ repo_ok() {
     printf '%s\ttrue\tfalse\tfalse\tPR_TITLE\tCOMMIT_MESSAGES\ttrue\tfalse\tenabled\tenabled\n' "$private" |
         gh_reply api "repos/$r" --jq "$JQ_REPO"
     printf 'true\n' | gh_reply api "repos/$r/immutable-releases" --jq "$JQ_ENABLED"
+    printf 'true\n' | gh_reply api "repos/$r/private-vulnerability-reporting" --jq "$JQ_ENABLED"
     printf 'read\tfalse\n' | gh_reply api "repos/$r/actions/permissions/workflow" --jq "$JQ_TOKEN"
     : | gh_reply api "repos/$r/vulnerability-alerts"
     printf 'true\n' | gh_reply api "repos/$r/automated-security-fixes" --jq "$JQ_ENABLED"
@@ -225,6 +226,33 @@ has_line() {
         gh_reply api -H "$RAW" "repos/$OWNER/example/contents/.github/standard.conf?ref=main"
     run_status --checks settings example
     has_line example settings FAIL "VISIBILITY=private, but GitHub shows it public"
+}
+
+# GitHub answers {"enabled":true} or {"enabled":false} for a public repository, and 404 for a
+# private one, which has no such button.
+@test "settings of a public repository: private vulnerability reporting must be on; a private one is not asked" {
+    VIS=public repo_ok example
+    run_status --checks settings example
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example settings ok
+    grep -q -x "gh api repos/$OWNER/example/private-vulnerability-reporting --jq $JQ_ENABLED" "$STUB_LOG"
+    printf 'false\n' | gh_reply api "repos/$OWNER/example/private-vulnerability-reporting" --jq "$JQ_ENABLED"
+    run_status --checks settings example
+    [ "$status" -eq 1 ]
+    has_line example settings FAIL "private vulnerability reporting is off"
+    RC=1 gh_reply api "repos/$OWNER/example/private-vulnerability-reporting" --jq "$JQ_ENABLED" < /dev/null
+    run_status --checks settings example
+    [ "$status" -eq 1 ]
+    has_line example settings FAIL "cannot read private vulnerability reporting"
+    [[ $output != *"reporting is off"* ]]
+    repo_ok private
+    RC=1 gh_reply api "repos/$OWNER/private/private-vulnerability-reporting" --jq "$JQ_ENABLED" < /dev/null
+    : > "$STUB_LOG"
+    run_status --checks settings private
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line private settings ok
+    run grep -c 'private-vulnerability-reporting' "$STUB_LOG"
+    [ "$output" -eq 0 ]
 }
 
 # The other tests reply with a finished line; this one runs JQ_RULESET itself, on a ruleset as

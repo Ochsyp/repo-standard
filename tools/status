@@ -16,9 +16,9 @@
 #             VISIBILITY; the Actions allow-list equal to actions.allow (extra entries warn until
 #             the adoption and while RELEASE_KIND=legacy; github/codeql-action may stay) with SHA
 #             pinning; for a public repository the standard ruleset exactly on main (one of its
-#             branch rulesets), secret scanning and push protection; where the config says
-#             SEAL=yes, a tag ruleset that keeps every login from deleting or moving
-#             refs/tags/seal/*, and none that blocks creating a seal
+#             branch rulesets), secret scanning, push protection and private vulnerability
+#             reporting; where the config says SEAL=yes, a tag ruleset that keeps every login
+#             from deleting or moving refs/tags/seal/*, and none that blocks creating a seal
 #   health    the last ci and secret-scan runs on main and the newest release's verify run are
 #             green, and a run that has not ended yet is a warn; the weekly secret scan is active
 #             and ran, on its schedule or by hand on main, in the last 8 days; no Dependabot pull
@@ -397,6 +397,13 @@ check_settings() {
         if [[ $private == false ]]; then
             [[ $scanning == enabled ]] || note FAIL "secret scanning is off"
             [[ $push == enabled ]] || note FAIL "push protection is off"
+            # The copied SECURITY text sends reporters to this button; GitHub answers 404 for a
+            # private repository, which has none.
+            if v=$(ghr api "repos/$s/private-vulnerability-reporting" --jq "$JQ_ENABLED" 2> /dev/null); then
+                [[ $v == true ]] || note FAIL "private vulnerability reporting is off"
+            else
+                note FAIL "cannot read private vulnerability reporting"
+            fi
             # Every branch ruleset is read: one that targets main must be the standard's.
             rules=$(branch_rulesets "$s")
             if [[ -z $rules ]]; then
