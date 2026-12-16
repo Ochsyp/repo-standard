@@ -13,8 +13,8 @@ Each version is the GitHub release `vX.Y.Z`.
 
 - A repository that comes from 2.1.0 or 2.1.1 changes nothing by hand. From 2.1.1 the sync
   rewrites the copies of `doc-check`, its tests, the copied README and `docs/writing.md`. From
-  2.1.0 it also rewrites `release.yml`, the tests' `gh` stub and the Releasing block of
-  CONTRIBUTING.md, as the notes of 2.1.1 say.
+  2.1.0 it also rewrites the tests' `gh` stub and, where the repository makes releases,
+  `release.yml` and the Releasing block of CONTRIBUTING.md, as the notes of 2.1.1 say.
 - `doc-check` may now report long table cells in the repository's own documents, as the new
   check `table-cell`. They are warnings unless `DOC_CHECK=fail`. Even then the sync pull request
   passes, since it changes no cell of the repository's own; shorten them when that text is edited.
@@ -23,9 +23,9 @@ Each version is the GitHub release `vX.Y.Z`.
   pass ShellCheck 0.12.0. One from 1.5.1 or older also takes those of
   [2.0.0](https://github.com/Ochsyp/repo-standard/releases/tag/v2.0.0): a zip, tar or stack
   release holds `NAME-X.Y.Z/VERSION`.
-- The maintainer's installed seal tool has no `update` yet. So 2.2.0 replaces it by the hand
-  steps of `docs/maintainer.md`, The seal tool, First installation, whose step 4 shows the change
-  of the three files before the move. From 2.2.0 on, `release-seal update` does it.
+- The maintainer's installed seal tool has no `update` yet. So the maintainer installs 2.2.0 by
+  the hand steps of `docs/maintainer.md`, The seal tool, First installation, whose step 4 shows
+  the change of the three files before the move. Later releases come in by `release-seal update`.
 
 ### Added
 
