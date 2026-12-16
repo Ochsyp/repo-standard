@@ -226,7 +226,8 @@ How it counts:
 - A sentence ends at `.`, `!` or `?`, and at the end of a list item. `e.g.` and `i.e.` do not end
   one.
 - A table is a header row, a delimiter row such as `|---|---|` with as many cells, and the rows
-  below. Its header cells count too; a cell past the last heading is not shown, so not read.
+  below, each line starting with `|`. Its header cells count too; a cell past the last heading is
+  not shown, so not read.
 - A docs page that holds the line `<!-- doc-check: runbook -->` is a runbook, with no length
   budget.
 

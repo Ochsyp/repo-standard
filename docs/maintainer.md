@@ -80,7 +80,8 @@ The first installation is by hand. Until step 4, nothing is installed:
    ```sh
    gh release verify-asset vX.Y.Z "$NEW/FILE" -R OWNER/repo-standard &&
      gh attestation verify "$NEW/FILE" -R OWNER/repo-standard --deny-self-hosted-runners \
-     --signer-workflow OWNER/repo-standard/.github/workflows/release.yml --source-ref refs/heads/main
+       --signer-workflow OWNER/repo-standard/.github/workflows/release.yml \
+       --source-ref refs/heads/main
    ```
 
    The first proves the file is an asset of that release. The second proves that the release

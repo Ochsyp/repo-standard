@@ -171,7 +171,7 @@ EOF
     has docs/page.md 6 table-cell '31 words in a cell of the column "What it finds"; keep it to 30: move the detail below the table, or split the row'
     has docs/page.md 8 table-cell '31 words in a cell of the column "Check"'
     has docs/page.md 9 table-cell '31 words in a cell of the column "What it finds"'
-    has docs/page.md 13 table-cell '31 words in the heading of column 1; keep it to 30'
+    has docs/page.md 13 table-cell '31 words in the heading of column 1; keep it to 30: say the rest below the table'
     has docs/page.md 19 table-cell '31 words in a cell of column 1'
     has docs/page.md 30 table-cell '31 words in a cell of the column "b"'
     count_is 6
@@ -293,6 +293,24 @@ EOF
     has CONTRIBUTING.md 1 length '201 lines of its own, diagrams aside; CONTRIBUTING.md keeps to 200'
     has SECURITY.md 1 length '121 lines of its own, diagrams aside; SECURITY.md keeps to 120'
     count_is 4
+}
+
+@test "a diagram in an HTML comment counts in a budget, and one in a standard block only where the block does" {
+    local n
+    n=$(good_readme | wc -l)
+    { good_readme; printf '<!--\n```mermaid\n'; lines 50; printf '```\n-->\n'; lines $(( 300 - n - 54 )); } |
+        put README.md
+    { printf '# Page\n\n<!-- standard:begin x -->\n```mermaid\n'; lines 50; printf '```\n'
+      printf '<!-- standard:end x -->\n'; lines 394; } | put docs/page.md
+    run_check
+    [ "$output" = "" ]
+    printf '\n' >> "$REPO/README.md"
+    printf '\n' >> "$REPO/docs/page.md"
+    git -C "$REPO" add .
+    run_check
+    has README.md 1 length '301 lines; a README keeps to 300'
+    has docs/page.md 1 length '401 lines, diagrams aside; a docs page keeps to 400'
+    count_is 2
 }
 
 @test "a Mermaid diagram that is never closed counts every line to the end of the file" {
