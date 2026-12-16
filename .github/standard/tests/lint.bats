@@ -64,6 +64,24 @@ shell_files() {
     [ "$status" -eq 0 ] || { shellcheck_code_counts >&2; printf '%s\n' "$output" >&2; return 1; }
 }
 
+@test "a ShellCheck on PATH other than the pinned one gets a note that says how to get the pinned one" {
+    local pinned note=$BATS_TEST_TMPDIR/note
+    pinned=$(sed -n 's/^readonly SHELLCHECK_VERSION=//p' "$REPO_ROOT/.github/standard/bin/install-tools")
+    [ -n "$pinned" ]
+    stub_init
+    mkstub shellcheck <<< 'printf "ShellCheck - shell script analysis tool\nversion: 0.1.0\n"'
+    PATH="$STUB_BIN:$PATH" shellcheck_version_note 3> "$note"
+    [ "$(cat "$note")" = "# ShellCheck 0.1.0 is on PATH, but the standard's CI runs $pinned; on Linux x86_64 run PATH=\$(.github/standard/bin/install-tools shellcheck):\$PATH first" ] ||
+        { cat "$note" >&2; return 1; }
+    # The Windows build ends its lines in CR.
+    mkstub shellcheck <<< "printf 'version: %s\\r\\n' '$pinned'"
+    PATH="$STUB_BIN:$PATH" shellcheck_version_note 3> "$note"
+    [ ! -s "$note" ] || { cat "$note" >&2; return 1; }
+    # A closed fd 3 loses the note, never the test.
+    mkstub shellcheck <<< 'printf "version: 0.1.0\n"'
+    PATH="$STUB_BIN:$PATH" shellcheck_version_note 3>&- 2> /dev/null
+}
+
 # grep -q, -m and -L stop reading at their answer, so the writer before them can die of SIGPIPE,
 # and pipefail then turns a match into a failure (ShellCheck 0.12.0's SC2337). The standard's
 # bash tools (bin/, lib.bash included, which runs under its callers' pipefail) and its tests that

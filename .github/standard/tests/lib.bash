@@ -6,7 +6,8 @@
 #   Scratch repositories: make_repo, commit_config, add_remote, stage, stage_executables,
 #     try_commit, commit_count, run_pre_push, write_denylist, utf16le.
 #   Checks: refute_term_shown, refute_home_shown, assert_tmpdir_empty.
-#   Other: need, use_symlinks, run_shellcheck, shellcheck_code_counts, manifest_copies.
+#   Other: need, use_symlinks, run_shellcheck, shellcheck_version_note, shellcheck_code_counts,
+#     manifest_copies.
 #   Stubs: stub_init, mkstub (body on stdin), stub_refuse.
 
 bats_require_minimum_version 1.13.0
@@ -234,8 +235,21 @@ use_symlinks() {
 # Run ShellCheck through bats `run` in REPO_ROOT on PATHS, relative to it: some ShellCheck
 # builds cannot read the absolute paths a POSIX layer passes them, so no path is converted.
 run_shellcheck() {
+    shellcheck_version_note
     run env MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' sh -c 'cd "$1" && shift && exec shellcheck "$@"' \
         sh "$REPO_ROOT" "$@"
+}
+
+# Note on bats' own output (fd 3) when the ShellCheck on PATH is not the version install-tools
+# pins: CI runs that one, and another version can pass what CI fails, or fail what CI passes.
+shellcheck_version_note() {
+    local pinned here
+    pinned=$(sed -n 's/^readonly SHELLCHECK_VERSION=//p' "$REPO_ROOT/.github/standard/bin/install-tools" 2> /dev/null) || true
+    here=$(shellcheck --version 2> /dev/null | tr -d '\r' | sed -n 's/^version: //p') || true
+    # A note that cannot be written (fd 3 closed by the caller) must not fail the test.
+    [[ -z $pinned || -z $here || $here == "$pinned" ]] ||
+        printf '# ShellCheck %s is on PATH, but the standard'\''s CI runs %s; on Linux x86_64 run PATH=$(.github/standard/bin/install-tools shellcheck):$PATH first\n' \
+            "$here" "$pinned" >&3 || true
 }
 
 # Print "CODE COUNT" per ShellCheck code in $output, CRs of the Windows build removed.
