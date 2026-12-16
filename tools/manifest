@@ -12,7 +12,7 @@
 # content git stores, the same on every OS. A block's hash is the blob id of its body,
 # blocks/<file>/<name>[@<variant>][.md|.yml], which sync writes between the block's markers.
 # In <file>, a hidden name's leading dot is written as _ (blocks/_github/dependabot.yml/...):
-# git refuses a folder named .gitattributes.
+# git's object check (git fsck) refuses a folder named .gitattributes at any depth.
 # Profiles: all; mit (LICENSE=MIT); release (the release workflows and the releasing block); a
 # block variant (public, private, seal) is its own profile.
 set -eu

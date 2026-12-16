@@ -405,19 +405,24 @@ said() {
     said '1 finding in text older than the merge base with origin is hidden'
 }
 
-@test "--changed counts a whole-file finding when the file changed" {
+@test "--changed shows a whole-file finding only when the merge base lacks it or its text differs" {
     { printf '# Long\n'; lines 399; printf 'End.\n'; } | put docs/long.md
-    { printf '# Other\n'; lines 399; printf 'End.\n'; } | put docs/other.md
-    commit_docs "docs: two long pages"
+    { printf '# Grows\n'; lines 399; printf 'End.\n'; } | put docs/grows.md
+    { printf '# Short\n'; lines 398; printf 'End.\n'; } | put docs/short.md
+    commit_docs "docs: two long pages and one at its budget"
     add_remote
     git -C "$REPO" switch -q -c topic
-    # Still 401 lines: the finding reads the same as before, but its file changed.
+    # long.md changes but keeps 401 lines, as a sync's block rewrite does: the same finding as on
+    # the merge base. grows.md gets one more line, and short.md goes over its budget.
     sed -i '200s/^$/Middle./' "$REPO/docs/long.md"
-    git -C "$REPO" add docs/long.md
-    commit_docs "docs: a line in the middle"
+    printf 'More.\n' >> "$REPO/docs/grows.md"
+    printf 'More.\n' >> "$REPO/docs/short.md"
+    git -C "$REPO" add docs
+    commit_docs "docs: a line in the middle, and two more lines"
     run_check --changed
-    has docs/long.md 1 length '401 lines'
-    count_is 1
+    has docs/grows.md 1 length '402 lines'
+    has docs/short.md 1 length '401 lines'
+    count_is 2
     said '1 finding in text older than the merge base with origin is hidden'
 }
 
@@ -467,17 +472,18 @@ said() {
 
 @test "--changed reads the changes of a document with a space in its name" {
     printf '# Page\n\n%s.\n' "$(words 31)" | put "docs/my page.md"
-    { printf '# Long\n'; lines 399; printf 'End.\n'; } | put "docs/long page.md"
+    printf '# Other\n\n%s.\n' "$(words 31)" | put "docs/other page.md"
     commit_docs "docs: two pages with spaces"
     add_remote
     git -C "$REPO" switch -q -c topic
-    # A new paragraph above the old sentence moves it down; the long page keeps 401 lines.
+    # A new paragraph above the old sentence moves it down. In the other page one word of the
+    # sentence changes, so only the diff tells that the finding, with the same text, is new.
     sed -i '2a\Short.\n' "$REPO/docs/my page.md"
-    sed -i '200s/^$/Middle./' "$REPO/docs/long page.md"
+    sed -i '3s/w5 /x5 /' "$REPO/docs/other page.md"
     git -C "$REPO" add docs
     commit_docs "docs: a line in each page"
     run_check --changed
-    has "docs/long page.md" 1 length '401 lines'
+    has "docs/other page.md" 3 sentence '31 words'
     [[ $output != *"docs/my page.md"* ]]
     [ "$(wc -l <<< "$output")" -eq 1 ]
     said '1 finding in text older than the merge base with origin is hidden'

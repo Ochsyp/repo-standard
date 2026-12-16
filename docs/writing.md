@@ -149,7 +149,7 @@ The Licence section is needed only where the repository has a `LICENSE` file.
 | CONTRIBUTING, without the standard's blocks | 200 lines | move the rest to docs/ |
 | SECURITY, without the standard's blocks | 120 lines | cut, or link to the README |
 | a docs page | 400 lines, with an overview at the top | split it |
-| a runbook, such as a setup or a migration | no limit; a map and a progress list at the top | — |
+| a runbook, such as a setup or a migration, marked with the line `<!-- doc-check: runbook -->` | no limit; a map and a progress list at the top | — |
 | a new CHANGELOG bullet | 3 lines | link to the README section |
 
 What moves out of a README, and what is deleted:
@@ -174,7 +174,7 @@ holds each added line to 100 columns.
 Markdown file under docs/, and the `[Unreleased]` section of CHANGELOG.md. It skips:
 
 - code blocks, Mermaid diagrams included;
-- the prose of tables, though not their links;
+- the prose of tables, though not their links or internal codes;
 - HTML comments;
 - the standard's blocks and copies, which repo-standard checks.
 
@@ -208,8 +208,11 @@ with `BASE`: a commit, or a remote's name for its default branch (default: `orig
 is the branch's when:
 
 - one of its lines changed, as when a paragraph gets one more sentence;
-- it is a finding of the whole file, as a length budget, and the file changed;
 - the merge base does not have it, as a link to a file that the branch moved.
+
+A finding of the whole file, as a length budget, is the branch's only when the merge base has none
+with the same text, as when the file grows. So a sync that rewrites a block of an over-long file
+brings none.
 
 A moved or renamed document counts as new, with all its findings. The output ends with how many
 older findings it hides; `doc-check` without `--changed` lists them all. Without a merge base, or

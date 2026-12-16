@@ -493,7 +493,7 @@ check_settings() {
 }
 
 check_health() {
-    local r=$1 s=$owner/$1 v by_hand workflow number created rc=0
+    local r=$1 s=$owner/$1 v by_hand workflow number created tag rc=0
     adopted "$s" "$tmp/$r.sha" || rc=$?
     (( rc != 1 )) || note FAIL "cannot read the MANIFEST"
     if (( rc == 0 )); then
@@ -505,20 +505,29 @@ check_health() {
                 note FAIL "$workflow on main ended with $v"
             fi
         done
-        # A repository without release.yml answers 404: it has no verify run to check.
+        # Only the runs of the newest release's tag count: an edit of an older release runs the
+        # release.yml of that tag. No release yet (404) and no release.yml (404) leave no verify
+        # run to check.
         rc=0
-        gh_to "$tmp/$r.run" api "repos/$s/actions/workflows/release.yml/runs?event=release&per_page=1" --jq "$JQ_RUN" || rc=$?
-        case $rc in
-            0) v=$(cat "$tmp/$r.run") ;;
-            4) v=none ;;
-            *) v=unreadable ;;
-        esac
+        gh_to "$tmp/$r.latest" api "repos/$s/releases/latest" --jq "$JQ_TAG" || rc=$?
+        tag=$(cat "$tmp/$r.latest" 2> /dev/null) || tag=
+        v=none
+        if (( rc != 0 && rc != 4 )); then
+            note FAIL "cannot read the newest release"
+        elif (( rc == 0 )); then
+            gh_to "$tmp/$r.run" api "repos/$s/actions/workflows/release.yml/runs?event=release&branch=$tag&per_page=1" --jq "$JQ_RUN" || rc=$?
+            case $rc in
+                0) v=$(cat "$tmp/$r.run") ;;
+                4) v=none ;;
+                *) v=unreadable ;;
+            esac
+        fi
         if [[ $v == unreadable ]]; then
             note FAIL "cannot read the runs of release.yml"
         elif running "$v"; then
-            note warn "verify of the newest release has not ended yet ($v)"
+            note warn "verify of the newest release $tag has not ended yet ($v)"
         elif [[ $v != success && $v != none ]]; then
-            note FAIL "verify of the newest release ended with $v"
+            note FAIL "verify of the newest release $tag ended with $v"
         fi
         # GitHub switches a schedule off after 60 days without activity, and the last push run
         # stays green, so the weekly history scan is read on its own.

@@ -78,7 +78,8 @@ repo_ok() {
             gh_reply api -H "$RAW" "repos/$r/contents/.github/standard.conf?ref=main"
         printf 'success\n' | gh_reply api "repos/$r/actions/workflows/ci.yml/runs?branch=main&per_page=1" --jq "$JQ_RUN"
         printf 'success\n' | gh_reply api "repos/$r/actions/workflows/secret-scan.yml/runs?branch=main&per_page=1" --jq "$JQ_RUN"
-        printf 'success\n' | gh_reply api "repos/$r/actions/workflows/release.yml/runs?event=release&per_page=1" --jq "$JQ_RUN"
+        printf 'v1.0.0\n' | gh_reply api "repos/$r/releases/latest" --jq "$JQ_TAG"
+        printf 'success\n' | gh_reply api "repos/$r/actions/workflows/release.yml/runs?event=release&branch=v1.0.0&per_page=1" --jq "$JQ_RUN"
         local w="repos/$r/actions/workflows/secret-scan.yml"
         printf 'active\n' | gh_reply api "$w" --jq "$JQ_STATE"
         printf '2026-11-09T05:41:00Z\n' |
@@ -421,11 +422,11 @@ has_line() {
     local r="repos/$OWNER/example/actions/workflows"
     repo_ok example
     printf 'in_progress\n' | gh_reply api "$r/ci.yml/runs?branch=main&per_page=1" --jq "$JQ_RUN"
-    printf 'queued\n' | gh_reply api "$r/release.yml/runs?event=release&per_page=1" --jq "$JQ_RUN"
+    printf 'queued\n' | gh_reply api "$r/release.yml/runs?event=release&branch=v1.0.0&per_page=1" --jq "$JQ_RUN"
     run_status --checks health example
     [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
     has_line example health warn "ci on main has not ended yet (in_progress)"
-    [[ $output == *"verify of the newest release has not ended yet (queued)"* ]]
+    [[ $output == *"verify of the newest release v1.0.0 has not ended yet (queued)"* ]]
     [[ $output != *FAIL* ]]
 }
 
@@ -495,7 +496,7 @@ has_line() {
 # A repository without release.yml answers 404 for its runs: it has no verify run, which is no
 # fault. Any other failure leaves the verify run unknown.
 @test "health: release runs that cannot be read are a FAIL; a 404 means no release workflow" {
-    local w="repos/$OWNER/example/actions/workflows/release.yml/runs?event=release&per_page=1"
+    local w="repos/$OWNER/example/actions/workflows/release.yml/runs?event=release&branch=v1.0.0&per_page=1"
     repo_ok example
     RC=1 ERR=$NOT_FOUND gh_reply api "$w" --jq "$JQ_RUN" < /dev/null
     run_status --checks health example
@@ -505,6 +506,35 @@ has_line() {
     run_status --checks health example
     [ "$status" -eq 1 ] || { printf '%s\n' "$output" >&2; return 1; }
     has_line example health FAIL "cannot read the runs of release.yml"
+}
+
+# An edit of an older release runs release.yml from that release's own tag, which may still list
+# every tag and fail. Only the runs of the newest release's tag say whether that release verified.
+@test "health: reads the verify run of the newest release's tag, not the newest run of any release" {
+    local w="repos/$OWNER/example/actions/workflows/release.yml/runs"
+    repo_ok example
+    printf 'failure\n' | gh_reply api "$w?event=release&per_page=1" --jq "$JQ_RUN"
+    run_status --checks health example
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example health ok
+    printf 'failure\n' | gh_reply api "$w?event=release&branch=v1.0.0&per_page=1" --jq "$JQ_RUN"
+    run_status --checks health example
+    [ "$status" -eq 1 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example health FAIL "verify of the newest release v1.0.0 ended with failure"
+}
+
+# No published release yet answers 404, which leaves no verify run to check; any other failure
+# leaves the newest release unknown.
+@test "health: no release yet (404) is no fault; a newest release that cannot be read is a FAIL" {
+    repo_ok example
+    RC=1 ERR=$NOT_FOUND gh_reply api "repos/$OWNER/example/releases/latest" --jq "$JQ_TAG" < /dev/null
+    run_status --checks health example
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example health ok
+    RC=1 ERR=$OFFLINE gh_reply api "repos/$OWNER/example/releases/latest" --jq "$JQ_TAG" < /dev/null
+    run_status --checks health example
+    [ "$status" -eq 1 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example health FAIL "cannot read the newest release"
 }
 
 # Only a 404 says that a repository has no MANIFEST on main; any other failure says nothing.

@@ -113,7 +113,7 @@ CI runs these jobs:
 
 | Job | Runs on | What it runs |
 |---|---|---|
-| `standard` in `ci.yml` | Linux | every suite of the standard, the lint, the privacy packs, the `MANIFEST` and the pull request checks |
+| `standard` in `ci.yml` | Linux | every suite of the standard, the lint, the privacy packs, the `MANIFEST`, the document check and the pull request checks |
 | stage `test` in `ci.yml` | Windows | `ci/test`, the suites of the code that runs on Windows, then `ci/test.ps1` as above |
 | stage `system` in `ci.yml` | Linux, amd64 and arm64 | `ci/system`: the tests of `tools/`. On amd64 also the consumer check above for each shape, lint included; on arm64 no lint tools, and a container that must report arm64 |
 | `hooks-windows` in `ci.yml` | Windows | the hook tests, in Git Bash |
@@ -270,7 +270,7 @@ GitHub Actions builds each release, and only the maintainer publishes it, in the
 
 ```mermaid
 flowchart TD
-  A["release-prepare: pull request<br>chore/release-X.Y.Z"] --> B["Maintainer reviews<br>and squash-merges it"]
+  A["Pull request chore/release-X.Y.Z<br>with release-prepare's changes"] --> B["Maintainer reviews<br>and squash-merges it"]
   B --> C["release workflow: checks, build,<br>draft release vX.Y.Z"]
   C --> D{"Is the draft right?"}
   D -->|no| E["Fix pull request<br>fix/release-X.Y.Z-slug, rerun"]
@@ -279,10 +279,11 @@ flowchart TD
   F --> G["verify job checks<br>the published release"]
 ```
 
-1. `.github/standard/bin/release-prepare` writes the release pull request `chore/release-X.Y.Z`:
-   `VERSION`, the `VERSION_COPY` files, and the `CHANGELOG.md` section with its links. Its body
-   names the dependency updates since the last release. CI checks the version, the date and the
-   links.
+1. On a branch `chore/release-X.Y.Z` from an up-to-date `main`, run
+   `.github/standard/bin/release-prepare X.Y.Z`. It writes `VERSION`, the `VERSION_COPY` files
+   and the `CHANGELOG.md` section with its links. It prints the pull request's body, which names
+   the dependency updates since the last release. Commit, push and open the pull request with
+   that body. CI checks the version, the date and the links.
 
    For a zip, tar or stack release, the dry run of the `release` workflow builds it twice and
    compares the builds. It runs on every pull request that touches the release files:
@@ -318,8 +319,7 @@ A release `vX.Y.Z` holds:
 
 - `repo-standard-X.Y.Z.tar.gz`: the tree at the tag with the manifest `repo-standard-release.json`
   added. `.gitattributes` keeps `.editorconfig`, `.gitattributes` and `CONTRIBUTING.md` out of
-  it. Its `repo-standard-X.Y.Z/VERSION` holds the tag's version, as every archive release must
-  (`.github/standard/README.md`, The changelog and releases);
+  it;
 - the `MANIFEST` asset, byte for byte the `.github/standard/MANIFEST` of the tag;
 - the seal tool's `release-seal`, `release-seal-askpass` and `release-seal.ps1`, each byte for
   byte its file in `tools/` of the archive;
