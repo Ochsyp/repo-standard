@@ -25,8 +25,8 @@ Each version is the GitHub release `vX.Y.Z`.
 - The seal tool's install steps download into a new, empty folder and verify there, the
   attestation too. They audit repo-standard and read the change before they replace an installed
   tool. SECURITY.md says what verifying proves and what only reading the change catches
-- The seal tool keeps a seal in its mirror only once the remote has it, so after an interrupted
-  push `versions` and `check` never count a seal that the remote does not have
+- The seal tool keeps a seal in its mirror only once the remote has it. After an interrupted
+  push, `versions` and `check` never count a seal that the remote does not have
 - The seal tool recognises a moved tag also when git speaks another language
 
 ## [2.1.0] - 2026-12-16
