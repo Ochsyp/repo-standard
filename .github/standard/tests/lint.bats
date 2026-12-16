@@ -71,12 +71,15 @@ shell_files() {
     stub_init
     mkstub shellcheck <<< 'printf "ShellCheck - shell script analysis tool\nversion: 0.1.0\n"'
     PATH="$STUB_BIN:$PATH" shellcheck_version_note 3> "$note"
-    [ "$(cat "$note")" = "# ShellCheck 0.1.0 is on PATH, but CI runs $pinned; for CI's result run PATH=\$(.github/standard/bin/install-tools shellcheck):\$PATH first" ] ||
+    [ "$(cat "$note")" = "# ShellCheck 0.1.0 is on PATH, but the standard's CI runs $pinned; on Linux x86_64 run PATH=\$(.github/standard/bin/install-tools shellcheck):\$PATH first" ] ||
         { cat "$note" >&2; return 1; }
     # The Windows build ends its lines in CR.
     mkstub shellcheck <<< "printf 'version: %s\\r\\n' '$pinned'"
     PATH="$STUB_BIN:$PATH" shellcheck_version_note 3> "$note"
     [ ! -s "$note" ] || { cat "$note" >&2; return 1; }
+    # A closed fd 3 loses the note, never the test.
+    mkstub shellcheck <<< 'printf "version: 0.1.0\n"'
+    PATH="$STUB_BIN:$PATH" shellcheck_version_note 3>&- 2> /dev/null
 }
 
 # grep -q, -m and -L stop reading at their answer, so the writer before them can die of SIGPIPE,

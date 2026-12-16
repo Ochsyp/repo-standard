@@ -33,8 +33,8 @@ file    all      7b4e085b86bdded41a99df303c70074db80340b4  100755  .github/stand
 file    all      38307ea4c8afaec8fa04fc8b955ac82d54402619  100755  .github/standard/tests/conf.bats
 file    all      6b0c525f7beb3f180ee9db90bc636aadb04be0ef  100755  .github/standard/tests/doc-check.bats
 file    all      cb48ddddd4efea4211d8e3f8455b8e98ed2270da  100755  .github/standard/tests/hooks.bats
-file    all      3c5bf5c30363a8ba276c75ace6d8c21b063ee16b  100644  .github/standard/tests/lib.bash
-file    all      e86bfa2ec05f5143471cee339897b1996a63d90c  100755  .github/standard/tests/lint.bats
+file    all      ddd698123db666dae457556c422a77ead95d1fed  100644  .github/standard/tests/lib.bash
+file    all      d919ec340b97f5b3aa23cfa03c033ed6d7cedcb1  100755  .github/standard/tests/lint.bats
 file    all      94cf502b2a142c99c4667ada680e03923768f9f6  100755  .github/standard/tests/privacy-scan.bats
 file    all      43ecb760af6c408d796f120d308d546bde7e5cae  100755  .github/standard/tests/release-meta.bats
 file    all      0132cc5fc1bca3d3aac0d3d32c93b797e07a0510  100755  .github/standard/tests/release-tools.bats

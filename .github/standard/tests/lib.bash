@@ -246,9 +246,10 @@ shellcheck_version_note() {
     local pinned here
     pinned=$(sed -n 's/^readonly SHELLCHECK_VERSION=//p' "$REPO_ROOT/.github/standard/bin/install-tools" 2> /dev/null) || true
     here=$(shellcheck --version 2> /dev/null | tr -d '\r' | sed -n 's/^version: //p') || true
+    # A note that cannot be written (fd 3 closed by the caller) must not fail the test.
     [[ -z $pinned || -z $here || $here == "$pinned" ]] ||
-        printf '# ShellCheck %s is on PATH, but CI runs %s; for CI'\''s result run PATH=$(.github/standard/bin/install-tools shellcheck):$PATH first\n' \
-            "$here" "$pinned" >&3
+        printf '# ShellCheck %s is on PATH, but the standard'\''s CI runs %s; on Linux x86_64 run PATH=$(.github/standard/bin/install-tools shellcheck):$PATH first\n' \
+            "$here" "$pinned" >&3 || true
 }
 
 # Print "CODE COUNT" per ShellCheck code in $output, CRs of the Windows build removed.
