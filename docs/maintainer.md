@@ -64,7 +64,9 @@ lies where the tool runs. `FOLDER` stands for the tool's own folder, outside eve
 
 ### First installation
 
-The first installation is by hand. Until step 4, nothing is installed:
+The first installation is by hand. So is the replacement of an installed tool that has no
+`update`, as before 2.2.0, or whose files match no release. Until step 5, nothing is installed
+or replaced:
 
 1. Download the three files into a new, empty folder. On Linux, make the two shell files
    executable there:
@@ -94,13 +96,35 @@ The first installation is by hand. Until step 4, nothing is installed:
    tools/status --checks history,health repo-standard
    ```
 
-4. Only then move the three files into `FOLDER`. A first installation has no older file to
-   compare, so it trusts the release (SECURITY.md, Known exposure):
+4. When `FOLDER` holds an older tool, read the change of each file. This is the only check
+   against a change merged with the maintainer's own account (SECURITY.md, Known exposure). A
+   first installation has no older file to compare, so it trusts the release:
 
    ```sh
-   mkdir -p FOLDER
-   mv "$NEW/release-seal" "$NEW/release-seal-askpass" "$NEW/release-seal.ps1" FOLDER/
-   rmdir "$NEW"
+   for f in release-seal release-seal-askpass release-seal.ps1; do
+     [ -f "$NEW/$f" ] || { echo "$NEW/$f is missing: install nothing"; break; }
+     if [ -f "FOLDER/$f" ]; then
+       git -c core.autocrlf=false diff --no-index --text --no-ext-diff --no-textconv \
+         --no-color "FOLDER/$f" "$NEW/$f" ||
+         [ $? -eq 1 ] || { echo "cannot compare $f: install nothing"; break; }
+     else
+       echo "FOLDER has no $f, so all of it is new:"
+       cat "$NEW/$f"
+     fi
+   done | LC_ALL=C sed 's/\r$//' | LC_ALL=C tr '\000-\010\013-\037\177-\377' '?'
+   ```
+
+   A `?` stands for a control character or a byte outside ASCII, which could hide a line on the
+   terminal; the three files hold none. A file that did not change prints nothing. `git diff`
+   exits 1 when the files differ, so only a missing file or another error stops the block.
+
+5. Only then move the three files into `FOLDER`, over any older ones. On Windows, close the seal
+   dialog first:
+
+   ```sh
+   mkdir -p FOLDER &&
+     mv "$NEW/release-seal" "$NEW/release-seal-askpass" "$NEW/release-seal.ps1" FOLDER/ &&
+     rmdir "$NEW"
    ```
 
 It also needs:
