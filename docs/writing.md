@@ -212,8 +212,8 @@ is the branch's when:
 - the merge base does not have it, as a link to a file that the branch moved.
 
 A moved or renamed document counts as new, with all its findings. The output ends with how many
-older findings it hides; `doc-check` without `--changed` lists them all. Without a merge base it
-shows every finding, with a note.
+older findings it hides; `doc-check` without `--changed` lists them all. Without a merge base, or
+when it cannot check the merge base, it shows every finding, with a note.
 
 On a pull request CI runs `doc-check --changed` against the pull request's base.
 

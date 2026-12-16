@@ -518,6 +518,19 @@ said() {
     said '::warning::doc-check: no merge base with no-such-branch, so every finding is shown'
 }
 
+@test "--changed shows every finding, with a note, when the merge base's config does not parse" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_config BOGUS=1
+    add_remote
+    git -C "$REPO" switch -q -c topic
+    commit_config
+    run_check --changed
+    [ "$status" -eq 0 ]
+    has docs/page.md 3 sentence '31 words'
+    count_is 1
+    said 'cannot check the merge base with origin, so every finding is shown'
+}
+
 @test "--changed under DOC_CHECK=fail refuses a new finding and passes an old one" {
     printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
     commit_config DOC_CHECK=fail

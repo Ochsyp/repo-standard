@@ -11,7 +11,8 @@
 #                       commit, or a remote's name for its default branch (default: origin). A
 #                       finding is old when its lines are unchanged and the merge base has it
 #                       too; the output says how many it hides. Without a merge base it shows
-#                       every finding, with a note.
+#                       every finding, with a note; so it does when it cannot check the
+#                       merge base.
 #     --warn            show each finding as a warning and exit 0, whatever DOC_CHECK says
 # Each finding is a line "FILE:LINE: CHECK: TEXT" on stdout, or an annotation in Actions.
 # DOC_CHECK in .github/standard.conf (of the work tree, or of REV) sets the mode: warn (the
@@ -616,12 +617,15 @@ if (( changed )); then
     if [[ -n $from && -n $head ]]; then
         mb=$(git merge-base "$from" "$head") || mb=
     fi
+    mkdir "$tmp/base"
     if [[ -z $mb ]]; then
         note "no merge base with $base, so every finding is shown"
         changed=0
+    # The merge base may hold a config that this version no longer reads, as before a sync.
+    elif ! scan "$mb" "$tmp/base" 2> /dev/null; then
+        note "cannot check the merge base with $base, so every finding is shown"
+        changed=0
     else
-        mkdir "$tmp/base"
-        scan "$mb" "$tmp/base" || exit
         cp "$tmp/base/found" "$tmp/old"
         # Without rename detection a moved document is new as a whole: its relative links now
         # start from another folder.
