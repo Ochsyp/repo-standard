@@ -136,7 +136,7 @@ EOF
         for i in 1 2 3 4 5 6 7; do printf '  %s.\n' "$(words 10)"; done
         printf '  w.\n\n'
         printf '```sh\n%s\n```\n\n~~~mermaid\n%s\n~~~\n\n' "$long" "$long"
-        printf '| a | b |\n|---|---|\n| %s | x |\n\n' "$long"
+        printf '| a | b | c |\n|---|---|---|\n| %s | %s | %s |\n\n' "$(words 30)" "$(words 30)" "$(words 30)"
         printf '<!--\n%s\n-->\n\n' "$long"
         printf '<!-- standard:begin x -->\n%s\n<!-- standard:end x -->\n\n' "$long"
         for i in 1 2 3 4 5 6 7 8; do printf '%s.\n' "$(words 10)"; done
@@ -146,6 +146,35 @@ EOF
     has docs/page.md 3 paragraph '81 words in one paragraph or list item'
     has docs/page.md 13 paragraph '81 words'
     count_is 2
+}
+
+@test "a table cell of more than 30 words is found, as a sentence counts words, with its column" {
+    {
+        printf '# Page\n\n'
+        printf '| Check | What it finds |\n|:---|---:|\n'
+        printf '| a | %s |\n' "$(words 30)"
+        printf '| a | %s |\n' "$(words 31)"
+        printf '| `a\\|b` %s | b |\n' "$(words 29)"
+        printf '| `a\\|b` %s | b |\n' "$(words 30)"
+        printf '| a | %s \\| %s |\n' "$(words 15)" "$(words 16)"
+        printf '| a | b | %s |\n' "$(words 40)"
+        printf '| a | b\n\n'
+        printf '| %s |\n|---|\n| b |\n\n' "$(words 31)"
+        printf '| | %s |\n| --- | --- |\n| %s | a |\n\n' "$(words 2)" "$(words 31)"
+        printf '| No table | without the delimiter row |\n| a | %s |\n\n' "$(words 31)"
+        printf '| a | b |\n|---|---|---|\n| a | %s |\n\n' "$(words 31)"
+        printf '> | a | b |\n> |---|---|\n> | a | %s |\n\n' "$(words 31)"
+        printf '```\n| a | b |\n|---|---|\n| a | %s |\n```\n' "$(words 31)"
+    } | put docs/page.md
+    run_check
+    [ "$status" -eq 0 ]
+    has docs/page.md 6 table-cell '31 words in a cell of the column "What it finds"; keep it to 30: move the detail below the table, or split the row'
+    has docs/page.md 8 table-cell '31 words in a cell of the column "Check"'
+    has docs/page.md 9 table-cell '31 words in a cell of the column "What it finds"'
+    has docs/page.md 13 table-cell '31 words in the heading of column 1; keep it to 30'
+    has docs/page.md 19 table-cell '31 words in a cell of the column 1'
+    has docs/page.md 30 table-cell '31 words in a cell of the column "b"'
+    count_is 6
 }
 
 @test "footnotes, block quotes, indented fences and comments that open mid-line read as written" {
@@ -237,6 +266,41 @@ EOF
         put CONTRIBUTING.md
     run_check
     has CONTRIBUTING.md 1 length '201 lines of its own; CONTRIBUTING.md keeps to 200'
+}
+
+@test "length budgets leave out the lines inside a closed Mermaid diagram, but not its fences" {
+    local n
+    n=$(good_readme | wc -l)
+    # 300 lines with the fences, past 50 diagram lines and a code block that counts.
+    { good_readme; printf '```mermaid\n'; lines 50; printf '```\n\n```sh\n'; lines 10
+      printf '```\n'; lines $(( 300 - n - 15 )); } | put README.md
+    { printf '# Page\n\n~~~ Mermaid title\n'; lines 30; printf '~~~\n'; lines 396; } | put docs/page.md
+    # A diagram in a standard block counts with the block, and not twice.
+    { printf '# Contributing\n\n```mermaid\n'; lines 30; printf '```\n'; lines 196
+      printf '<!-- standard:begin x -->\n```mermaid\n'; lines 20; printf '```\n<!-- standard:end x -->\n'
+    } | put CONTRIBUTING.md
+    { printf '# Security\n\n```mermaid\n'; lines 30; printf '```\n'; lines 116; } | put SECURITY.md
+    run_check
+    [ "$output" = "" ]
+    printf '\n' >> "$REPO/README.md"
+    printf '\n' >> "$REPO/docs/page.md"
+    printf '\n' >> "$REPO/CONTRIBUTING.md"
+    printf '\n' >> "$REPO/SECURITY.md"
+    git -C "$REPO" add .
+    run_check
+    has README.md 1 length '301 lines, diagrams aside; a README keeps to 300'
+    has docs/page.md 1 length '401 lines, diagrams aside; a docs page keeps to 400'
+    has CONTRIBUTING.md 1 length '201 lines of its own, diagrams aside; CONTRIBUTING.md keeps to 200'
+    has SECURITY.md 1 length '121 lines of its own, diagrams aside; SECURITY.md keeps to 120'
+    count_is 4
+}
+
+@test "a Mermaid diagram that is never closed counts every line to the end of the file" {
+    { good_readme; printf '```mermaid\n'; lines 20; printf '```\n'; lines 200; printf '```mermaid\n'
+      lines 100; printf '~~~\n'; } | put README.md
+    run_check
+    has README.md 1 length "$(( $(good_readme | wc -l) + 304 )) lines, diagrams aside; a README keeps to 300"
+    count_is 1
 }
 
 @test "a new CHANGELOG bullet of more than three lines is found; past releases are not read" {
