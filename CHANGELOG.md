@@ -22,6 +22,12 @@ Each version is the GitHub release `vX.Y.Z`.
   same pull request texts and release notes again
 - The sweep also scans `refs/pull/N/head`, which outlives its merged branch. Its first run scans
   every earlier pull request's head once and may report old findings
+- The seal tool's install steps download into a new, empty folder and verify there, the
+  attestation too. They audit repo-standard and read the change before they replace an installed
+  tool. SECURITY.md says what verifying proves and what only reading the change catches
+- The seal tool removes a seal from its mirror again when the push is interrupted, so `versions`
+  and `check` never count a seal that the remote does not have
+- The seal tool recognises a moved tag also when git speaks another language
 
 ## [2.1.0] - 2026-12-16
 

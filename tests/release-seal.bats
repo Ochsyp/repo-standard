@@ -284,6 +284,31 @@ refute_sealed() {
     [ "$(grep -c $'^fact\tsince\t' <<< "$output")" -eq 0 ]
 }
 
+@test "a push interrupted as by Ctrl-C leaves no seal, in the mirror or on the remote" {
+    local pid rc=0
+    # The remote's hook interrupts the tool's whole process group, as Ctrl-C at a credentials
+    # prompt does, while the push waits for it. set -m gives the run its own group, in which
+    # SIGINT is not ignored.
+    printf '%s\n' '#!/bin/sh' 'kill -INT -- "-$(cat "$SEAL_TEST_GROUP")"' 'sleep 20' 'exit 1' \
+        > "$ORIGIN/hooks/pre-receive"
+    chmod +x "$ORIGIN/hooks/pre-receive"
+    export SEAL_TEST_GROUP=$BATS_TEST_TMPDIR/group
+    set -m
+    env PATH="$REPO_ROOT/.github/standard/tests/stub-bin:$PATH" \
+        bash "$REPO_ROOT/tools/release-seal" seal --repo "$SLUG" --version 1.1.0 --home "$SEAL_HOME" \
+        > "$BATS_TEST_TMPDIR/out" 2> "$BATS_TEST_TMPDIR/err" &
+    pid=$!
+    set +m
+    printf '%s\n' "$pid" > "$SEAL_TEST_GROUP"
+    wait "$pid" || rc=$?
+    [ "$rc" -eq 130 ] || { printf 'exit %s\n' "$rc" >&2; cat "$BATS_TEST_TMPDIR/err" >&2; return 1; }
+    refute_sealed 1.1.0
+    rm "$ORIGIN/hooks/pre-receive"
+    run_seal check --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    has $'check\tok\tunsealed\t'
+}
+
 @test "a wrong passphrase or a cancelled passphrase prompt seals and pushes nothing" {
     SEAL_TEST_PASS='not the passphrase' run_seal seal --repo "$SLUG" --version 1.1.0
     [ "$status" -eq 1 ]
@@ -480,6 +505,27 @@ run_askpass() {
     [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
     git -C "$ORIGIN" tag -f v1.1.0 v1.0.0 > /dev/null
     run_seal check --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"a tag moved since the last fetch"* ]]
+}
+
+@test "a tag that moved stops the tool with its reason also when git speaks another language" {
+    local real
+    real=$(command -v git)
+    # git as in another language: its messages are translated unless LC_ALL=C.
+    stub_init
+    mkstub git << EOF
+[[ \${LC_ALL:-} != C ]] || exec '$real' "\$@"
+err=\$(mktemp)
+'$real' "\$@" 2> "\$err" && rc=0 || rc=\$?
+sed 's/would clobber existing tag/wuerde ein bestehendes Tag ueberschreiben/' "\$err" >&2
+rm -f "\$err"
+exit "\$rc"
+EOF
+    run_seal check --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    git -C "$ORIGIN" tag -f v1.1.0 v1.0.0 > /dev/null
+    LC_ALL=C.UTF-8 PATH=$STUB_BIN:$PATH run_seal check --repo "$SLUG" --version 1.1.0
     [ "$status" -eq 2 ]
     [[ $stderr == *"a tag moved since the last fetch"* ]]
 }
