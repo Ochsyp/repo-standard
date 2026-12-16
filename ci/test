@@ -19,7 +19,10 @@ PATH=$bin:$PATH
 suites=.github/standard/tests
 
 status=0
-bats --tap "$suites/conf.bats" tests/release-seal.bats | tee "$dir/suites.tap" || status=1
+# A SIGINT to a process group does not reach git dependably in Git Bash; the seal tests prove the
+# same without a signal.
+bats --tap --filter-tags '!posix-signals' "$suites/conf.bats" tests/release-seal.bats |
+    tee "$dir/suites.tap" || status=1
 # The tests are picked by the start of their names; a renamed one drops out of this run.
 bats --tap --filter '^(run-stage|install-tools) ' "$suites/standard-check.bats" |
     tee "$dir/stages.tap" || status=1

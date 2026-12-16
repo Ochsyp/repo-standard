@@ -284,6 +284,57 @@ refute_sealed() {
     [ "$(grep -c $'^fact\tsince\t' <<< "$output")" -eq 0 ]
 }
 
+@test "while the push runs, the mirror holds no seal, so no interruption can leave one there" {
+    # The remote's hook looks into the tool's mirror during the push, then refuses it. git sets
+    # GIT_DIR and the quarantine's object folders for a hook; they must not reach the mirror.
+    printf '%s\n' '#!/bin/sh' \
+        'unset GIT_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_QUARANTINE_PATH' \
+        'cd "$SEAL_TEST_MIRROR" || exit 1' \
+        'git --git-dir=. for-each-ref --format="%(refname)" refs/tags/seal/ > "$SEAL_TEST_SEEN"' \
+        'exit 1' > "$ORIGIN/hooks/pre-receive"
+    chmod +x "$ORIGIN/hooks/pre-receive"
+    export SEAL_TEST_MIRROR=$SEAL_HOME/mirrors/$SLUG.git SEAL_TEST_SEEN=$BATS_TEST_TMPDIR/seen
+    run_seal seal --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the push of seal/v1.1.0 failed"* ]]
+    [ -f "$SEAL_TEST_SEEN" ] || { printf 'the hook did not run\n' >&2; return 1; }
+    [ ! -s "$SEAL_TEST_SEEN" ] || { printf 'the mirror held during the push: %s\n' "$(cat "$SEAL_TEST_SEEN")" >&2; return 1; }
+    refute_sealed 1.1.0
+}
+
+# Outside Git Bash only: there a SIGINT to a process group does not reach git and its hook
+# dependably. ci/test leaves the tag out; the test above proves the same without a signal.
+# bats test_tags=posix-signals
+@test "a push interrupted as by Ctrl-C leaves no seal, in the mirror or on the remote" {
+    local pid dog rc=0
+    # The remote's hook interrupts the tool's whole process group, as Ctrl-C at a credentials
+    # prompt does, while the push waits for it. set -m gives the run its own group, in which
+    # SIGINT is not ignored. Nothing it starts keeps bats' descriptors 3 and 4, and every
+    # process has an end of its own; a watchdog ends the run after 60 seconds.
+    printf '%s\n' '#!/bin/sh' 'kill -INT "-$(cat "$SEAL_TEST_GROUP")"' 'sleep 10' 'exit 1' \
+        > "$ORIGIN/hooks/pre-receive"
+    chmod +x "$ORIGIN/hooks/pre-receive"
+    export SEAL_TEST_GROUP=$BATS_TEST_TMPDIR/group
+    set -m
+    env PATH="$REPO_ROOT/.github/standard/tests/stub-bin:$PATH" \
+        bash "$REPO_ROOT/tools/release-seal" seal --repo "$SLUG" --version 1.1.0 --home "$SEAL_HOME" \
+        < /dev/null > "$BATS_TEST_TMPDIR/out" 2> "$BATS_TEST_TMPDIR/err" 3>&- 4>&- &
+    pid=$!
+    set +m
+    printf '%s\n' "$pid" > "$SEAL_TEST_GROUP"
+    { sleep 60 && kill -KILL -- "-$pid"; } < /dev/null > /dev/null 2>&1 3>&- 4>&- &
+    dog=$!
+    wait "$pid" || rc=$?
+    kill "$dog" 2> /dev/null || true
+    [ "$rc" -ne 137 ] || { printf 'the interrupted seal run did not end within 60 seconds\n' >&2; return 1; }
+    [ "$rc" -eq 130 ] || { printf 'exit %s\n' "$rc" >&2; cat "$BATS_TEST_TMPDIR/err" >&2; return 1; }
+    refute_sealed 1.1.0
+    rm "$ORIGIN/hooks/pre-receive"
+    run_seal check --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    has $'check\tok\tunsealed\t'
+}
+
 @test "a wrong passphrase or a cancelled passphrase prompt seals and pushes nothing" {
     SEAL_TEST_PASS='not the passphrase' run_seal seal --repo "$SLUG" --version 1.1.0
     [ "$status" -eq 1 ]
@@ -480,6 +531,27 @@ run_askpass() {
     [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
     git -C "$ORIGIN" tag -f v1.1.0 v1.0.0 > /dev/null
     run_seal check --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"a tag moved since the last fetch"* ]]
+}
+
+@test "a tag that moved stops the tool with its reason also when git speaks another language" {
+    local real
+    real=$(command -v git)
+    # git as in another language: its messages are translated unless LC_ALL=C.
+    stub_init
+    mkstub git << EOF
+[[ \${LC_ALL:-} != C ]] || exec '$real' "\$@"
+err=\$(mktemp)
+'$real' "\$@" 2> "\$err" && rc=0 || rc=\$?
+sed 's/would clobber existing tag/wuerde ein bestehendes Tag ueberschreiben/' "\$err" >&2
+rm -f "\$err"
+exit "\$rc"
+EOF
+    run_seal check --repo "$SLUG" --version 1.1.0
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    git -C "$ORIGIN" tag -f v1.1.0 v1.0.0 > /dev/null
+    LC_ALL=C.UTF-8 PATH=$STUB_BIN:$PATH run_seal check --repo "$SLUG" --version 1.1.0
     [ "$status" -eq 2 ]
     [[ $stderr == *"a tag moved since the last fetch"* ]]
 }

@@ -28,7 +28,8 @@
 # SSH_ASKPASS_REQUIRE=force. An SSH_ASKPASS the session exports is ignored: KDE sets one for
 # every terminal, and it would show the key file. It then verifies the seal for the principal
 # maintainer against ALLOWED_SIGNERS, pushes exactly refs/tags/seal/vX.Y.Z without force, and
-# reads it back from the remote. The tag carries git's user.name and user.email as its tagger,
+# reads it back from the remote. The mirror keeps a seal only once the remote has it, also when
+# the run is interrupted. The tag carries git's user.name and user.email as its tagger,
 # and nothing else of this machine.
 # Its home is --home, else $RELEASE_SEAL_HOME, else the folder of this file. The home must lie
 # outside every git work tree. It holds "config" and "mirrors/". "config" has the lines
@@ -170,8 +171,9 @@ if [[ ! -d $mirror ]]; then
         fail "cannot create the mirror"
     mgit config core.hooksPath "$nohooks"
 fi
-# Fetch main and the tags; a tag fetched before must not have moved.
-if ! mgit fetch --no-tags --no-write-fetch-head "$url" \
+# Fetch main and the tags; a tag fetched before must not have moved. git's message is matched
+# in English, whatever the machine's language.
+if ! LC_ALL=C mgit fetch --no-tags --no-write-fetch-head "$url" \
     '+refs/heads/main:refs/remotes/origin/main' 'refs/tags/*:refs/tags/*' > /dev/null 2> "$tmp/fetch"; then
     if grep -q 'would clobber existing tag' "$tmp/fetch"; then
         fail "a tag moved since the last fetch: seal nothing until you know why"
@@ -326,11 +328,13 @@ else
     [[ -x $askpass ]] || fail "no passphrase prompt: release-seal-askpass beside the tool is missing or not executable"
 fi
 commit=$(mgit rev-parse "refs/tags/$tag^{commit}")
+# A seal only the mirror holds would count as sealed in versions and check, so a failed signing
+# or verifying removes it again.
+trap 'mgit tag -d "seal/$tag" > /dev/null 2>&1 || true; rm -rf -- "$tmp"' EXIT
 if ! env -u SSH_AUTH_SOCK SSH_ASKPASS="$askpass" SSH_ASKPASS_REQUIRE=force \
     git -C "$mirror" -c core.hooksPath="$nohooks" -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen \
     -c user.signingKey="$signing_key" tag -s -m "$name $tag" "seal/$tag" "$commit" \
     > /dev/null 2> "$tmp/sign" < /dev/null; then
-    mgit tag -d "seal/$tag" > /dev/null 2>&1 || true
     # The askpass's own reason, such as a missing prompt program, comes before the last line,
     # which the dialog shows.
     reason=$(tr -d '\r' < "$tmp/sign" | sed -n '/release-seal-askpass: /{s/^.*\(release-seal-askpass: \)/\1/p;q;}') ||
@@ -344,17 +348,19 @@ if ! mgit -c gpg.ssh.program=ssh-keygen -c gpg.ssh.allowedSignersFile="$allowed"
     verify-tag "seal/$tag" > /dev/null 2> "$tmp/verify" ||
     ! grep -q 'Good "git" signature for maintainer with' "$tmp/verify" ||
     [[ $(mgit for-each-ref --format='%(contents:subject)' "refs/tags/seal/$tag") != "$name $tag" ]]; then
-    mgit tag -d "seal/$tag" > /dev/null 2>&1 || true
     say "the new seal does not verify for maintainer against ALLOWED_SIGNERS; nothing was pushed"
     exit 1
 fi
 sealed=$(mgit rev-parse "refs/tags/seal/$tag")
-if ! mgit -c push.gpgSign=false push --quiet "$url" "refs/tags/seal/$tag:refs/tags/seal/$tag" \
-    2> "$tmp/push"; then
-    mgit tag -d "seal/$tag" > /dev/null 2>&1 || true
+# The push sends the seal by its object id, and the mirror names it only once the remote has it.
+# So no exit from here on, not even an interrupted push, leaves a seal that only this machine has.
+mgit update-ref -d "refs/tags/seal/$tag" "$sealed"
+trap 'rm -rf -- "$tmp"' EXIT
+if ! mgit -c push.gpgSign=false push --quiet "$url" "$sealed:refs/tags/seal/$tag" 2> "$tmp/push"; then
     say "the push of seal/$tag failed, so nothing was sealed; check again before you seal"
     exit 1
 fi
 remote=$(mgit ls-remote "$url" "refs/tags/seal/$tag" 2> /dev/null | head -n 1 | cut -f 1) || remote=''
 [[ $remote == "$sealed" ]] || fail "the remote seal/$tag is not the seal just pushed"
+mgit update-ref "refs/tags/seal/$tag" "$sealed" ''
 printf 'sealed\tseal/%s\t%s\n' "$tag" "$sealed"

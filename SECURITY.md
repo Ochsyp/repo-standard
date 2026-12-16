@@ -23,9 +23,16 @@ request here and of each sync pull request is the gate. Only the maintainer publ
 in the browser.
 
 The seal tool is code from this repository that runs with the offline release key. A stolen
-token that pushed to `main` here and published a release could offer a changed tool. So the
-maintainer installs a new version only from a verified asset (`docs/maintainer.md`, The seal
-tool), and `tools/status` reports direct pushes. The tool itself:
+token of the maintainer's account could offer a changed tool. The install steps in
+`docs/maintainer.md`, The seal tool, check it before it replaces the installed one:
+- Verifying a file proves that it is an asset of a release here and that the release workflow
+  built it on `main`. A release made by hand fails.
+- `tools/status` reports a commit that reached `main` without a pull request.
+- A change merged through a pull request with the maintainer's own account passes both. Only
+  reading the change of the three files before an update catches it; a first installation
+  trusts the release.
+
+The tool itself:
 - asks the key's passphrase only in the prompt of `release-seal-askpass` (KDE's on Linux, its
   own dialog on Windows), never in one the desktop session sets, with no ssh agent. Only
   `RELEASE_SEAL_ASKPASS`, set for one run, names another program; the tests use it;

@@ -59,31 +59,68 @@ PC:
 | Asks for the passphrase | in KDE's prompt, in the desktop session | in its own dialog |
 | Starts | from a terminal, with no shortcut | from a shortcut per repository |
 
-The maintainer installs or updates it only from a published, immutable release. `FOLDER` stands
-for the tool's own folder, outside every git work tree:
+The maintainer installs or updates it only from a published, immutable release, and checks
+every file before it lies where the tool runs. Until step 5, an installed tool stays as it is
+and keeps working. `FOLDER` stands for the tool's own folder, outside every git work tree:
 
-1. Download the three files into `FOLDER`. For an update, add `--clobber`, which replaces the
-   files already there:
-
-   ```sh
-   gh release download vX.Y.Z -R OWNER/repo-standard --pattern 'release-seal*' --dir FOLDER
-   ```
-
-2. Verify each of the three files, with `FILE` for its name; any failure stops the install:
+1. Download the three files into a new, empty folder. On Linux, make the two shell files
+   executable there:
 
    ```sh
-   gh release verify-asset vX.Y.Z FOLDER/FILE -R OWNER/repo-standard
+   NEW=$(mktemp -d)
+   gh release download vX.Y.Z -R OWNER/repo-standard --pattern 'release-seal*' --dir "$NEW"
+   chmod +x "$NEW/release-seal" "$NEW/release-seal-askpass"
    ```
 
-3. Write `FOLDER/config` with two lines: `SIGNING_KEY=` the offline key's private file, and
-   `ALLOWED_SIGNERS=` the allowed signers file that the hosts trust, principal `maintainer`.
-4. On Linux, run `chmod +x FOLDER/release-seal FOLDER/release-seal-askpass`. On Windows, make a
-   shortcut "Seal NAME release" per repository with `SEAL=yes`, beside the three files, with this
-   target:
+2. Verify each of the three files, with `FILE` for its name. Any failure stops the install:
 
+   ```sh
+   gh release verify-asset vX.Y.Z "$NEW/FILE" -R OWNER/repo-standard
+   gh attestation verify "$NEW/FILE" -R OWNER/repo-standard --deny-self-hosted-runners \
+     --signer-workflow OWNER/repo-standard/.github/workflows/release.yml --source-ref refs/heads/main
    ```
-   powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "FOLDER\release-seal.ps1" -Repo OWNER/NAME
+
+   The first proves the file is an asset of that release. The second proves that the release
+   workflow built it on `main`, so a release made by hand fails.
+3. In a clone of repo-standard, up to date on `main`, audit repo-standard itself. Every line
+   must say `ok`; `history` names any commit that reached `main` without a pull request. A warn
+   that a run has not ended yet means: wait, and run it again:
+
+   ```sh
+   tools/status --checks history,health repo-standard
    ```
+
+4. For an update, read the change of each file. This is the only check against a change merged
+   with the maintainer's own account (SECURITY.md, Known exposure). A first installation has no
+   older file to compare, so it trusts the release:
+
+   ```sh
+   git diff --no-index FOLDER/FILE "$NEW/FILE"
+   ```
+
+5. Only then move the three files into `FOLDER`, over the old ones. On Windows, close the seal
+   dialog first:
+
+   ```sh
+   mkdir -p FOLDER
+   mv "$NEW/release-seal" "$NEW/release-seal-askpass" "$NEW/release-seal.ps1" FOLDER/
+   rmdir "$NEW"
+   ```
+
+A first installation also needs:
+
+- `FOLDER/config` with two lines: `SIGNING_KEY=` the offline key's private file, and
+  `ALLOWED_SIGNERS=` the allowed signers file that the hosts trust, principal `maintainer`.
+- On Windows, a shortcut "Seal NAME release" per repository with `SEAL=yes`, beside the three
+  files, with this target:
+
+  ```
+  powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "FOLDER\release-seal.ps1" -Repo OWNER/NAME
+  ```
 
 The tool keeps its mirrors in `FOLDER/mirrors/`. SECURITY.md, Known exposure, says what it does
 and never does.
+
+A seal run that is interrupted during the push may still have reached GitHub. The mirror holds
+a seal only once GitHub has it, so run `versions` again: `sealed` means the seal is on GitHub,
+verified before the push, and stays. `unsealed` means nothing was pushed; seal again.
