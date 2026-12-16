@@ -312,11 +312,12 @@ if [[ $command == update ]]; then
             refuse installed "the three files in its home match no release of $repo: install it by hand"
         report installed ok "$installed, by the contents of the three files in its home"
     fi
-    if [[ $installed == "$tag" ]]; then
+    # While an update has not finished, even the version it replaced is not installed.
+    if [[ $installed == "$tag" && ! -e $home/updating ]]; then
         say "$tag is installed already; nothing to do"
         exit 0
     fi
-    newer "$version" "${installed#v}" || refuse newer "$tag is older than the installed $installed"
+    newer "$version" "${installed#v}" || refuse newer "$tag is not newer than the installed $installed"
     report newer ok "$tag is newer than $installed"
 
     # The release. A 404 is an answer; any other error stops the run, since nothing was checked.
@@ -333,7 +334,7 @@ if [[ $command == update ]]; then
 
     # How main got there: each commit since the installed release came from a merged pull request.
     # A commit with no such pull request was pushed straight to main.
-    from=$(mgit rev-parse "refs/tags/$installed^{commit}")
+    from=$(mgit rev-parse -q --verify "refs/tags/$installed^{commit}") || fail "no tag $installed in the mirror"
     n=0
     : > "$tmp/prs"
     while IFS= read -r sha; do

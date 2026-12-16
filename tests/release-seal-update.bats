@@ -309,7 +309,7 @@ refused_unchanged() {
     before=$(home_state)
     run_update --version 1.0.0
     refused_unchanged 1 "$before"
-    has $'check\tFAIL\tnewer\tv1.0.0 is older than the installed v1.3.0'
+    has $'check\tFAIL\tnewer\tv1.0.0 is not newer than the installed v1.3.0'
     run_update --version 1.3.0
     refused_unchanged 0 "$before"
     [[ $stderr == *"v1.3.0 is installed already"* ]]
@@ -398,8 +398,13 @@ EOF
         bash "$REPO_ROOT/tools/release-seal" check --repo "$SLUG" --version 1.1.0 --home "$SEAL_HOME"
     [[ $stderr != *"did not finish"* ]]
     [ "$status" -ne 2 ]
-    # The rerun takes the installed version from the marker, as the files are now a mix.
+    # The files are a mix, so the version the update replaced is not installed, and no older one.
     rm "$STUB_BIN/mv"
+    run_update --version 1.0.0
+    [ "$status" -eq 1 ]
+    has $'check\tFAIL\tnewer\tv1.0.0 is not newer than the installed v1.0.0'
+    [ -e "$SEAL_HOME/updating" ]
+    # The rerun takes the installed version from the marker.
     run_update --version 1.1.0 --accept "$code"
     [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
     [[ $stderr == *"an update to v1.1.0 did not finish"* ]]
