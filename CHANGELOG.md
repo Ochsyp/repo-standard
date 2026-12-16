@@ -11,8 +11,8 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ### Changed
 
-- The tests' `gh` stub also prints a reply's `.err` file on stderr, so a test can give a call
-  gh's own error message, such as a 404's
+- The tests' `gh` stub also prints a reply's `.err` file on stderr, so a test can make a stubbed
+  call print gh's own error, such as its 404 message
 
 ### Fixed
 
@@ -30,7 +30,7 @@ Each version is the GitHub release `vX.Y.Z`.
 - The seal tool keeps a seal in its mirror only once the remote has it. After an interrupted
   push, `versions` and `check` never count a seal that the remote does not have
 - The seal tool recognises a moved tag also when git speaks another language. An installed seal
-  tool gets these two fixes only when the maintainer updates it, by the steps of
+  tool gets this fix and the one above only when the maintainer updates it, by the steps of
   `docs/maintainer.md`, The seal tool
 - The `release` workflow checks an edited older release only against the tags below it. An edit
   runs the workflow of the release's own tag, so this holds for releases made with this version
