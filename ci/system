@@ -23,7 +23,8 @@ if [[ $arch != x86_64 ]]; then
     bin=$(.github/standard/bin/install-tools bats)
     PATH=$bin:$PATH
     bats --tap --filter-tags '!lint' tests/ | tee "$dir/tools.tap" || status=1
-    image=busybox:1.37@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+    # Docker Hub refuses anonymous pulls from the arm64 runners (429); AWS mirrors the same image.
+    image=public.ecr.aws/docker/library/busybox:1.37@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
     seen=$(docker run --rm "$image" uname -m) || status=1
     echo "ci/system: a container reports ${seen:-nothing}"
     [[ $seen == "$arch" ]] || status=1
