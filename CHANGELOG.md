@@ -11,8 +11,10 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ### Migration
 
-- A repository that comes from 2.1.0 or 2.1.1 changes no file of its own. The sync rewrites the
-  copies of `doc-check`, its tests, the copied README and `docs/writing.md`; no block changes.
+- A repository that comes from 2.1.0 or 2.1.1 changes nothing by hand. From 2.1.1 the sync
+  rewrites the copies of `doc-check`, its tests, the copied README and `docs/writing.md`. From
+  2.1.0 it also rewrites `release.yml`, the tests' `gh` stub and the Releasing block of
+  CONTRIBUTING.md, as the notes of 2.1.1 say.
 - `doc-check` may now report long table cells in the repository's own documents, as the new
   check `table-cell`. They are warnings unless `DOC_CHECK=fail`. Even then the sync pull request
   passes, since it changes no cell of the repository's own; shorten them when that text is edited.
