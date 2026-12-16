@@ -8,6 +8,7 @@
 #   release-seal versions --repo OWNER/NAME [--home DIR]
 #   release-seal check --repo OWNER/NAME --version X.Y.Z [--home DIR]
 #   release-seal seal --repo OWNER/NAME --version X.Y.Z [--home DIR]
+#   release-seal update --repo OWNER/repo-standard --version X.Y.Z [--accept CODE] [--home DIR]
 # versions prints "vX.Y.Z TAB sealed|unsealed" for each published release that is not a
 # pre-release, newest first. check prints TAB-separated lines, "check ok|FAIL NAME REASON" and
 # "fact NAME VALUE". It exits 0 only when every check passed:
@@ -31,6 +32,20 @@
 # reads it back from the remote. The mirror keeps a seal only once the remote has it, also when
 # the run is interrupted. The tag carries git's user.name and user.email as its tagger,
 # and nothing else of this machine.
+# update replaces the tool's three files in its home with those of the release vX.Y.Z of
+# repo-standard. It installs only from a published, immutable release that github-actions[bot]
+# drafted, newer than the installed one, whose commit is on main. Every commit on main since the
+# installed release must come from a merged pull request. Each file must be an asset of that
+# release, built by release.yml on main from that commit (its attestation), and equal to tools/
+# at the tag. The installed release is the newest tag whose tools/ holds the three files, by
+# their contents; the .ps1 is released with CRLF, as git checks it out. Without --accept it
+# installs nothing: it prints the pull requests that changed the tool, the change of the three
+# files, and a code. With --accept CODE it checks everything again and installs only when the
+# change still has that code, so the maintainer reads every change before it runs. The checks
+# prove where a file came from; only the change shows what a pull request merged with the
+# maintainer's own account did. It downloads into the folder .update of the home, which each run
+# clears first. While it replaces the files, the file updating holds the new and the installed
+# version; seal refuses while it exists, and the next update takes the installed version from it.
 # Its home is --home, else $RELEASE_SEAL_HOME, else the folder of this file. The home must lie
 # outside every git work tree. It holds "config" and "mirrors/". "config" has the lines
 # SIGNING_KEY=<private key file>, ALLOWED_SIGNERS=<file> and optionally GIT_BASE=<URL>
@@ -44,11 +59,19 @@ JQ_RELEASE='[.draft, .prerelease, (.immutable // false), (.author.login // ""), 
 JQ_RUN='.workflow_runs[0].conclusion // "none"'
 JQ_PR='.[0] // empty | "#\(.number) \(.title)"'
 JQ_TAGS='.[] | select((.draft | not) and (.prerelease | not)) | .tag_name'
+JQ_PULLS='.[] | select(.merged_at != null and .base.ref == "main") | "#\(.number) \(.title)"'
 
-# gh, read-only: gh api with GET only and without a field, which would make it POST. Anything
-# else is refused with 97 before gh runs.
+# gh, read-only: gh api with GET only and without a field, which would make it POST, and the
+# downloads and checks of release assets that update needs. Anything else is refused with 97
+# before gh runs.
 ghr() {
     local arg prev=''
+    case "${1:-} ${2:-}" in
+        'release download' | 'release verify-asset' | 'attestation verify')
+            gh "$@"
+            return
+            ;;
+    esac
     [[ ${1:-} == api ]] || return 97
     for arg in "$@"; do
         case $prev in
@@ -75,6 +98,7 @@ set -euo pipefail
 usage() {
     echo "usage: release-seal versions --repo OWNER/NAME [--home DIR]" >&2
     echo "       release-seal check|seal --repo OWNER/NAME --version X.Y.Z [--home DIR]" >&2
+    echo "       release-seal update --repo OWNER/repo-standard --version X.Y.Z [--accept CODE] [--home DIR]" >&2
     exit 64
 }
 say() { printf 'release-seal: %s\n' "$*" >&2; }
@@ -87,11 +111,12 @@ fail() {
 command=$1
 shift
 case $command in
-    versions | check | seal) ;;
+    versions | check | seal | update) ;;
     *) usage ;;
 esac
 repo=''
 version=''
+accept=''
 home=${RELEASE_SEAL_HOME:-}
 while (( $# )); do
     case $1 in
@@ -102,12 +127,14 @@ while (( $# )); do
             shift
             ;;
         --home) [[ -n ${2:-} ]] || usage; home=$2; shift ;;
+        --accept) [[ ${2:-} =~ ^[0-9a-f]{12}$ ]] || usage; accept=$2; shift ;;
         *) usage ;;
     esac
     shift
 done
 [[ -n $repo ]] || usage
 if [[ $command == versions ]]; then [[ -z $version ]] || usage; else [[ -n $version ]] || usage; fi
+[[ -z $accept || $command == update ]] || usage
 name=${repo#*/}
 tag=v$version
 
@@ -136,8 +163,6 @@ while IFS= read -r line || [[ -n $line ]]; do
         *) fail "the config line $n is not a known KEY=value" ;;
     esac
 done < "$home/config"
-[[ -n $signing_key ]] || fail "the config's SIGNING_KEY is missing"
-[[ -n $allowed ]] || fail "the config's ALLOWED_SIGNERS is missing"
 # A relative path in the config counts from the home, since git runs in a mirror.
 absolute() {
     case $1 in
@@ -145,17 +170,28 @@ absolute() {
         *) printf '%s/%s\n' "$home" "$1" ;;
     esac
 }
-signing_key=$(absolute "$signing_key")
-allowed=$(absolute "$allowed")
-[[ -f $signing_key ]] || fail "the config's SIGNING_KEY names no file"
-[[ -f $allowed ]] || fail "the config's ALLOWED_SIGNERS names no file"
+# update needs no key.
+if [[ $command != update ]]; then
+    [[ -n $signing_key ]] || fail "the config's SIGNING_KEY is missing"
+    [[ -n $allowed ]] || fail "the config's ALLOWED_SIGNERS is missing"
+    signing_key=$(absolute "$signing_key")
+    allowed=$(absolute "$allowed")
+    [[ -f $signing_key ]] || fail "the config's SIGNING_KEY names no file"
+    [[ -f $allowed ]] || fail "the config's ALLOWED_SIGNERS names no file"
+fi
+# A mix of old and new files must not seal.
+if [[ $command == seal && -e $home/updating ]]; then
+    fail "an update to $(head -n 1 "$home/updating" | tr -cd 'v0-9.') did not finish: run release-seal update again before you seal"
+fi
 
 umask 077
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/release-seal.XXXXXX") || fail "cannot create a temp folder"
 trap 'rm -rf -- "$tmp"' EXIT
-# ssh-keygen reads the allowed signers with LF line ends only.
-tr -d '\r' < "$allowed" > "$tmp/allowed_signers" || fail "cannot read the config's ALLOWED_SIGNERS"
-allowed=$tmp/allowed_signers
+if [[ $command != update ]]; then
+    # ssh-keygen reads the allowed signers with LF line ends only.
+    tr -d '\r' < "$allowed" > "$tmp/allowed_signers" || fail "cannot read the config's ALLOWED_SIGNERS"
+    allowed=$tmp/allowed_signers
+fi
 
 # The mirror, bare, with an empty hooks folder of the tool's own that no config can replace.
 url=${git_base%/}/$repo.git
@@ -201,6 +237,190 @@ report() {
     printf 'check\t%s\t%s\t%s\n' "$2" "$1" "$3"
     [[ $2 == ok ]] || failed=1
 }
+
+# The checks published and drafted of the release, from its line of JQ_RELEASE ($1).
+judge_release() {
+    local draft pre immutable author published
+    IFS=$'\t' read -r draft pre immutable author published <<< "${1%$'\r'}"
+    if [[ $draft != false ]]; then report published FAIL "$tag is a draft"
+    elif [[ $pre != false ]]; then report published FAIL "$tag is a pre-release"
+    elif [[ $immutable != true ]]; then report published FAIL "$tag is not immutable"
+    elif [[ -z $published ]]; then report published FAIL "$tag has no publish date"
+    else report published ok "published ${published%%T*}, immutable"
+    fi
+    if [[ $author == 'github-actions[bot]' ]]; then report drafted ok "drafted by github-actions[bot]"
+    else report drafted FAIL "$tag was drafted by ${author:-nobody}"
+    fi
+}
+
+if [[ $command == update ]]; then
+    files=(release-seal release-seal-askpass release-seal.ps1)
+    paths=(tools/release-seal tools/release-seal-askpass tools/release-seal.ps1)
+    stage=$home/.update
+    # A failed check installs nothing.
+    refuse() {
+        report "$1" FAIL "$2"
+        exit 1
+    }
+    # The blob id of the file $1 as git stores it. The .ps1 is released as git checks it out,
+    # with CRLF, and stored with LF.
+    blob_of() {
+        if [[ $1 == *.ps1 ]]; then
+            sed 's/\r$//' "$1" | git hash-object --no-filters --stdin
+        else
+            git hash-object --no-filters -- "$1"
+        fi
+    }
+    # "PATH OID" of each of the three files at the tag $1; a file it lacks has no line.
+    tree_of() {
+        mgit ls-tree "refs/tags/$1^{commit}" -- "${paths[@]}" 2> /dev/null |
+            awk -F '\t' '{ n = split($1, m, " "); print $2, m[n] }' | LC_ALL=C sort
+    }
+    # "PATH OID" of each of the three files in the home; false when one is missing.
+    installed_files() {
+        local f
+        for f in "${files[@]}"; do
+            [[ -f $home/$f ]] || return 1
+            printf 'tools/%s %s\n' "$f" "$(blob_of "$home/$f")"
+        done | LC_ALL=C sort
+    }
+    # The trap is a courtesy: an interrupted run may skip it, so each run clears the folder first.
+    trap 'rm -rf -- "$tmp" "$stage"' EXIT
+    rm -rf -- "$stage" || fail "cannot clear the folder .update of its home"
+
+    # The installed release. While an update has not finished, the files may be a mix, so the
+    # version it replaced counts.
+    installed=''
+    if [[ -e $home/updating ]]; then
+        { IFS= read -r was && IFS= read -r installed; } < "$home/updating" || installed=''
+        [[ $installed =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
+            fail "the file updating of its home is unreadable: install the tool by hand"
+        say "an update to $(tr -cd 'v0-9.' <<< "$was") did not finish; this run installs all three files again"
+        report installed ok "$installed, which the update that did not finish replaced"
+    else
+        files_now=$(installed_files) || files_now=''
+        if [[ -n $files_now ]]; then
+            while IFS= read -r t; do
+                if [[ $(tree_of "$t") == "$files_now" ]]; then
+                    installed=$t
+                    break
+                fi
+            done < <(mgit for-each-ref --format='%(refname:strip=2)' 'refs/tags/v*' |
+                { grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' || true; } | sort -r -V)
+        fi
+        [[ -n $installed ]] ||
+            refuse installed "the three files in its home match no release of $repo: install it by hand"
+        report installed ok "$installed, by the contents of the three files in its home"
+    fi
+    if [[ $installed == "$tag" ]]; then
+        say "$tag is installed already; nothing to do"
+        exit 0
+    fi
+    newer "$version" "${installed#v}" || refuse newer "$tag is older than the installed $installed"
+    report newer ok "$tag is newer than $installed"
+
+    # The release. A 404 is an answer; any other error stops the run, since nothing was checked.
+    rc=0
+    state=$(ghr api "repos/$repo/releases/tags/$tag" --jq "$JQ_RELEASE" 2> "$tmp/gh.err" < /dev/null) || rc=$?
+    if (( rc )) && grep -q -F '(HTTP 404)' "$tmp/gh.err"; then refuse published "no release $tag"; fi
+    (( rc == 0 )) && [[ -n $state ]] || fail "cannot read the release $tag of $repo"
+    judge_release "$state"
+    (( failed == 0 )) || exit 1
+    commit=$(mgit rev-parse -q --verify "refs/tags/$tag^{commit}" 2> /dev/null) || refuse commit "no tag $tag"
+    mgit merge-base --is-ancestor "$commit" refs/remotes/origin/main 2> /dev/null ||
+        refuse commit "the commit of $tag is not on main"
+    report commit ok "${commit:0:12} is on main"
+
+    # How main got there: each commit since the installed release came from a merged pull request.
+    # A commit with no such pull request was pushed straight to main.
+    from=$(mgit rev-parse "refs/tags/$installed^{commit}")
+    n=0
+    : > "$tmp/prs"
+    while IFS= read -r sha; do
+        prs=$(ghr api "repos/$repo/commits/$sha/pulls" --jq "$JQ_PULLS" 2> /dev/null < /dev/null) ||
+            fail "cannot read the pull requests of ${sha:0:12}"
+        prs=$(tr -d '\r' <<< "$prs")
+        [[ -n $prs ]] || refuse merged "${sha:0:12} reached main without a merged pull request"
+        if ! mgit diff --quiet "$sha^" "$sha" -- "${paths[@]}" 2> /dev/null; then
+            printf 'pr\t%s\n' "$(head -n 1 <<< "$prs" | tr '\t' ' ')" >> "$tmp/prs"
+        fi
+        n=$((n + 1))
+    done < <(mgit rev-list --first-parent "$from..$commit")
+    report merged ok "each of the $n commits on main since $installed came from a merged pull request"
+
+    # Each file: an asset of the release, built by release.yml on main from its commit, and the
+    # file of the tag, so the change below is exactly what will run.
+    mkdir "$stage" || fail "cannot create the folder .update in its home"
+    for f in "${files[@]}"; do
+        if ! ghr release download "$tag" -R "$repo" --pattern "$f" --dir "$stage" > /dev/null 2>&1 < /dev/null ||
+            [[ ! -f $stage/$f ]]; then
+            fail "cannot download $f of $tag"
+        fi
+    done
+    for f in "${files[@]}"; do
+        ghr release verify-asset "$tag" "$stage/$f" -R "$repo" > /dev/null 2>&1 < /dev/null ||
+            refuse asset "gh release verify-asset does not confirm $f of $tag"
+    done
+    report asset ok "the three files are assets of $tag"
+    for f in "${files[@]}"; do
+        ghr attestation verify "$stage/$f" --repo "$repo" \
+            --signer-workflow "$repo/.github/workflows/release.yml" --source-ref refs/heads/main \
+            --source-digest "$commit" --deny-self-hosted-runners > /dev/null 2>&1 < /dev/null ||
+            refuse attested "gh attestation verify does not confirm $f"
+    done
+    report attested ok "release.yml built the three files on main from ${commit:0:12}"
+    want=$(tree_of "$tag")
+    for f in "${files[@]}"; do
+        [[ $(awk -v p="tools/$f" '$1 == p { print $2 }' <<< "$want") == "$(blob_of "$stage/$f")" ]] ||
+            refuse source "$f differs from tools/$f at $tag"
+    done
+    report source ok "the three files equal tools/ at $tag"
+
+    # The change and its code. The code covers both versions and the change, so a code read
+    # for one change installs no other.
+    {
+        printf 'change from %s to %s\n' "$installed" "$tag"
+        LC_ALL=C mgit diff --no-color --no-ext-diff --no-textconv --no-renames --full-index -U3 \
+            --diff-algorithm=myers --src-prefix=a/ --dst-prefix=b/ "$from" "$commit" -- "${paths[@]}"
+    } > "$tmp/change" || fail "cannot show the change from $installed to $tag"
+    code=$(sha256sum < "$tmp/change" | cut -c 1-12)
+    if [[ -z $accept ]]; then
+        cat "$tmp/prs" "$tmp/change"
+        printf 'code\t%s\n' "$code"
+        say "read the change above; to install it, run: release-seal update --repo $repo --version $version --accept $code"
+        exit 0
+    fi
+    if [[ $accept != "$code" ]]; then
+        say "the code $accept does not match the change: the release or main changed since the first call, or the code is mistyped; run update without --accept and read the change again"
+        exit 1
+    fi
+
+    # Replace the files, each by one rename. A new bash does it, so this script is no longer
+    # open when its own file is replaced, which Windows would refuse. It replaces release-seal
+    # last; until the file updating is gone, seal refuses.
+    { chmod 755 "$stage/release-seal" "$stage/release-seal-askpass" && chmod 644 "$stage/release-seal.ps1"; } ||
+        fail "cannot set the modes of the new files"
+    printf '%s\n%s\n' "$tag" "$installed" > "$home/updating" || fail "cannot write the file updating in its home"
+    rm -rf -- "$tmp"
+    trap - EXIT
+    # shellcheck disable=SC2016 # the script expands its own arguments.
+    exec "$BASH" -c '
+        home=$1 stage=$2 tag=$3
+        for f in release-seal-askpass release-seal.ps1 release-seal; do
+            if ! mv -f -- "$stage/$f" "$home/$f"; then
+                rm -rf -- "$stage"
+                printf "release-seal: the update to %s stopped before it replaced %s, so seal refuses until an update finishes: close the seal dialog if it is open, and run update again\n" "$tag" "$f" >&2
+                exit 1
+            fi
+        done
+        rm -rf -- "$stage"
+        if ! rm -f -- "$home/updating"; then
+            printf "release-seal: %s is installed, but the file updating of its home is still there: remove it\n" "$tag" >&2
+            exit 1
+        fi
+        printf "installed\t%s\n" "$tag"
+    ' release-seal "$home" "$stage" "$tag"
+fi
 
 # Print the mirror's newest tag $1X.Y.Z ($1 is seal/v or v) whose X.Y.Z is below the version;
 # nothing when there is none.
@@ -259,19 +479,10 @@ configured() {
 
 # Run the checks and print their lines and the facts; failed=1 when one failed.
 run_checks() {
-    local state draft pre immutable author published commit run
+    local state commit run
     if state=$(ghr api "repos/$repo/releases/tags/$tag" --jq "$JQ_RELEASE" 2> /dev/null) &&
         [[ -n $state ]]; then
-        IFS=$'\t' read -r draft pre immutable author published <<< "${state%$'\r'}"
-        if [[ $draft != false ]]; then report published FAIL "$tag is a draft"
-        elif [[ $pre != false ]]; then report published FAIL "$tag is a pre-release"
-        elif [[ $immutable != true ]]; then report published FAIL "$tag is not immutable"
-        elif [[ -z $published ]]; then report published FAIL "$tag has no publish date"
-        else report published ok "published ${published%%T*}, immutable"
-        fi
-        if [[ $author == 'github-actions[bot]' ]]; then report drafted ok "drafted by github-actions[bot]"
-        else report drafted FAIL "$tag was drafted by ${author:-nobody}"
-        fi
+        judge_release "$state"
     else
         report published FAIL "no release $tag"
         report drafted FAIL "no release $tag"

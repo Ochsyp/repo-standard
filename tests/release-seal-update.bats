@@ -9,7 +9,7 @@
 load helpers
 
 OWNER=example-owner
-NAME=repo-standard
+NAME='repo-standard'
 SLUG=$OWNER/$NAME
 FILES='release-seal release-seal-askpass release-seal.ps1'
 
@@ -152,13 +152,13 @@ run_update() {
         bash "$SEAL_HOME/release-seal" update --repo "$SLUG" "$@" --home "$SEAL_HOME"
 }
 
-# What the seal home holds outside its mirrors: each path, and each file's contents and mode.
+# What the seal home holds outside the folders the tool makes for its mirrors: each path, and each file's contents and mode.
 home_state() {
     (
         cd "$SEAL_HOME" || exit 1
-        find . -path ./mirrors -prune -o -print | LC_ALL=C sort
-        find . -path ./mirrors -prune -o -type f -print | LC_ALL=C sort | while IFS= read -r f; do
-            printf '%s %s %s\n' "$(sha256sum < "$f" | cut -c 1-64)" "$(ls -l "$f" | cut -c 1-10)" "$f"
+        find . \( -path ./mirrors -o -path ./no-hooks \) -prune -o -print | LC_ALL=C sort
+        find . \( -path ./mirrors -o -path ./no-hooks \) -prune -o -type f -print | LC_ALL=C sort | while IFS= read -r f; do
+            printf '%s %s %s\n' "$(sha256sum < "$f" | cut -c 1-64)" "$(stat -c %A "$f")" "$f"
         done
     )
 }
@@ -206,27 +206,28 @@ refused_unchanged() {
     local f entries
     run_update --version 1.1.0
     [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
-    entries=$(cd "$SEAL_HOME" && ls -A | LC_ALL=C sort)
+    entries=$(cd "$SEAL_HOME" && find . -mindepth 1 -maxdepth 1 | LC_ALL=C sort)
     run_update --version 1.1.0 --accept "$(code_of)"
     [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
     has $'installed\tv1.1.0'
     for f in $FILES; do
         cmp "$SEAL_HOME/$f" <(asset_bytes 1.1.0 "$f")
     done
-    [ "$(cd "$SEAL_HOME" && ls -A | LC_ALL=C sort)" = "$entries" ]
+    [ "$(cd "$SEAL_HOME" && find . -mindepth 1 -maxdepth 1 | LC_ALL=C sort)" = "$entries" ]
     case $OSTYPE in
         msys* | cygwin*) ;;
         *)
-            [ "$(ls -l "$SEAL_HOME/release-seal" | cut -c 1-10)" = -rwxr-xr-x ]
-            [ "$(ls -l "$SEAL_HOME/release-seal-askpass" | cut -c 1-10)" = -rwxr-xr-x ]
-            [ "$(ls -l "$SEAL_HOME/release-seal.ps1" | cut -c 1-10)" = -rw-r--r-- ]
+            [ "$(stat -c %A "$SEAL_HOME/release-seal")" = -rwxr-xr-x ]
+            [ "$(stat -c %A "$SEAL_HOME/release-seal-askpass")" = -rwxr-xr-x ]
+            [ "$(stat -c %A "$SEAL_HOME/release-seal.ps1")" = -rw-r--r-- ]
             ;;
     esac
-    # The new tool runs, and knows that it is installed.
-    run_update --version 1.1.0
+    # The new tool runs, and knows that it is installed. v1.3.0 has the same three files, and the
+    # newest release with them counts.
+    run_update --version 1.3.0
     [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
-    has $'check\tok\tinstalled\tv1.1.0'
-    [[ $stderr == *"v1.1.0 is installed already"* ]]
+    has $'check\tok\tinstalled\tv1.3.0'
+    [[ $stderr == *"v1.3.0 is installed already"* ]]
     [ -z "$(code_of)" ]
 }
 
@@ -303,14 +304,15 @@ refused_unchanged() {
 
 @test "update refuses an older version and says when the version is installed already" {
     local before
+    # The files of v1.1.0 are also those of v1.3.0, the newest release with them.
     install_release 1.1.0
     before=$(home_state)
     run_update --version 1.0.0
     refused_unchanged 1 "$before"
-    has $'check\tFAIL\tnewer\tv1.0.0 is older than the installed v1.1.0'
-    run_update --version 1.1.0
+    has $'check\tFAIL\tnewer\tv1.0.0 is older than the installed v1.3.0'
+    run_update --version 1.3.0
     refused_unchanged 0 "$before"
-    [[ $stderr == *"v1.1.0 is installed already"* ]]
+    [[ $stderr == *"v1.3.0 is installed already"* ]]
 }
 
 @test "update refuses a release whose commit is not on main, and stops at a tag that moved" {
@@ -348,7 +350,7 @@ refused_unchanged() {
     RC=1 gh_reply "${call[@]}" < /dev/null
     run_update --version 1.1.0
     refused_unchanged 1 "$before"
-    has $'check\tFAIL\tasset\trelease-seal.ps1 is not an asset of v1.1.0'
+    has $'check\tFAIL\tasset\tgh release verify-asset does not confirm release-seal.ps1 of v1.1.0'
     rm "$STUB_GH/$(gh_key "${call[@]}").rc"
     mapfile -t call < <(attestation_call release-seal-askpass 1.1.0)
     RC=1 gh_reply "${call[@]}" < /dev/null

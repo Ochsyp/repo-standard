@@ -7,6 +7,12 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `release-seal update` replaces the seal tool's three files with those of a newer release of
+  repo-standard. Its first call checks the release and prints the change and a code; only a
+  second call with `--accept CODE` installs. `seal` refuses while an update has not finished
+
 ## [2.1.1] - 2026-12-16
 
 ### Changed
