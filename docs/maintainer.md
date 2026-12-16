@@ -120,3 +120,7 @@ A first installation also needs:
 
 The tool keeps its mirrors in `FOLDER/mirrors/`. SECURITY.md, Known exposure, says what it does
 and never does.
+
+A seal run that is interrupted during the push may still have reached GitHub. The mirror holds
+a seal only once GitHub has it, so run `versions` again: `sealed` means the seal is on GitHub,
+verified before the push, and stays. `unsealed` means nothing was pushed; seal again.
