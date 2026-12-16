@@ -7,20 +7,41 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-16
+
+### Migration
+
+- A repository that comes from 2.1.0 or 2.1.1 changes nothing by hand. From 2.1.1 the sync
+  rewrites the copies of `doc-check`, its tests, the copied README and `docs/writing.md`. From
+  2.1.0 it also rewrites the tests' `gh` stub and, where the repository makes releases,
+  `release.yml` and the Releasing block of CONTRIBUTING.md, as the notes of 2.1.1 say.
+- `doc-check` may now report long table cells in the repository's own documents, as the new
+  check `table-cell`. They are warnings unless `DOC_CHECK=fail`. Even then the sync pull request
+  passes, since it changes no cell of the repository's own; shorten them when that text is edited.
+- A repository that comes from 2.0.0 or older also takes the Migration steps of
+  [2.1.0](https://github.com/Ochsyp/repo-standard/releases/tag/v2.1.0): its own shell scripts
+  pass ShellCheck 0.12.0. One from 1.5.1 or older also takes those of
+  [2.0.0](https://github.com/Ochsyp/repo-standard/releases/tag/v2.0.0): a zip, tar or stack
+  release holds `NAME-X.Y.Z/VERSION`.
+- The maintainer's installed seal tool has no `update` yet. So the maintainer installs 2.2.0 by
+  the hand steps of `docs/maintainer.md`, The seal tool, First installation, whose step 4 shows
+  the change of the three files before the move. Later releases come in by `release-seal update`.
+
 ### Added
 
 - `release-seal update` replaces the seal tool's three files with those of a newer release of
   repo-standard. Its first call checks the release and prints the change and a code; only a
   second call with `--accept CODE` installs. `seal` refuses while an update has not finished.
-- `doc-check` reports a table cell of more than 30 words as `table-cell`, so 2.2.0 can bring new
-  findings for long cells. Under `DOC_CHECK=fail` a branch fails when it adds or changes one, or
-  renames its column.
+- `doc-check` reports a table cell of more than 30 words as `table-cell`. Under `DOC_CHECK=fail`
+  a branch fails when it adds or changes one, or renames its column.
 - docs/writing.md: a block of commands that a reader pastes stops at its first failure.
 
 ### Changed
 
 - The length budgets of `doc-check` leave out the lines inside a Mermaid diagram, so a README or
   another document with diagrams may count fewer lines.
+- The copied README's test commands stop when `install-tools` fails, so no test runs with
+  another bats.
 
 ### Fixed
 
@@ -566,7 +587,8 @@ Each version is the GitHub release `vX.Y.Z`.
   request passes; `standard-check` still holds the release pull request to the whole MANIFEST
   (phase 2)
 
-[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Ochsyp/repo-standard/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/Ochsyp/repo-standard/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/Ochsyp/repo-standard/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Ochsyp/repo-standard/compare/v1.5.1...v2.0.0
