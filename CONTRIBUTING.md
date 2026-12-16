@@ -217,12 +217,13 @@ stand for the repository's owner and name, and `TAG-CLONE` for the folder of the
      --input TAG-CLONE/templates/github/selected-actions.json
    ```
 
-   A public repository also gets secret scanning, push protection and the ruleset:
+   A public repository also gets these three settings and the ruleset:
 
    ```sh
    gh api --method PATCH repos/OWNER/NAME \
      -f 'security_and_analysis[secret_scanning][status]=enabled' \
      -f 'security_and_analysis[secret_scanning_push_protection][status]=enabled'
+   gh api --method PUT repos/OWNER/NAME/private-vulnerability-reporting
    gh api --method POST repos/OWNER/NAME/rulesets --input TAG-CLONE/templates/github/ruleset.json
    ```
 
@@ -327,6 +328,5 @@ A release `vX.Y.Z` holds:
 `tools/sync` takes a release only when it is published and immutable and its MANIFEST equals the
 release's `MANIFEST` asset. `tools/status` compares each repository's MANIFEST with that asset.
 
-`docs/maintainer.md`, The seal tool, says how the maintainer installs the seal tool from a
-release.
+`docs/maintainer.md`, The seal tool, says how the maintainer installs the seal tool from a release.
 
