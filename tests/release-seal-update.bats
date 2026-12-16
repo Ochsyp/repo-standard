@@ -414,11 +414,15 @@ EOF
     for f in $FILES; do cmp "$SEAL_HOME/$f" <(asset_bytes 1.1.0 "$f"); done
 }
 
-@test "the change is shown with its control characters made visible, so none can hide a line" {
-    local work=$BATS_TEST_TMPDIR/work
+# Release v1.4.0 on main, whose tools/release-seal has the bytes printf makes of $1 after its
+# first line, where git looks for a NUL.
+release_with_tool_bytes() {
+    local work=$BATS_TEST_TMPDIR/work tool
     git clone -q -b main "$ORIGIN" "$work"
-    # A line that would erase the line above it on a terminal.
-    printf 'evil=1\n# \033[1A\033[2Kharmless\n' >> "$work/tools/release-seal"
+    tool=$work/tools/release-seal
+    # shellcheck disable=SC2059 # $1 holds printf escapes on purpose.
+    { head -n 1 "$tool"; printf "$1"; tail -n +2 "$tool"; } > "$tool.new"
+    mv "$tool.new" "$tool"
     printf '1.4.0\n' > "$work/VERSION"
     git -C "$work" commit -q -a -m "chore(release): 1.4.0 (#6)"
     git -C "$work" tag v1.4.0
@@ -426,10 +430,37 @@ EOF
     release_ok 1.4.0
     assets_of 1.4.0
     prs_merged
+}
+
+@test "the change is shown with its control characters and other bytes made visible, so none can hide a line" {
+    # A line that would erase the line above it on a terminal, the one-byte CSI of C1 in UTF-8,
+    # and a right-to-left override that reorders a line.
+    release_with_tool_bytes 'evil=1\n# \033[1A\033[2Kharmless\n# \302\2332K\n# \342\200\256tfel\n'
     run_update --version 1.4.0
     [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
-    [[ $output != *$'\033'* ]]
-    [[ $output == *$'\n+evil=1\n+# ?[1A?[2Kharmless\n'* ]]
+    [[ $output != *$'\033'* && $output != *$'\302'* && $output != *$'\342'* ]]
+    [[ $output == *$'\n+evil=1\n+# ?[1A?[2Kharmless\n+# ??2K\n+# ???tfel\n'* ]] ||
+        { printf '%s\n' "$output" >&2; return 1; }
+}
+
+@test "a NUL byte in a file still shows the changed lines, not only that a binary file differs" {
+    release_with_tool_bytes 'evil=1\n# \000\n'
+    run_update --version 1.4.0
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    [[ $output != *'Binary files'* ]]
+    [[ $output == *$'\n+evil=1\n+# ?\n'* ]]
+}
+
+@test "update refuses when no commit lies between the installed release and the new one" {
+    # v1.4.0 on the commit of v1.3.0, while an update from v1.3.0 has not finished.
+    git -C "$ORIGIN" tag v1.4.0 v1.3.0
+    release_ok 1.4.0
+    assets_of 1.4.0
+    install_release 1.3.0
+    printf 'v1.4.0\nv1.3.0\n' > "$SEAL_HOME/updating"
+    run_update --version 1.4.0
+    [ "$status" -eq 1 ]
+    has $'check\tFAIL\tmerged\tno commit on main lies between v1.3.0 and v1.4.0'
 }
 
 @test "a file in its home that cannot be read stops update with its name" {

@@ -132,7 +132,10 @@ It stops at the first check that fails:
   commit, and it equals its file in `tools/` at the tag.
 
 Then it prints the pull requests that changed the tool, the change of its three files, and a
-code. Read the change: it is the only check against a change merged with the maintainer's own
+code. A `?` there stands for a control character or a byte outside ASCII, which could hide a
+line on the terminal; the three files hold none.
+
+Read the change: it is the only check against a change merged with the maintainer's own
 account (SECURITY.md, Known exposure). The second call checks everything again and installs only
 when the change still has that code. On Windows, close the seal dialog first:
 
