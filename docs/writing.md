@@ -215,8 +215,7 @@ A moved or renamed document counts as new, with all its findings. The output end
 older findings it hides; `doc-check` without `--changed` lists them all. Without a merge base it
 shows every finding, with a note.
 
-On a pull request CI runs `doc-check --changed` against the pull request's base. On main it lists
-every finding.
+On a pull request CI runs `doc-check --changed` against the pull request's base.
 
 ### Warn, then fail
 
@@ -226,7 +225,9 @@ every finding.
 - `fail`: a finding that a branch brings fails its pull request, and `pre-push` refuses a push
   that brings one, against the remote's default branch.
 
-A repository switches to `fail` once its own documents keep to the rules.
+Older findings never fail: on main, in the weekly run and before a release CI runs
+`doc-check --warn`, which lists every finding as a warning. So a repository can switch to `fail`
+before its own documents keep to the rules, and new text keeps to them from then on.
 
 Run it yourself from the top of the repository:
 
@@ -235,4 +236,5 @@ Run it yourself from the top of the repository:
 .github/standard/bin/doc-check --rev HEAD        # a commit
 .github/standard/bin/doc-check --changed         # only what is new since the merge base with origin
 .github/standard/bin/doc-check --changed main --rev HEAD
+.github/standard/bin/doc-check --warn            # warnings only, whatever DOC_CHECK says
 ```

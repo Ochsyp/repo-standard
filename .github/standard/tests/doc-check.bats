@@ -535,6 +535,65 @@ said() {
     count_is 1
 }
 
+@test "--warn shows every finding as a warning and passes, also under DOC_CHECK=fail" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_config DOC_CHECK=fail
+    run_check --warn
+    [ "$status" -eq 0 ]
+    has docs/page.md 3 sentence '31 words'
+    count_is 1
+    said '1 finding in 1 file, as warnings (--warn)'
+    GITHUB_ACTIONS=true run_check --warn --rev HEAD
+    [ "$status" -eq 0 ]
+    [[ $output == "::warning file=docs/page.md,line=3,"* ]]
+    run_check
+    [ "$status" -eq 1 ]
+}
+
+# The run script of ci.yml's doc-check step.
+ci_step() {
+    awk '/^      - name: The documents keep to docs\/writing\.md/ { on = 1; next }
+        on && /^      - / { exit }
+        on && script { sub(/^          /, ""); print; next }
+        on && /^        run: \|$/ { script = 1 }' "$REPO_ROOT/.github/workflows/ci.yml"
+}
+
+# Run ci.yml's doc-check step in $REPO for the event EVENT, as Actions runs it.
+run_ci_step() {
+    local script
+    script=$(ci_step)
+    [[ $script == *doc-check* ]] || { printf 'no doc-check step in ci.yml\n' >&2; return 1; }
+    run --separate-stderr env EVENT="$1" BASE="${2:-}" GITHUB_ACTIONS=true \
+        bash -e -o pipefail -c "cd \"\$1\" && $script" bash "$REPO"
+}
+
+@test "ci.yml under DOC_CHECK=fail: old findings leave main and a release green, a new one fails its pull request" {
+    local base
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_config DOC_CHECK=fail
+    base=$(git -C "$REPO" rev-parse HEAD)
+    # A push to main, the weekly run, a run by hand and a release's checks list every finding.
+    for event in push schedule workflow_dispatch release; do
+        run_ci_step "$event"
+        [ "$status" -eq 0 ] || { printf '%s: %s\n%s\n' "$event" "$status" "$stderr" >&2; return 1; }
+        [[ $output == "::warning file=docs/page.md,line=3,"* ]]
+    done
+    git -C "$REPO" switch -q -c topic
+    printf '\nShort.\n' >> "$REPO/docs/page.md"
+    git -C "$REPO" add docs/page.md
+    commit_docs "docs: a short sentence"
+    run_ci_step pull_request "$base"
+    [ "$status" -eq 0 ]
+    [ "$output" = "" ]
+    said '1 finding in text older than the merge base'
+    printf '\n%s.\n' "$(words 32)" >> "$REPO/docs/page.md"
+    git -C "$REPO" add docs/page.md
+    commit_docs "docs: a long sentence"
+    run_ci_step pull_request "$base"
+    [ "$status" -eq 1 ]
+    [ "$output" = "::error file=docs/page.md,line=7,title=doc-check sentence::32 words in one sentence; keep it to 30, or make a list" ]
+}
+
 @test "--changed takes no option as its base, and --rev still needs a commit" {
     run_check --changed --bogus
     [ "$status" -eq 64 ]

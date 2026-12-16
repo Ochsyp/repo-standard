@@ -299,14 +299,17 @@ jobs.system.strategy.matrix.include\t${{ fromJSON(needs.standard.outputs.system-
         printf 'ci.yml: the standard job checks out without the history and the tags\n' >&2
         bad=1
     fi
-    # On a pull request doc-check shows only what it changed, against the base it is merged into.
+    # On a pull request doc-check shows only what it changed, against the base it is merged into;
+    # elsewhere every finding, as warnings, so that an old one never stops main or a release.
     if ! flat "$1" | awk -F '\t' '
             $1 ~ /^jobs\.standard\.steps\.[0-9]+\.env\.BASE$/ &&
                 $2 == "${{ github.event.pull_request.base.sha }}" { split($1, p, "."); base[p[4]] = 1 }
             $1 ~ /^jobs\.standard\.steps\.[0-9]+\.run$/ &&
                 $2 ~ /^\.github\/standard\/bin\/doc-check --changed "\$BASE"$/ { split($1, p, "."); run[p[4]] = 1 }
-            END { for (i in run) if (i in base) ok = 1; exit !ok }'; then
-        printf 'ci.yml: doc-check does not show only what a pull request changed\n' >&2
+            $1 ~ /^jobs\.standard\.steps\.[0-9]+\.run$/ &&
+                $2 ~ /^\.github\/standard\/bin\/doc-check --warn$/ { split($1, p, "."); warn[p[4]] = 1 }
+            END { for (i in run) if ((i in base) && (i in warn)) ok = 1; exit !ok }'; then
+        printf 'ci.yml: doc-check does not show only what a pull request changed, and the rest as warnings\n' >&2
         bad=1
     fi
     if [[ $(flat "$1" | awk -F '\t' '$1 == "jobs.test.steps.0.with.fetch-tags" { print $2 }') != true ]]; then
@@ -553,6 +556,10 @@ checked_workflows() {
     run contract_ci "$FIX/all-findings.yml"
     [ "$status" -eq 1 ]
     [[ $output == *"doc-check does not show only what a pull request changed"* ]]
+    sed 's/doc-check --warn$/doc-check/' "$WF/ci.yml" > "$FIX/main-fails.yml"
+    run contract_ci "$FIX/main-fails.yml"
+    [ "$status" -eq 1 ]
+    [[ $output == *"and the rest as warnings"* ]]
     grep -v -E '^ +fetch-tags: true$' "$WF/ci.yml" > "$FIX/tagless.yml"
     run contract_ci "$FIX/tagless.yml"
     [ "$status" -eq 1 ]

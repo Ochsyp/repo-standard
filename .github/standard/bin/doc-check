@@ -5,13 +5,14 @@
 # the [Unreleased] section of CHANGELOG.md; in repo-standard (ROLE=source) also the blocks and
 # the copied README and pull request template. It skips code blocks, tables (but not their links),
 # HTML comments, the standard's blocks and, outside repo-standard, the MANIFEST's copies.
-#   doc-check [--rev REV] [--changed [BASE]]
+#   doc-check [--rev REV] [--changed [BASE]] [--warn]
 #     --rev REV         check the commit REV, not the tracked files of the work tree
 #     --changed [BASE]  show only the findings that are new since the merge base with BASE: a
 #                       commit, or a remote's name for its default branch (default: origin). A
 #                       finding is old when its lines are unchanged and the merge base has it
 #                       too; the output says how many it hides. Without a merge base it shows
 #                       every finding, with a note.
+#     --warn            show each finding as a warning and exit 0, whatever DOC_CHECK says
 # Each finding is a line "FILE:LINE: CHECK: TEXT" on stdout, or an annotation in Actions.
 # DOC_CHECK in .github/standard.conf (of the work tree, or of REV) sets the mode: warn (the
 # default) prints the findings and exits 0; fail exits 1 when it shows one.
@@ -26,13 +27,14 @@ here=${BASH_SOURCE[0]%/*}
 conf=$(cd "$here" && pwd)/conf
 
 usage() {
-    echo "usage: doc-check [--rev REV] [--changed [BASE]]" >&2
+    echo "usage: doc-check [--rev REV] [--changed [BASE]] [--warn]" >&2
     exit 64
 }
 
 rev=
 changed=0
 base=origin
+warn=0
 while [[ $# -gt 0 ]]; do
     case $1 in
         --rev)
@@ -47,6 +49,7 @@ while [[ $# -gt 0 ]]; do
                 shift
             fi
             ;;
+        --warn) warn=1 ;;
         *) usage ;;
     esac
     shift
@@ -600,6 +603,7 @@ note() {
 mkdir "$tmp/head"
 scan "${rev:+$head}" "$tmp/head" || exit
 mode=$(cat "$tmp/head/mode")
+if (( warn )); then mode=warn; fi
 : > "$tmp/diff"
 : > "$tmp/old"
 if (( changed )); then
@@ -717,5 +721,7 @@ if [[ $mode == fail ]]; then
     error "$what; docs/writing.md, What doc-check checks, says how to fix each"
     exit 1
 fi
-say "$what, as warnings (DOC_CHECK=warn); docs/writing.md says how to fix each"
+how='DOC_CHECK=warn'
+if (( warn )); then how=--warn; fi
+say "$what, as warnings ($how); docs/writing.md says how to fix each"
 exit 0

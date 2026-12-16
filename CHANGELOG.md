@@ -11,6 +11,8 @@ Each version is the GitHub release `vX.Y.Z`.
 
 - `doc-check --changed [BASE]` shows only the findings a branch brings since its merge base with
   BASE, and says how many older ones it hides. CI uses it on pull requests
+- `doc-check --warn` shows every finding as a warning, whatever `DOC_CHECK` says. CI uses it on
+  main, in the weekly run and before a release, so an older finding never fails them
 
 ### Changed
 
