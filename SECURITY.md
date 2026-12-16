@@ -14,8 +14,8 @@ then **Report a vulnerability**. Do not open a public issue.
 
 The standard trusts GitHub, the actions of `.github/standard/actions.allow` pinned by commit, and
 the tools that `install-tools` checks by version and SHA-256. It also trusts the container images
-that CI pulls from Docker Hub by digest. A repository takes a release of the standard only on the
-terms of CONTRIBUTING.md, Release contract.
+that CI pulls by digest, from Docker Hub or AWS's public mirror of it. A repository takes a
+release of the standard only on the terms of CONTRIBUTING.md, Release contract.
 
 ## Known exposure
 
