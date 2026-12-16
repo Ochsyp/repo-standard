@@ -7,8 +7,17 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Added
+
+- `doc-check --changed [BASE]` shows only the findings a branch brings since its merge base with
+  BASE, and says how many older ones it hides. CI uses it on pull requests
+- `doc-check --warn` shows every finding as a warning, whatever `DOC_CHECK` says. CI uses it on
+  main, in the weekly run and before a release, so an older finding never fails them
+
 ### Changed
 
+- Under `DOC_CHECK=fail`, `pre-push` refuses only a `doc-check` finding that the pushed branch
+  brings, checked against the remote's default branch as CI checks a pull request
 - The shared test helper `make_repo` builds its template in a folder of its own and renames it
   into place, so a local `bats --jobs N` run no longer copies a half-built repository. CI still
   runs the suites one test at a time

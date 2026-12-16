@@ -5,8 +5,9 @@
 # seal tool's own mirror. Then it passes every local and remote ref name through privacy-scan
 # --message, and scans what the pushed commits bring in with privacy-scan --range, both with
 # stdin from /dev/null. It runs changelog-entry --push on each pushed branch, which refuses a
-# CHANGELOG.md line that CI would refuse for its form. Under DOC_CHECK=fail it runs doc-check on
-# each pushed commit. Last, it runs this repository's ci/pre-push, if there is one.
+# CHANGELOG.md line that CI would refuse for its form. Under DOC_CHECK=fail it runs doc-check
+# --changed on each pushed commit against the remote's default branch, as CI does on a pull
+# request. Last, it runs this repository's ci/pre-push, if there is one.
 # git passes the remote's name and URL, and one line per ref on stdin:
 # <local ref> <local sha> <remote ref> <remote sha>.
 set -eu
@@ -97,11 +98,13 @@ if [ -s "$std_tmp/branches" ]; then
     done < "$std_tmp/branches"
 fi
 # Under DOC_CHECK=warn the findings are known debt, so the push stays quiet and CI shows them.
+# Under fail only a finding the branch brings refuses the push, as in CI.
 if [ "$cfg_doc_check" = fail ] && [ -s "$std_tmp/tips" ]; then
     command -v bash > /dev/null 2>&1 || std_fail "DOC_CHECK=fail needs bash for doc-check"
     while read -r sha; do
         status=0
-        bash "$std_here/../.github/standard/bin/doc-check" --rev "$sha" < /dev/null || status=$?
+        bash "$std_here/../.github/standard/bin/doc-check" --changed "$remote" --rev "$sha" \
+            < /dev/null || status=$?
         case $status in
             0) ;;
             1)

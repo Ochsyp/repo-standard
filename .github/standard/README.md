@@ -167,7 +167,8 @@ So a `ci/release-build` that packs a list of its own adds `VERSION` to it.
 ### Documents
 
 `docs/writing.md` holds the writing rules, and `bin/doc-check` checks the documents against them.
-`DOC_CHECK` sets whether a finding warns or fails (`docs/writing.md`, Warn, then fail).
+`DOC_CHECK` sets whether a finding warns or fails (`docs/writing.md`, Warn, then fail). On a pull
+request CI shows only the findings that it brings (`docs/writing.md`, Only what a branch changed).
 
 ### The secret scan
 

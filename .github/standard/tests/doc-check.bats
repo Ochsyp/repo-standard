@@ -361,6 +361,279 @@ EOF
     [ "$(git -C "$REPO" status --porcelain)" = "$before" ]
 }
 
+# Commit what is staged in $REPO with the hooks off.
+commit_docs() {
+    git -C "$REPO" -c core.hooksPath=no-hooks commit -q -m "$1"
+}
+
+# Print N sentences of ten words each on one line.
+sentences() {
+    local i out=
+    for (( i = 1; i <= $1; i++ )); do out+="$(words 10). "; done
+    printf '%s' "${out% }"
+}
+
+# Fail unless $stderr holds TEXT.
+said() {
+    if [[ $stderr != *"$1"* ]]; then
+        printf 'stderr lacks "%s":\n%s\n' "$1" "$stderr" >&2
+        return 1
+    fi
+}
+
+@test "--changed shows only the branch's findings, and says how many in older text it hides" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_docs "docs: an old long sentence"
+    add_remote
+    git -C "$REPO" switch -q -c topic
+    printf '\n%s.\n' "$(words 32)" >> "$REPO/docs/page.md"
+    run_check --changed
+    [ "$status" -eq 0 ]
+    has docs/page.md 5 sentence '32 words'
+    count_is 1
+    said '1 finding in 1 file, as warnings'
+    said '1 finding in text older than the merge base with origin is hidden'
+    said 'doc-check without --changed lists every finding'
+    run_check
+    count_is 2
+    # A branch that changes nothing still says what it hides, so a clean list never reads as a
+    # clean document.
+    git -C "$REPO" checkout -q -- docs/page.md
+    run_check --changed
+    [ "$status" -eq 0 ]
+    count_is 0
+    said '1 finding in text older than the merge base with origin is hidden'
+}
+
+@test "--changed counts a whole-file finding when the file changed" {
+    { printf '# Long\n'; lines 399; printf 'End.\n'; } | put docs/long.md
+    { printf '# Other\n'; lines 399; printf 'End.\n'; } | put docs/other.md
+    commit_docs "docs: two long pages"
+    add_remote
+    git -C "$REPO" switch -q -c topic
+    # Still 401 lines: the finding reads the same as before, but its file changed.
+    sed -i '200s/^$/Middle./' "$REPO/docs/long.md"
+    git -C "$REPO" add docs/long.md
+    commit_docs "docs: a line in the middle"
+    run_check --changed
+    has docs/long.md 1 length '401 lines'
+    count_is 1
+    said '1 finding in text older than the merge base with origin is hidden'
+}
+
+@test "--changed shows a finding that starts on an unchanged line when the branch caused it" {
+    {
+        printf '# Page\n\n'
+        printf '%s\n%s %s.\n\n' "$(sentences 4)" "$(sentences 3)" "$(words 8)"
+        printf '%s\n%s.\n\n' "$(words 20)" "$(words 8)"
+        printf '%s\n' "$(sentences 9)"
+    } | put docs/page.md
+    commit_docs "docs: a page near its limits"
+    add_remote
+    run_check
+    has docs/page.md 9 paragraph '90 words'
+    count_is 1
+    git -C "$REPO" switch -q -c topic
+    # One more sentence in the paragraph of 78 words, and four more words in the sentence of 28.
+    # Both findings start on a line the branch left as it was; the old paragraph moves down.
+    sed -i -e "4a\\$(words 5)." -e "7s/.*/$(words 12)./" "$REPO/docs/page.md"
+    git -C "$REPO" add docs/page.md
+    commit_docs "docs: a little more"
+    run_check --changed
+    has docs/page.md 3 paragraph '83 words'
+    has docs/page.md 7 sentence '32 words'
+    count_is 2
+    said '1 finding in text older than the merge base with origin is hidden'
+}
+
+@test "--changed shows the findings of a moved, a renamed and a new document, and of links they break" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_docs "docs: a page"
+    add_remote
+    git -C "$REPO" switch -q -c topic
+    mkdir "$REPO/docs/old"
+    git -C "$REPO" mv docs/page.md docs/old/page.md
+    git -C "$REPO" mv docs/guide.md docs/manual.md
+    printf '# New\n\n%s.\n' "$(words 33)" | put docs/new.md
+    commit_docs "docs: move the pages"
+    run_check --changed
+    # README.md is as it was, but the page its link names is gone.
+    has README.md 26 link 'docs/guide.md is not a tracked file or folder'
+    has docs/old/page.md 3 sentence '31 words'
+    has docs/new.md 3 sentence '33 words'
+    count_is 3
+    said 'no finding in text older than the merge base with origin is hidden'
+}
+
+@test "--changed reads the changes of a document with a space in its name" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put "docs/my page.md"
+    { printf '# Long\n'; lines 399; printf 'End.\n'; } | put "docs/long page.md"
+    commit_docs "docs: two pages with spaces"
+    add_remote
+    git -C "$REPO" switch -q -c topic
+    # A new paragraph above the old sentence moves it down; the long page keeps 401 lines.
+    sed -i '2a\Short.\n' "$REPO/docs/my page.md"
+    sed -i '200s/^$/Middle./' "$REPO/docs/long page.md"
+    git -C "$REPO" add docs
+    commit_docs "docs: a line in each page"
+    run_check --changed
+    has "docs/long page.md" 1 length '401 lines'
+    [[ $output != *"docs/my page.md"* ]]
+    [ "$(wc -l <<< "$output")" -eq 1 ]
+    said '1 finding in text older than the merge base with origin is hidden'
+}
+
+@test "--changed with --rev checks that commit against its merge base, not the work tree" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_docs "docs: an old long sentence"
+    add_remote
+    git -C "$REPO" switch -q -c topic
+    printf '\n%s.\n' "$(words 32)" >> "$REPO/docs/page.md"
+    git -C "$REPO" add docs/page.md
+    commit_docs "docs: a new long sentence"
+    printf '\n%s.\n' "$(words 34)" >> "$REPO/docs/page.md"
+    run_check --changed --rev HEAD
+    has docs/page.md 5 sentence '32 words'
+    count_is 1
+    run_check --rev HEAD --changed origin/main
+    has docs/page.md 5 sentence '32 words'
+    count_is 1
+    run_check --changed main --rev HEAD~1
+    count_is 0
+    said '1 finding in text older than the merge base with main is hidden'
+}
+
+@test "--changed finds the remote's default branch without its HEAD, and takes a commit" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_docs "docs: an old long sentence"
+    add_remote
+    git -C "$REPO" remote set-head origin --delete 2> /dev/null || true
+    git -C "$REPO" switch -q -c topic
+    printf '\n%s.\n' "$(words 32)" >> "$REPO/docs/page.md"
+    run_check --changed
+    count_is 1
+    said 'merge base with origin is hidden'
+    run_check --changed "$(git -C "$REPO" rev-parse main)"
+    count_is 1
+}
+
+@test "--changed without a merge base shows every finding, with a note that Actions shows too" {
+    local orphan
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_docs "docs: an old long sentence"
+    # No remote origin.
+    run_check --changed
+    [ "$status" -eq 0 ]
+    count_is 1
+    said 'no merge base with origin, so every finding is shown'
+    orphan=$(git -C "$REPO" commit-tree -m "chore: unrelated" "$(git -C "$REPO" hash-object -w -t tree /dev/null)")
+    run_check --changed "$orphan"
+    count_is 1
+    said "no merge base with $orphan, so every finding is shown"
+    GITHUB_ACTIONS=true run_check --changed no-such-branch
+    count_is 0
+    [[ $output == "::warning file=docs/page.md,line=3,"* ]]
+    said '::warning::doc-check: no merge base with no-such-branch, so every finding is shown'
+}
+
+@test "--changed shows every finding, with a note, when the merge base's config does not parse" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_config BOGUS=1
+    add_remote
+    git -C "$REPO" switch -q -c topic
+    commit_config
+    run_check --changed
+    [ "$status" -eq 0 ]
+    has docs/page.md 3 sentence '31 words'
+    count_is 1
+    said 'cannot check the merge base with origin, so every finding is shown'
+}
+
+@test "--changed under DOC_CHECK=fail refuses a new finding and passes an old one" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_config DOC_CHECK=fail
+    add_remote
+    git -C "$REPO" switch -q -c topic
+    printf '\nShort.\n' >> "$REPO/docs/page.md"
+    run_check --changed
+    [ "$status" -eq 0 ]
+    count_is 0
+    said '1 finding in text older than the merge base with origin is hidden'
+    printf '\n%s.\n' "$(words 32)" >> "$REPO/docs/page.md"
+    run_check --changed
+    [ "$status" -eq 1 ]
+    has docs/page.md 7 sentence '32 words'
+    count_is 1
+}
+
+@test "--warn shows every finding as a warning and passes, also under DOC_CHECK=fail" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_config DOC_CHECK=fail
+    run_check --warn
+    [ "$status" -eq 0 ]
+    has docs/page.md 3 sentence '31 words'
+    count_is 1
+    said '1 finding in 1 file, as warnings (--warn)'
+    GITHUB_ACTIONS=true run_check --warn --rev HEAD
+    [ "$status" -eq 0 ]
+    [[ $output == "::warning file=docs/page.md,line=3,"* ]]
+    run_check
+    [ "$status" -eq 1 ]
+}
+
+# The run script of ci.yml's doc-check step.
+ci_step() {
+    awk '/^      - name: The documents keep to docs\/writing\.md/ { on = 1; next }
+        on && /^      - / { exit }
+        on && script { sub(/^          /, ""); print; next }
+        on && /^        run: \|$/ { script = 1 }' "$REPO_ROOT/.github/workflows/ci.yml"
+}
+
+# Run ci.yml's doc-check step in $REPO for the event EVENT, as Actions runs it.
+run_ci_step() {
+    local script
+    script=$(ci_step)
+    [[ $script == *doc-check* ]] || { printf 'no doc-check step in ci.yml\n' >&2; return 1; }
+    run --separate-stderr env EVENT="$1" BASE="${2:-}" GITHUB_ACTIONS=true \
+        bash -e -o pipefail -c "cd \"\$1\" && $script" bash "$REPO"
+}
+
+@test "ci.yml under DOC_CHECK=fail: old findings leave main and a release green, a new one fails its pull request" {
+    local base
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_config DOC_CHECK=fail
+    base=$(git -C "$REPO" rev-parse HEAD)
+    # A push to main, the weekly run, a run by hand and a release's checks list every finding.
+    for event in push schedule workflow_dispatch release; do
+        run_ci_step "$event"
+        [ "$status" -eq 0 ] || { printf '%s: %s\n%s\n' "$event" "$status" "$stderr" >&2; return 1; }
+        [[ $output == "::warning file=docs/page.md,line=3,"* ]]
+    done
+    git -C "$REPO" switch -q -c topic
+    printf '\nShort.\n' >> "$REPO/docs/page.md"
+    git -C "$REPO" add docs/page.md
+    commit_docs "docs: a short sentence"
+    run_ci_step pull_request "$base"
+    [ "$status" -eq 0 ]
+    [ "$output" = "" ]
+    said '1 finding in text older than the merge base'
+    printf '\n%s.\n' "$(words 32)" >> "$REPO/docs/page.md"
+    git -C "$REPO" add docs/page.md
+    commit_docs "docs: a long sentence"
+    run_ci_step pull_request "$base"
+    [ "$status" -eq 1 ]
+    [ "$output" = "::error file=docs/page.md,line=7,title=doc-check sentence::32 words in one sentence; keep it to 30, or make a list" ]
+}
+
+@test "--changed takes no option as its base, and --rev still needs a commit" {
+    run_check --changed --bogus
+    [ "$status" -eq 64 ]
+    run_check --changed --rev
+    [ "$status" -eq 64 ]
+    run_check --changed main extra
+    [ "$status" -eq 64 ]
+}
+
 @test "the MANIFEST's copies are read only in repo-standard, which also reads the blocks" {
     local copy
     printf '# Writing\n\n%s.\n' "$(words 31)" | put docs/writing.md
@@ -393,6 +666,8 @@ EOF
     [ "$status" -eq 1 ]
     [[ $output == *"docs/page.md:3: sentence: 31 words"* ]]
     [[ $output == *"doc-check refused the push"* ]]
+    # Without a remote branch there is no merge base, so every finding counts.
+    [[ $output == *"no merge base with origin, so every finding is shown"* ]]
     printf '# Page\n\nShort.\n' | put docs/page.md
     git -C "$REPO" -c core.hooksPath=no-hooks commit -q -m "docs: a short sentence"
     run_pre_push refs/heads/topic
@@ -407,4 +682,24 @@ EOF
     run_pre_push refs/heads/topic
     [ "$status" -eq 0 ]
     [[ $output != *doc-check* ]]
+}
+
+@test "pre-push under DOC_CHECK=fail refuses only a finding the branch brings, as CI does" {
+    printf '# Page\n\n%s.\n' "$(words 31)" | put docs/page.md
+    commit_config DOC_CHECK=fail
+    add_remote
+    git -C "$REPO" switch -q -c topic
+    printf '\nShort.\n' >> "$REPO/docs/page.md"
+    git -C "$REPO" add docs/page.md
+    commit_docs "docs: a short sentence"
+    run_pre_push refs/heads/topic
+    [ "$status" -eq 0 ]
+    printf '\n%s.\n' "$(words 32)" >> "$REPO/docs/page.md"
+    git -C "$REPO" add docs/page.md
+    commit_docs "docs: a long sentence"
+    run_pre_push refs/heads/topic
+    [ "$status" -eq 1 ]
+    [[ $output == *"docs/page.md:7: sentence: 32 words"* ]]
+    [[ $output != *"docs/page.md:3:"* ]]
+    [[ $output == *"doc-check refused the push"* ]]
 }

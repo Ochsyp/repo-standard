@@ -86,8 +86,19 @@ jobs:
       - run: .github/standard/bin/no-skips "$RUNNER_TEMP"/*.tap
       - name: Privacy rules over the tree
         run: sh .githooks/privacy-scan --tracked
-      - name: The documents keep to docs/writing.md (warnings only, unless DOC_CHECK=fail)
-        run: .github/standard/bin/doc-check
+      # On a pull request only what it changed, against its base: fetch-depth 0 holds the merge
+      # base. Elsewhere every finding, as warnings: text reaches main only through a pull request,
+      # and an old finding must not stop a release.
+      - name: The documents keep to docs/writing.md (on a pull request, its own findings only)
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ $EVENT == pull_request ]]; then
+            .github/standard/bin/doc-check --changed "$BASE"
+          else
+            .github/standard/bin/doc-check --warn
+          fi
       - name: VERSION, CHANGELOG.md and the release tags
         env:
           EVENT: ${{ github.event_name }}
