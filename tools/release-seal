@@ -212,7 +212,7 @@ fi
 if ! LC_ALL=C mgit fetch --no-tags --no-write-fetch-head "$url" \
     '+refs/heads/main:refs/remotes/origin/main' 'refs/tags/*:refs/tags/*' > /dev/null 2> "$tmp/fetch"; then
     if grep -q 'would clobber existing tag' "$tmp/fetch"; then
-        fail "a tag moved since the last fetch: seal nothing until you know why"
+        fail "a tag moved since the last fetch: trust nothing from $repo until you know why"
     fi
     fail "cannot fetch $repo"
 fi
@@ -276,13 +276,16 @@ if [[ $command == update ]]; then
         mgit ls-tree "refs/tags/$1^{commit}" -- "${paths[@]}" 2> /dev/null |
             awk -F '\t' '{ n = split($1, m, " "); print $2, m[n] }' | LC_ALL=C sort
     }
-    # "PATH OID" of each of the three files in the home; false when one is missing.
+    # "PATH OID" of each of the three files in the home, into the file $1; false when one is
+    # missing. A file it cannot read stops the run.
     installed_files() {
-        local f
+        local f oid
+        : > "$1"
         for f in "${files[@]}"; do
             [[ -f $home/$f ]] || return 1
-            printf 'tools/%s %s\n' "$f" "$(blob_of "$home/$f")"
-        done | LC_ALL=C sort
+            oid=$(blob_of "$home/$f") && [[ -n $oid ]] || fail "cannot read $f in its home"
+            printf 'tools/%s %s\n' "$f" "$oid" >> "$1"
+        done
     }
     # The trap is a courtesy: an interrupted run may skip it, so each run clears the folder first.
     trap 'rm -rf -- "$tmp" "$stage"' EXIT
@@ -298,7 +301,8 @@ if [[ $command == update ]]; then
         say "an update to $(tr -cd 'v0-9.' <<< "$was") did not finish; this run installs all three files again"
         report installed ok "$installed, which the update that did not finish replaced"
     else
-        files_now=$(installed_files) || files_now=''
+        files_now=''
+        if installed_files "$tmp/installed"; then files_now=$(LC_ALL=C sort "$tmp/installed"); fi
         if [[ -n $files_now ]]; then
             while IFS= read -r t; do
                 if [[ $(tree_of "$t") == "$files_now" ]]; then
@@ -347,7 +351,7 @@ if [[ $command == update ]]; then
         fi
         n=$((n + 1))
     done < <(mgit rev-list --first-parent "$from..$commit")
-    report merged ok "each of the $n commits on main since $installed came from a merged pull request"
+    report merged ok "every commit on main since $installed came from a merged pull request ($n checked)"
 
     # Each file: an asset of the release, built by release.yml on main from its commit, and the
     # file of the tag, so the change below is exactly what will run.
@@ -386,7 +390,9 @@ if [[ $command == update ]]; then
     } > "$tmp/change" || fail "cannot show the change from $installed to $tag"
     code=$(sha256sum < "$tmp/change" | cut -c 1-12)
     if [[ -z $accept ]]; then
-        cat "$tmp/prs" "$tmp/change"
+        # A control character could move the cursor and hide a line, so each shows as "?".
+        # The code covers the change as it is.
+        cat "$tmp/prs" "$tmp/change" | LC_ALL=C tr '\000-\010\013-\037\177' '?'
         printf 'code\t%s\n' "$code"
         say "read the change above; to install it, run: release-seal update --repo $repo --version $version --accept $code"
         exit 0

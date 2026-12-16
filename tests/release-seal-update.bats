@@ -414,6 +414,37 @@ EOF
     for f in $FILES; do cmp "$SEAL_HOME/$f" <(asset_bytes 1.1.0 "$f"); done
 }
 
+@test "the change is shown with its control characters made visible, so none can hide a line" {
+    local work=$BATS_TEST_TMPDIR/work
+    git clone -q -b main "$ORIGIN" "$work"
+    # A line that would erase the line above it on a terminal.
+    printf 'evil=1\n# \033[1A\033[2Kharmless\n' >> "$work/tools/release-seal"
+    printf '1.4.0\n' > "$work/VERSION"
+    git -C "$work" commit -q -a -m "chore(release): 1.4.0 (#6)"
+    git -C "$work" tag v1.4.0
+    git -C "$work" push -q origin main v1.4.0
+    release_ok 1.4.0
+    assets_of 1.4.0
+    prs_merged
+    run_update --version 1.4.0
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    [[ $output != *$'\033'* ]]
+    [[ $output == *$'\n+evil=1\n+# ?[1A?[2Kharmless\n'* ]]
+}
+
+@test "a file in its home that cannot be read stops update with its name" {
+    local real
+    real=$(command -v git)
+    mkstub git << EOF
+[[ \${1:-} != hash-object ]] || exit 1
+exec '$real' "\$@"
+EOF
+    run_update --version 1.1.0
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"cannot read release-seal in its home"* ]]
+    [[ $output != *"match no release"* ]]
+}
+
 @test "a staging folder left by an interrupted run is cleared by the next run" {
     local before
     before=$(home_state)
