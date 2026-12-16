@@ -683,7 +683,7 @@ STUB
     PATH="$STUB_BIN:$PATH" run_install_tools psscriptanalyzer
     [ "$status" -eq 1 ]
     [[ $stderr == *"does not match its pinned SHA-256"* ]]
-    grep -q '^curl .*https://github\.com/koalaman/shellcheck/' "$STUB_LOG"
+    grep -q -E '^curl .*https://github\.com/koalaman/shellcheck/releases/download/v0\.12\.0/shellcheck-v0\.12\.0\.linux\.x86_64\.tar\.xz( |$)' "$STUB_LOG"
     grep -q '^curl .*https://www\.powershellgallery\.com/api/v2/package/' "$STUB_LOG"
     while IFS= read -r line; do
         [[ $line == curl\ * ]] || continue

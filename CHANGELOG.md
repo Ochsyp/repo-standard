@@ -7,6 +7,12 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Migration
+
+- CI lints with ShellCheck 0.12.0, so a repository's own shell scripts pass 0.12.0 before it
+  syncs. It adds SC2336 (`cp -r`) and SC2337 (a pipe into `grep -q` under `pipefail`), and
+  SC2115 now flags `rm "$dir"/*` too. `.github/standard/bin/install-tools shellcheck` installs it
+
 ### Added
 
 - `doc-check --changed [BASE]` shows only the findings a branch brings since its merge base with
@@ -21,6 +27,9 @@ Each version is the GitHub release `vX.Y.Z`.
 - The shared test helper `make_repo` builds its template in a folder of its own and renames it
   into place, so a local `bats --jobs N` run no longer copies a half-built repository. CI still
   runs the suites one test at a time
+- `install-tools` pins ShellCheck 0.12.0 instead of 0.11.0
+- A ShellCheck test that runs another ShellCheck than the pinned one prints a note with the
+  version CI runs and the command that installs it
 
 ## [2.0.0] - 2026-12-15
 
