@@ -562,14 +562,16 @@ check_health() {
 }
 
 check_history() {
-    local r=$1 s=$owner/$1 since rows sha login verified merged direct='' unknown='' strict=1
-    if ! gh_to "$tmp/$r.adoption" api --paginate \
-        "repos/$s/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES"; then
+    local r=$1 s=$owner/$1 since='' rows sha login verified merged direct='' unknown='' strict=1 rc=0
+    # GitHub answers 404 when there is no branch main: then nothing has been adopted.
+    gh_to "$tmp/$r.adoption" api --paginate \
+        "repos/$s/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES" || rc=$?
+    if (( rc == 1 )); then
         note FAIL "cannot read the commits of main"
         emit "$r" history ""
         return
     fi
-    since=$(tail -n 1 "$tmp/$r.adoption")
+    (( rc == 4 )) || since=$(tail -n 1 "$tmp/$r.adoption")
     if [[ -z $since ]]; then
         emit "$r" history "not adopted yet"
         return
@@ -760,8 +762,15 @@ tag_commit() {
 
 check_seal() {
     local r=$1 s=$owner/$1 ref type sha v otype osha subject commit tag published author newest='' when=''
-    local hours state=$sweep/$1.seals mirror=$sweep/$1.git errors=0
-    if ! fetch "$s" .github/standard.conf "$tmp/$r.conf" || ! grep -q -x 'SEAL=yes' "$tmp/$r.conf"; then
+    local hours state=$sweep/$1.seals mirror=$sweep/$1.git errors=0 rc=0
+    # Without its config the run cannot tell whether the repository seals; a 404 means it has none.
+    gh_to "$tmp/$r.conf" api -H "$RAW" "repos/$s/contents/.github/standard.conf?ref=main" || rc=$?
+    if (( rc == 1 )); then
+        note FAIL "cannot read .github/standard.conf"
+        emit "$r" seal ""
+        return
+    fi
+    if (( rc == 4 )) || ! grep -q -x 'SEAL=yes' "$tmp/$r.conf"; then
         return 0
     fi
     if ! ghr api --paginate "repos/$s/git/matching-refs/tags/seal/v" --jq "$JQ_REFS" 2> /dev/null |

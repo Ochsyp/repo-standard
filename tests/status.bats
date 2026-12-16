@@ -520,6 +520,16 @@ has_line() {
     [[ $output != *"not adopted"* ]]
 }
 
+# GitHub answers 404 for the commits of a branch that does not exist: a repository whose default
+# branch is not main has not adopted.
+@test "history: a repository without main (404) is not adopted yet" {
+    ADOPTED=no repo_ok other
+    RC=1 ERR=$NOT_FOUND gh_reply api --paginate "repos/$OWNER/other/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES" < /dev/null
+    run_status --checks history other
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line other history ok "not adopted yet"
+}
+
 # A private repository has no ruleset, so a commit made in the browser straight on main is
 # GitHub's own and signed: there web-flow's commits need a merged pull request too.
 @test "history: in a private repository, web-flow's commits need a merged pull request too" {
@@ -792,6 +802,21 @@ seal_view() {
     printf 'commit\t%s\n' "$C110" | gh_reply api "repos/$r/git/ref/tags/v1.1.0" --jq "$JQ_OBJECT"
     printf 'commit\t%s\texample v1.0.0\n' "$C100" | gh_reply api "repos/$r/git/tags/$T100" --jq "$JQ_SEAL"
     printf 'commit\t%s\texample v1.1.0\n' "$C110" | gh_reply api "repos/$r/git/tags/$T110" --jq "$JQ_SEAL"
+}
+
+# Without the config the run cannot tell whether a repository seals. A 404 means it has none, so
+# it does not seal.
+@test "seal: a config that cannot be read is a FAIL; a 404 means the repository does not seal" {
+    local conf="repos/$OWNER/example/contents/.github/standard.conf?ref=main"
+    printf 'refs/tags/seal/v1.1.0\ttag\t%s\n' "$T110" | seal_view 2026-11-14T10:00:00Z
+    RC=1 ERR=$OFFLINE gh_reply api -H "$RAW" "$conf" < /dev/null
+    run_status --checks seal --now 2026-11-15T10:00:00Z example
+    [ "$status" -eq 1 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    has_line example seal FAIL "cannot read .github/standard.conf"
+    RC=1 ERR=$NOT_FOUND gh_reply api -H "$RAW" "$conf" < /dev/null
+    run_status --checks seal --now 2026-11-15T10:00:00Z example
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    [ -z "$output" ]
 }
 
 @test "seal: the newest release of a SEAL=yes repository warns for 24 hours without its seal, then fails" {
