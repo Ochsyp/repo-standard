@@ -102,6 +102,7 @@ or replaced:
 
    ```sh
    for f in release-seal release-seal-askpass release-seal.ps1; do
+     echo "== $f"
      [ -f "$NEW/$f" ] || { echo "$NEW/$f is missing: install nothing"; break; }
      if [ -f "FOLDER/$f" ]; then
        git -c core.autocrlf=false diff --no-index --text --no-ext-diff --no-textconv \
@@ -115,15 +116,18 @@ or replaced:
    ```
 
    A `?` stands for a control character or a byte outside ASCII, which could hide a line on the
-   terminal; the three files hold none. A file that did not change prints nothing. `git diff`
-   exits 1 when the files differ, so only a missing file or another error stops the block.
+   terminal; the three files hold none. A file that did not change prints only its `==` line.
+   `git diff` exits 1 when the files differ, so only a missing file or another error stops the
+   block.
 
 5. Only then move the three files into `FOLDER`, over any older ones. On Windows, close the seal
-   dialog first:
+   dialog first. The block also removes the file `updating` that an unfinished update leaves,
+   since `seal` refuses while it exists:
 
    ```sh
    mkdir -p FOLDER &&
      mv "$NEW/release-seal" "$NEW/release-seal-askpass" "$NEW/release-seal.ps1" FOLDER/ &&
+     rm -f FOLDER/updating &&
      rmdir "$NEW"
    ```
 

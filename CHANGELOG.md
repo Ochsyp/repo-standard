@@ -25,7 +25,8 @@ Each version is the GitHub release `vX.Y.Z`.
 ### Fixed
 
 - docs/maintainer.md: a seal tool without `update` is replaced by the hand steps, which again
-  show the change of its three files before the move. SECURITY.md names AWS's mirror of an image.
+  show the change of its three files before the move and remove an unfinished update's mark.
+- SECURITY.md, Trust model, names AWS's public mirror, from which CI pulls an image by digest.
 
 ## [2.1.1] - 2026-12-16
 
