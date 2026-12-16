@@ -284,8 +284,8 @@ refute_sealed() {
     [ "$(grep -c $'^fact\tsince\t' <<< "$output")" -eq 0 ]
 }
 
-@test "a push interrupted as by Ctrl-C leaves no seal, in the mirror or on the remote" {
-    local pid rc=0
+@test "a push interrupted as by Ctrl-C leaves no seal that only the mirror has" {
+    local pid rc=0 remote=ok
     # The remote's hook interrupts the tool's whole process group, as Ctrl-C at a credentials
     # prompt does, while the push waits for it. set -m gives the run its own group, in which
     # SIGINT is not ignored.
@@ -302,11 +302,17 @@ refute_sealed() {
     printf '%s\n' "$pid" > "$SEAL_TEST_GROUP"
     wait "$pid" || rc=$?
     [ "$rc" -eq 130 ] || { printf 'exit %s\n' "$rc" >&2; cat "$BATS_TEST_TMPDIR/err" >&2; return 1; }
-    refute_sealed 1.1.0
+    run git -C "$SEAL_HOME/mirrors/$SLUG.git" rev-parse -q --verify refs/tags/seal/v1.1.0
+    [ "$status" -ne 0 ]
+    # In Git Bash the signal also ends the hook in a way git takes for success, so there the
+    # remote may have the seal, as after a real push interrupted late. check then says so.
+    if git -C "$ORIGIN" rev-parse -q --verify refs/tags/seal/v1.1.0 > /dev/null; then
+        [[ $OSTYPE == msys || $OSTYPE == cygwin ]] || { printf 'the remote took the seal\n' >&2; return 1; }
+        remote=FAIL
+    fi
     rm "$ORIGIN/hooks/pre-receive"
     run_seal check --repo "$SLUG" --version 1.1.0
-    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
-    has $'check\tok\tunsealed\t'
+    has $'check\t'"$remote"$'\tunsealed\t'
 }
 
 @test "a wrong passphrase or a cancelled passphrase prompt seals and pushes nothing" {
