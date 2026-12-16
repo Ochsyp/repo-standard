@@ -34,15 +34,16 @@
 #             --sweep, a seal that moved or vanished since DIR/<repo>.seals first saw it is a
 #             FAIL until its line goes from that file; with --allowed-signers FILE as well, each
 #             seal verifies for maintainer in the mirror.
-# With --clones, for each REPO=CLONE: the hooks are on, privacy.requireDenylist is on, the global
-# includeIf lines exist, and the denylist loader finds sources and terms (counts only). With
-# --sweep DIR, it keeps mirror clones of its own below DIR, cloned from --git-base (by default
-# https://github.com/OWNER). Every branch and tag that moved since the last run goes through
+# With --clones, for each REPO=CLONE: the hooks are on, privacy.requireDenylist is on, at least
+# one global includeIf line names the repository, and the denylist loader finds sources and terms
+# (counts only). With --sweep DIR, it keeps mirror clones of its own below DIR, cloned from
+# --git-base (by default https://github.com/OWNER). Every branch, tag and pull request head
+# (refs/pull/N/head, which outlives its branch) that moved since the last run goes through
 # privacy-scan --range with this machine's denylists and the packs. The pull request texts and
 # release notes changed since then are scanned too. Once per run: pins, the advisories of the
 # pinned actions and the newer releases of the actions and tools, and with --token, each token's
-# expiry. --checks limits the run to the listed checks. Exit 0 without a FAIL; 1 with one; 2 when
-# the run cannot start; 64 usage.
+# expiry. --checks limits the run to the listed checks. An answer GitHub cannot give is a FAIL or
+# a warn, never ok. Exit 0 without a FAIL; 1 with one; 2 when the run cannot start; 64 usage.
 
 # The gh calls, shared with tests/status.bats, which sources this file with STATUS_LIB=1.
 RAW='Accept: application/vnd.github.raw'
@@ -260,18 +261,36 @@ asset_of() {
     fi
     git hash-object --no-filters "$folder/MANIFEST"
 }
-# True when the repository $1 has a MANIFEST on main.
+# Run ghr with the arguments after $1, its output into the file $1. Returns 0 when GitHub answered,
+# 4 when it answered 404 Not Found, which some calls take as an answer ("no release"), and 1 when
+# it could not be read.
+gh_to() {
+    local out=$1 rc=0
+    shift
+    ghr "$@" > "$out" 2> "$tmp/gh.err" || rc=$?
+    (( rc )) || return 0
+    if grep -q -F '(HTTP 404)' "$tmp/gh.err"; then return 4; fi
+    return 1
+}
+# Whether the repository $1 has a MANIFEST on main, its blob id into the file $2: 0 yes, 4 no,
+# 1 when it cannot be read.
 adopted() {
-    ghr api "repos/$1/contents/.github/standard/MANIFEST?ref=main" --jq "$JQ_SHA" > /dev/null 2>&1
+    gh_to "$2" api "repos/$1/contents/.github/standard/MANIFEST?ref=main" --jq "$JQ_SHA"
 }
 
 check_standard() {
-    local r=$1 s=$owner/$1 sha version='' asset
-    if ! sha=$(ghr api "repos/$s/contents/.github/standard/MANIFEST?ref=main" --jq "$JQ_SHA" 2> /dev/null); then
+    local r=$1 s=$owner/$1 sha version='' asset rc=0
+    adopted "$s" "$tmp/$r.sha" || rc=$?
+    if (( rc == 4 )); then
         note warn "not adopted yet: no .github/standard/MANIFEST on main"
         emit "$r" standard ""
         return
+    elif (( rc )); then
+        note FAIL "cannot read the MANIFEST"
+        emit "$r" standard ""
+        return
     fi
+    sha=$(cat "$tmp/$r.sha")
     if fetch "$s" .github/standard/MANIFEST "$tmp/$r.manifest"; then
         version=$(awk '$1 == "standard" && NF == 2 { print $2; exit }' "$tmp/$r.manifest")
     else
@@ -374,8 +393,10 @@ standard_ruleset_in() {
 check_settings() {
     local r=$1 s=$owner/$1 is_adopted=0 vis='' v private squash merge rebase title message delete auto
     local scanning push token approve enabled allowed pinning owned verified rules id pattern
-    local seals=0
-    adopted "$s" && is_adopted=1
+    local seals=0 rc=0
+    # A MANIFEST that cannot be read counts as adopted, the stricter case.
+    adopted "$s" "$tmp/$r.sha" || rc=$?
+    (( rc == 4 )) || is_adopted=1
     if fetch "$s" .github/standard.conf "$tmp/$r.conf"; then
         vis=$(sed -n 's/^VISIBILITY=\([a-z]*\)$/\1/p' "$tmp/$r.conf" | head -n 1)
         ! grep -q -x 'SEAL=yes' "$tmp/$r.conf" || seals=1
@@ -472,8 +493,10 @@ check_settings() {
 }
 
 check_health() {
-    local r=$1 s=$owner/$1 v by_hand workflow number created
-    if adopted "$s"; then
+    local r=$1 s=$owner/$1 v by_hand workflow number created rc=0
+    adopted "$s" "$tmp/$r.sha" || rc=$?
+    (( rc != 1 )) || note FAIL "cannot read the MANIFEST"
+    if (( rc == 0 )); then
         for workflow in ci secret-scan; do
             v=$(ghr api "repos/$s/actions/workflows/$workflow.yml/runs?branch=main&per_page=1" --jq "$JQ_RUN" 2> /dev/null) || v=unreadable
             if running "$v"; then
@@ -482,8 +505,17 @@ check_health() {
                 note FAIL "$workflow on main ended with $v"
             fi
         done
-        v=$(ghr api "repos/$s/actions/workflows/release.yml/runs?event=release&per_page=1" --jq "$JQ_RUN" 2> /dev/null) || v=none
-        if running "$v"; then
+        # A repository without release.yml answers 404: it has no verify run to check.
+        rc=0
+        gh_to "$tmp/$r.run" api "repos/$s/actions/workflows/release.yml/runs?event=release&per_page=1" --jq "$JQ_RUN" || rc=$?
+        case $rc in
+            0) v=$(cat "$tmp/$r.run") ;;
+            4) v=none ;;
+            *) v=unreadable ;;
+        esac
+        if [[ $v == unreadable ]]; then
+            note FAIL "cannot read the runs of release.yml"
+        elif running "$v"; then
             note warn "verify of the newest release has not ended yet ($v)"
         elif [[ $v != success && $v != none ]]; then
             note FAIL "verify of the newest release ended with $v"
@@ -510,21 +542,36 @@ check_health() {
             note FAIL "the last weekly secret scan ran $(days "${v:0:10}" "$today") days ago"
         fi
     fi
-    while IFS=$'\t' read -r number created; do
-        [[ -n $number ]] || continue
-        v=$(days "$created" "$today")
-        (( v <= 14 )) || note warn "Dependabot #$number is open $v days"
-    done < <(ghr api --paginate "repos/$s/pulls?state=open&per_page=100" --jq "$JQ_DEPENDABOT" 2> /dev/null || true)
-    while IFS= read -r v; do
-        [[ -z $v ]] || note warn "draft $v waits for Publish"
-    done < <(ghr api --paginate "repos/$s/releases?per_page=100" --jq "$JQ_DRAFTS" 2> /dev/null || true)
+    if gh_to "$tmp/$r.open" api --paginate "repos/$s/pulls?state=open&per_page=100" --jq "$JQ_DEPENDABOT"; then
+        while IFS=$'\t' read -r number created; do
+            [[ -n $number ]] || continue
+            v=$(days "$created" "$today")
+            (( v <= 14 )) || note warn "Dependabot #$number is open $v days"
+        done < "$tmp/$r.open"
+    else
+        note FAIL "cannot read the open pull requests"
+    fi
+    if gh_to "$tmp/$r.drafts" api --paginate "repos/$s/releases?per_page=100" --jq "$JQ_DRAFTS"; then
+        while IFS= read -r v; do
+            [[ -z $v ]] || note warn "draft $v waits for Publish"
+        done < "$tmp/$r.drafts"
+    else
+        note FAIL "cannot read the releases"
+    fi
     emit "$r" health "the last runs on main are green"
 }
 
 check_history() {
-    local r=$1 s=$owner/$1 since rows sha login verified merged direct='' unknown='' strict=1
-    since=$(ghr api --paginate "repos/$s/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" \
-        --jq "$JQ_DATES" 2> /dev/null | tail -n 1) || since=''
+    local r=$1 s=$owner/$1 since='' rows sha login verified merged direct='' unknown='' strict=1 rc=0
+    # GitHub answers 404 when there is no branch main: then nothing has been adopted.
+    gh_to "$tmp/$r.adoption" api --paginate \
+        "repos/$s/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES" || rc=$?
+    if (( rc == 1 )); then
+        note FAIL "cannot read the commits of main"
+        emit "$r" history ""
+        return
+    fi
+    (( rc == 4 )) || since=$(tail -n 1 "$tmp/$r.adoption")
     if [[ -z $since ]]; then
         emit "$r" history "not adopted yet"
         return
@@ -618,7 +665,10 @@ check_sweep() {
             if git -C "$mirror" cat-file -e "$sha^{commit}" 2> /dev/null; then seen+=("$sha"); fi
         done < "$seenf"
     fi
-    git -C "$mirror" for-each-ref --format='%(refname) %(objectname)' refs/heads refs/tags > "$tmp/$r.refs"
+    # GitHub deletes a branch at its merge but keeps refs/pull/N/head, so a pull request's commits
+    # stay public. refs/pull/N/merge is GitHub's own merge of that head into main.
+    git -C "$mirror" for-each-ref --format='%(refname) %(objectname)' refs/heads refs/tags 'refs/pull/*/head' \
+        > "$tmp/$r.refs"
     while read -r ref sha; do
         if [[ -f $seenf ]] && grep -q -x -F "$ref $sha" "$seenf"; then continue; fi
         refs=$((refs + 1))
@@ -634,6 +684,12 @@ check_sweep() {
         done <<< "$kinds"
         seen+=("$sha")
     done < "$tmp/$r.refs"
+    if ! gh_to "$tmp/$r.prs" api --paginate "repos/$s/pulls?state=all&sort=updated&direction=desc&per_page=100" \
+        --jq "$JQ_PRS"; then
+        note FAIL "cannot read the pull requests"
+        errors=$((errors + 1))
+        : > "$tmp/$r.prs"
+    fi
     while IFS=$'\t' read -r number updated; do
         [[ -n $number ]] || continue
         [[ -z $since || $updated > $since ]] || continue
@@ -651,10 +707,15 @@ check_sweep() {
         while IFS= read -r k; do
             if [[ -n $k ]]; then printf '%s #%s %s\n' "$r" "$number" "$k"; found=$((found + 1)); fi
         done <<< "$kinds"
-    done < <(ghr api --paginate "repos/$s/pulls?state=all&sort=updated&direction=desc&per_page=100" --jq "$JQ_PRS" 2> /dev/null || true)
+    done < "$tmp/$r.prs"
     # A release's notes can change after the publish without a date that shows it. So every
     # release's text is read, and scanned when its SHA-256 differs from the last run's.
     : > "$tmp/$r.notes"
+    if ! gh_to "$tmp/$r.releases" api --paginate "repos/$s/releases?per_page=100" --jq "$JQ_RELEASES"; then
+        note FAIL "cannot read the releases"
+        errors=$((errors + 1))
+        : > "$tmp/$r.releases"
+    fi
     while IFS=$'\t' read -r id tag; do
         [[ -n $id ]] || continue
         if ! ghr api "repos/$s/releases/$id" --jq "$JQ_RELEASE_TEXT" > "$tmp/text" 2> /dev/null; then
@@ -674,7 +735,7 @@ check_sweep() {
         while IFS= read -r k; do
             if [[ -n $k ]]; then printf '%s %s %s\n' "$r" "$tag" "$k"; found=$((found + 1)); fi
         done <<< "$kinds"
-    done < <(ghr api --paginate "repos/$s/releases?per_page=100" --jq "$JQ_RELEASES" 2> /dev/null || true)
+    done < "$tmp/$r.releases"
     (( found == 0 )) || note FAIL "$found finding(s)"
     # Progress is saved only when every ref and text was read and scanned, so a run that failed
     # anywhere scans the same again next time; findings are reported, and do not hold it back.
@@ -701,8 +762,15 @@ tag_commit() {
 
 check_seal() {
     local r=$1 s=$owner/$1 ref type sha v otype osha subject commit tag published author newest='' when=''
-    local hours state=$sweep/$1.seals mirror=$sweep/$1.git errors=0
-    if ! fetch "$s" .github/standard.conf "$tmp/$r.conf" || ! grep -q -x 'SEAL=yes' "$tmp/$r.conf"; then
+    local hours state=$sweep/$1.seals mirror=$sweep/$1.git errors=0 rc=0
+    # Without its config the run cannot tell whether the repository seals; a 404 means it has none.
+    gh_to "$tmp/$r.conf" api -H "$RAW" "repos/$s/contents/.github/standard.conf?ref=main" || rc=$?
+    if (( rc == 1 )); then
+        note FAIL "cannot read .github/standard.conf"
+        emit "$r" seal ""
+        return
+    fi
+    if (( rc == 4 )) || ! grep -q -x 'SEAL=yes' "$tmp/$r.conf"; then
         return 0
     fi
     if ! ghr api --paginate "repos/$s/git/matching-refs/tags/seal/v" --jq "$JQ_REFS" 2> /dev/null |
@@ -788,25 +856,35 @@ check_seal() {
     if [[ -n $newest ]]; then emit "$r" seal "$newest is sealed"; else emit "$r" seal "no release yet"; fi
 }
 
+# Warn when the repository $2 has had a release newer than the version $3 for 14 days, by the
+# name $1. False when its newest release cannot be read; a 404 means it has no release at all.
+pin_lag() {
+    local rc=0 tag published
+    gh_to "$tmp/latest" api "repos/$2/releases/latest" --jq "$JQ_LATEST" || rc=$?
+    (( rc != 4 )) || return 0
+    (( rc == 0 )) || return 1
+    IFS=$'\t' read -r tag published < "$tmp/latest" || return 0
+    if newer "$tag" "$3" && [[ -n $published ]] && (( $(days "$published" "$today") >= 14 )); then
+        note warn "$1 $tag is out"
+    fi
+}
+
 check_pins() {
-    local action version tag published tool repo hits
+    local action version tool repo hits no_advisories='' no_release=''
     while read -r action version; do
-        hits=$(ghr api "advisories?ecosystem=actions&affects=$action@$version" --jq "$JQ_GHSA" 2> /dev/null |
-            paste -s -d ' ' -) || hits=''
-        [[ -z $hits ]] || note FAIL "$action $version: $hits"
-        if IFS=$'\t' read -r tag published < <(ghr api "repos/$action/releases/latest" --jq "$JQ_LATEST" 2> /dev/null); then
-            if newer "$tag" "$version" && [[ -n $published ]] && (( $(days "$published" "$today") >= 14 )); then
-                note warn "$action $tag is out"
-            fi
+        if gh_to "$tmp/hits" api "advisories?ecosystem=actions&affects=$action@$version" --jq "$JQ_GHSA"; then
+            hits=$(paste -s -d ' ' - < "$tmp/hits")
+            [[ -z $hits ]] || note FAIL "$action $version: $hits"
+        else
+            no_advisories+=" $action"
         fi
+        pin_lag "$action" "$action" "$version" || no_release+=" $action"
     done < <(pinned_actions "$src")
     while read -r tool repo version; do
-        if IFS=$'\t' read -r tag published < <(ghr api "repos/$repo/releases/latest" --jq "$JQ_LATEST" 2> /dev/null); then
-            if newer "$tag" "$version" && [[ -n $published ]] && (( $(days "$published" "$today") >= 14 )); then
-                note warn "$tool $tag is out"
-            fi
-        fi
+        pin_lag "$tool" "$repo" "$version" || no_release+=" $tool"
     done < <(pinned_tools "$src")
+    [[ -z $no_advisories ]] || note FAIL "cannot read the advisories of:$no_advisories"
+    [[ -z $no_release ]] || note warn "cannot read the newest release of:$no_release"
     emit "${rs#*/}" pins "no advisory, and no newer release for 14 days"
 }
 

@@ -41,7 +41,7 @@ file    all      0132cc5fc1bca3d3aac0d3d32c93b797e07a0510  100755  .github/stand
 file    all      740269bdf3d9ac8a9879f435496d613eab940b8d  100755  .github/standard/tests/secret-scan.bats
 file    all      0707533aa51b653128298b5716c425a73c22db3f  100755  .github/standard/tests/standard-check.bats
 file    all      0dc7bf3a939fcbe91f4e89701b19d8374d0f9698  100755  .github/standard/tests/stub-bin/docker
-file    all      dad7a863872b9291df4d91ba0ca2a8e785ce2c6a  100755  .github/standard/tests/stub-bin/gh
+file    all      25aa0872f9584b3825761bb5082ad6f593e28b6f  100755  .github/standard/tests/stub-bin/gh
 file    all      b9229271396615e2fab9ef1720eeaac20a4bb26f  100755  .github/standard/tests/stub-bin/gitleaks
 file    all      95877a4329a990be6e474c67660b22b540dbb03c  100755  .github/standard/tests/workflows.bats
 file    all      39de340ba09f081d916372fd01c97a3180fdc62b  100644  .github/workflows/ci.yml

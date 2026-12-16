@@ -7,6 +7,22 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- The tests' `gh` stub prints a reply's `.err` file on stderr, so a test can give a call gh's
+  message for a 404
+
+### Fixed
+
+- `tools/status` fails or warns, instead of saying ok, when GitHub cannot give a list or answer
+  it needs: pull requests, releases, runs, the MANIFEST, the config, commits, advisories
+- A 404 stays an answer in `tools/status`: no release workflow, no MANIFEST, config or branch
+  main yet, or an action without releases
+- A sweep of `tools/status` that cannot read a list saves no progress, so its next run reads the
+  same pull request texts and release notes again
+- The sweep also scans `refs/pull/N/head`, which outlives its merged branch. Its first run scans
+  every earlier pull request's head once and may report old findings
+
 ## [2.1.0] - 2026-12-16
 
 ### Migration

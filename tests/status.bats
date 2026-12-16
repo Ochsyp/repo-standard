@@ -39,13 +39,20 @@ gh_key() {
     printf '%s\n' "$key"
 }
 
-# Make the gh call ARGS print stdin, and exit with RC when that is set.
+# Make the gh call ARGS print stdin, print ERR on stderr when that is set, and exit with RC when
+# that is set.
 gh_reply() {
     local key
     key=$(gh_key "$@")
     cat > "$STUB_GH/$key"
     if [[ -n ${RC:-} ]]; then printf '%s\n' "$RC" > "$STUB_GH/$key.rc"; else rm -f "$STUB_GH/$key.rc"; fi
+    if [[ -n ${ERR:-} ]]; then printf '%s\n' "$ERR" > "$STUB_GH/$key.err"; else rm -f "$STUB_GH/$key.err"; fi
 }
+
+# What gh prints on stderr when GitHub answers 404: the thing asked for does not exist.
+NOT_FOUND='gh: Not Found (HTTP 404)'
+# What gh prints on stderr when it cannot reach GitHub.
+OFFLINE='error connecting to api.github.com'
 
 # A MANIFEST of the standard X.Y.Z ($1) with one copy, the blob $2.
 manifest_of() {
@@ -80,8 +87,8 @@ repo_ok() {
         printf '2026-11-01T10:00:00Z\n' | gh_reply api --paginate "repos/$r/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES"
         : | gh_reply api --paginate "repos/$r/commits?sha=main&since=2026-11-01T10:00:00Z&per_page=100" --jq "$JQ_DIRECT"
     else
-        RC=1 gh_reply api "repos/$r/contents/.github/standard/MANIFEST?ref=main" --jq "$JQ_SHA" < /dev/null
-        RC=1 gh_reply api -H "$RAW" "repos/$r/contents/.github/standard.conf?ref=main" < /dev/null
+        RC=1 ERR=$NOT_FOUND gh_reply api "repos/$r/contents/.github/standard/MANIFEST?ref=main" --jq "$JQ_SHA" < /dev/null
+        RC=1 ERR=$NOT_FOUND gh_reply api -H "$RAW" "repos/$r/contents/.github/standard.conf?ref=main" < /dev/null
     fi
     printf '%s\ttrue\tfalse\tfalse\tPR_TITLE\tCOMMIT_MESSAGES\ttrue\tfalse\tenabled\tenabled\n' "$private" |
         gh_reply api "repos/$r" --jq "$JQ_REPO"
@@ -469,6 +476,60 @@ has_line() {
     has_line example health FAIL "the last weekly secret scan ran 39 days ago"
 }
 
+@test "health: a list of open pull requests that cannot be read is a FAIL, not ok" {
+    repo_ok example
+    RC=1 ERR=$OFFLINE gh_reply api --paginate "repos/$OWNER/example/pulls?state=open&per_page=100" --jq "$JQ_DEPENDABOT" < /dev/null
+    run_status --checks health example
+    [ "$status" -eq 1 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example health FAIL "cannot read the open pull requests"
+}
+
+@test "health: a list of releases that cannot be read is a FAIL, not ok" {
+    repo_ok example
+    RC=1 ERR=$OFFLINE gh_reply api --paginate "repos/$OWNER/example/releases?per_page=100" --jq "$JQ_DRAFTS" < /dev/null
+    run_status --checks health example
+    [ "$status" -eq 1 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example health FAIL "cannot read the releases"
+}
+
+# A repository without release.yml answers 404 for its runs: it has no verify run, which is no
+# fault. Any other failure leaves the verify run unknown.
+@test "health: release runs that cannot be read are a FAIL; a 404 means no release workflow" {
+    local w="repos/$OWNER/example/actions/workflows/release.yml/runs?event=release&per_page=1"
+    repo_ok example
+    RC=1 ERR=$NOT_FOUND gh_reply api "$w" --jq "$JQ_RUN" < /dev/null
+    run_status --checks health example
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example health ok
+    RC=1 ERR=$OFFLINE gh_reply api "$w" --jq "$JQ_RUN" < /dev/null
+    run_status --checks health example
+    [ "$status" -eq 1 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example health FAIL "cannot read the runs of release.yml"
+}
+
+# Only a 404 says that a repository has no MANIFEST on main; any other failure says nothing.
+@test "standard, health and history: a MANIFEST or commit list that cannot be read is a FAIL, not 'not adopted'" {
+    repo_ok example
+    RC=1 ERR=$OFFLINE gh_reply api "repos/$OWNER/example/contents/.github/standard/MANIFEST?ref=main" --jq "$JQ_SHA" < /dev/null
+    RC=1 ERR=$OFFLINE gh_reply api --paginate "repos/$OWNER/example/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES" < /dev/null
+    run_status --checks standard,health,history example
+    [ "$status" -eq 1 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example standard FAIL "cannot read the MANIFEST"
+    has_line example health FAIL "cannot read the MANIFEST"
+    has_line example history FAIL "cannot read the commits of main"
+    [[ $output != *"not adopted"* ]]
+}
+
+# GitHub answers 404 for the commits of a branch that does not exist: a repository whose default
+# branch is not main has not adopted.
+@test "history: a repository without main (404) is not adopted yet" {
+    ADOPTED=no repo_ok other
+    RC=1 ERR=$NOT_FOUND gh_reply api --paginate "repos/$OWNER/other/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES" < /dev/null
+    run_status --checks history other
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line other history ok "not adopted yet"
+}
+
 # A private repository has no ruleset, so a commit made in the browser straight on main is
 # GitHub's own and signed: there web-flow's commits need a merged pull request too.
 @test "history: in a private repository, web-flow's commits need a merged pull request too" {
@@ -648,6 +709,78 @@ has_line() {
     [[ $output != *"cannot read"* && $output != *"v1.0.0 denylist"* ]]
 }
 
+# A bare remote $BATS_TEST_TMPDIR/remotes/example.git with one clean commit on main, its work
+# tree $WORK, a denylist that holds forbidden-term-example, and empty lists of pull requests and
+# releases.
+sweep_remote() {
+    BARE=$BATS_TEST_TMPDIR/remotes/example.git WORK=$BATS_TEST_TMPDIR/work
+    git init -q --bare "$BARE"
+    git init -q -b main "$WORK"
+    git -C "$WORK" config user.name "Test User"
+    git -C "$WORK" config user.email test@example.invalid
+    printf 'clean\n' > "$WORK/a.txt"
+    git -C "$WORK" add a.txt
+    git -C "$WORK" -c core.hooksPath=no-hooks commit -q -m "chore: clean"
+    git -C "$WORK" -c core.hooksPath=no-hooks push -q "$BARE" main
+    mkdir -p "$XDG_CONFIG_HOME/git-privacy"
+    printf 'forbidden-term-example\n' > "$DENYLIST"
+    git config --global privacy.denylist "$DENYLIST"
+    : | gh_reply api --paginate "repos/$OWNER/example/pulls?state=all&sort=updated&direction=desc&per_page=100" --jq "$JQ_PRS"
+    : | gh_reply api --paginate "repos/$OWNER/example/releases?per_page=100" --jq "$JQ_RELEASES"
+}
+
+# Run the sweep of example into $BATS_TEST_TMPDIR/sweep at the time $1.
+run_sweep() {
+    run_status --checks sweep --sweep "$BATS_TEST_TMPDIR/sweep" --git-base "$BATS_TEST_TMPDIR/remotes" --now "$1" example
+}
+
+# A list that failed must not move the date: the pull request below was last updated before the
+# failed run, so a run that saved its date would never read it again.
+@test "sweep: a list of pull requests that cannot be read is a FAIL and saves no progress" {
+    local prs="repos/$OWNER/example/pulls?state=all&sort=updated&direction=desc&per_page=100"
+    sweep_remote
+    RC=1 ERR=$OFFLINE gh_reply api --paginate "$prs" --jq "$JQ_PRS" < /dev/null
+    run_sweep 2026-11-13T08:00:00Z
+    [ "$status" -eq 1 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    has_line example sweep FAIL "cannot read the pull requests"
+    [ ! -f "$BATS_TEST_TMPDIR/sweep/example.since" ]
+    printf '5\t2026-11-12T12:00:00Z\n' | gh_reply api --paginate "$prs" --jq "$JQ_PRS"
+    printf 'A title\nforbidden-term-example\n' | gh_reply api "repos/$OWNER/example/pulls/5" --jq "$JQ_PR_TEXT"
+    run_sweep 2026-11-14T08:00:00Z
+    [ "$status" -eq 1 ]
+    grep -q -x -F "example #5 denylist" <<< "$output"
+}
+
+@test "sweep: a list of releases that cannot be read is a FAIL and saves no progress" {
+    sweep_remote
+    RC=1 ERR=$OFFLINE gh_reply api --paginate "repos/$OWNER/example/releases?per_page=100" --jq "$JQ_RELEASES" < /dev/null
+    run_sweep 2026-11-13T08:00:00Z
+    [ "$status" -eq 1 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    has_line example sweep FAIL "cannot read the releases"
+    [ ! -f "$BATS_TEST_TMPDIR/sweep/example.since" ]
+    [ ! -f "$BATS_TEST_TMPDIR/sweep/example.notes" ]
+}
+
+# GitHub deletes a branch at its squash merge, but keeps refs/pull/N/head: a commit that only a
+# pull request's head holds stays public.
+@test "sweep: a commit that only a pull request's head holds is scanned, once" {
+    local sha
+    sweep_remote
+    git -C "$WORK" switch -q -c topic
+    printf 'forbidden-term-example\n' > "$WORK/b.txt"
+    git -C "$WORK" add b.txt
+    git -C "$WORK" -c core.hooksPath=no-hooks commit -q -m "chore: a leak"
+    git -C "$WORK" -c core.hooksPath=no-hooks push -q "$BARE" topic:refs/pull/5/head
+    sha=$(git -C "$WORK" rev-parse --short=7 HEAD)
+    run_sweep 2026-11-13T08:00:00Z
+    [ "$status" -eq 1 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    grep -q -x -F "example $sha denylist" <<< "$output"
+    has_line example sweep FAIL "1 finding(s)"
+    run_sweep 2026-11-14T08:00:00Z
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    has_line example sweep ok "0 ref(s)"
+}
+
 # Synthetic commits and tag objects of the seal tests.
 C100=$(printf '1%.0s' {1..40})
 C110=$(printf '2%.0s' {1..40})
@@ -669,6 +802,21 @@ seal_view() {
     printf 'commit\t%s\n' "$C110" | gh_reply api "repos/$r/git/ref/tags/v1.1.0" --jq "$JQ_OBJECT"
     printf 'commit\t%s\texample v1.0.0\n' "$C100" | gh_reply api "repos/$r/git/tags/$T100" --jq "$JQ_SEAL"
     printf 'commit\t%s\texample v1.1.0\n' "$C110" | gh_reply api "repos/$r/git/tags/$T110" --jq "$JQ_SEAL"
+}
+
+# Without the config the run cannot tell whether a repository seals. A 404 means it has none, so
+# it does not seal.
+@test "seal: a config that cannot be read is a FAIL; a 404 means the repository does not seal" {
+    local conf="repos/$OWNER/example/contents/.github/standard.conf?ref=main"
+    printf 'refs/tags/seal/v1.1.0\ttag\t%s\n' "$T110" | seal_view 2026-11-14T10:00:00Z
+    RC=1 ERR=$OFFLINE gh_reply api -H "$RAW" "$conf" < /dev/null
+    run_status --checks seal --now 2026-11-15T10:00:00Z example
+    [ "$status" -eq 1 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    has_line example seal FAIL "cannot read .github/standard.conf"
+    RC=1 ERR=$NOT_FOUND gh_reply api -H "$RAW" "$conf" < /dev/null
+    run_status --checks seal --now 2026-11-15T10:00:00Z example
+    [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
+    [ -z "$output" ]
 }
 
 @test "seal: the newest release of a SEAL=yes repository warns for 24 hours without its seal, then fails" {
@@ -805,6 +953,41 @@ seal_view() {
     has_line repo-standard pins FAIL "actions/checkout 7.0.1: GHSA-aaaa-bbbb-cccc"
     has_line repo-standard pins FAIL "actions/setup-python v7.2.0 is out"
     [[ $output != *"actions/attest v8.0.0"* ]]
+}
+
+# Every action and tool answers with no advisory and a release of its pinned version.
+pins_ok() {
+    local action version
+    while read -r action version; do
+        : | gh_reply api "advisories?ecosystem=actions&affects=$action@$version" --jq "$JQ_GHSA"
+        printf 'v%s\t2026-01-01\n' "$version" | gh_reply api "repos/$action/releases/latest" --jq "$JQ_LATEST"
+    done < <(pinned_actions "$SRC")
+    while read -r _ repo version; do
+        printf '%s\t2026-01-01\n' "$version" | gh_reply api "repos/$repo/releases/latest" --jq "$JQ_LATEST"
+    done < <(pinned_tools "$SRC")
+}
+
+@test "pins: advisories that cannot be read are a FAIL, not 'no advisory'" {
+    pins_ok
+    RC=1 ERR=$OFFLINE gh_reply api "advisories?ecosystem=actions&affects=actions/checkout@7.0.1" --jq "$JQ_GHSA" < /dev/null
+    run_status --checks pins
+    [ "$status" -eq 1 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line repo-standard pins FAIL "cannot read the advisories of: actions/checkout"
+}
+
+# An action that publishes tags but no release answers 404 for its latest release: nothing to
+# compare, which is no fault.
+@test "pins: a newest release that cannot be read warns; a 404 means the project has no release" {
+    pins_ok
+    RC=1 ERR=$NOT_FOUND gh_reply api "repos/actions/attest/releases/latest" --jq "$JQ_LATEST" < /dev/null
+    run_status --checks pins
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line repo-standard pins ok
+    RC=1 ERR=$OFFLINE gh_reply api "repos/actions/attest/releases/latest" --jq "$JQ_LATEST" < /dev/null
+    RC=1 ERR=$OFFLINE gh_reply api "repos/koalaman/shellcheck/releases/latest" --jq "$JQ_LATEST" < /dev/null
+    run_status --checks pins
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line repo-standard pins warn "cannot read the newest release of: actions/attest shellcheck"
 }
 
 @test "tokens: 30 days before the expiry a warning, after it a FAIL, and no line without dates" {
