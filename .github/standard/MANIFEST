@@ -1,6 +1,6 @@
-# Repository standard 2.0.0. Written by tools/manifest; never edit it.
+# Repository standard 2.1.0. Written by tools/manifest; never edit it.
 # type  profile  blob-id                                   mode    path[#block[@variant]]
-standard 2.0.0
+standard 2.1.0
 file    all      0c3c9c971991b2943b468bf94d911cfb6dd984c4  100755  .githooks/commit-msg
 file    all      97ac25c45051485071977ac3e676458cc9d2593b  100644  .githooks/lib.sh
 file    all      d5c698aa8c8da0560bb52304c8aafca57a0bf5c3  100755  .githooks/pre-commit
