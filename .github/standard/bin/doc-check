@@ -75,10 +75,10 @@ fi
 gitdir=$(git rev-parse --absolute-git-dir) || cant "cannot find the git folder"
 
 # scan OID DIR: the findings of the commit OID, or of the work tree when OID is empty, as lines
-# "FILE<tab>FIRST<tab>LAST<tab>CHECK<tab>TEXT" in DIR/found, where FIRST to LAST are the lines
-# that make the finding; and the DOC_CHECK of that config in DIR/mode. It runs in a subshell of
-# its own, so it is free to cd and to set what it needs. Its body is not indented, so that the
-# awk program keeps to 100 columns.
+# "FILE<tab>FIRST<tab>LAST<tab>CHECK<tab>TEXT<tab>WHOLE" in DIR/found, where FIRST to LAST are
+# the lines that make the finding and WHOLE is 1 for a finding of the whole file; and the
+# DOC_CHECK of that config in DIR/mode. It runs in a subshell of its own, so it is free to cd and
+# to set what it needs. Its body is not indented, so that the awk program keeps to 100 columns.
 scan() (
 oid=$1
 dir=$2

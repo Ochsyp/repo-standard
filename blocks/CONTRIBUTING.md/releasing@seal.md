@@ -5,7 +5,7 @@ seals it. `SECURITY.md`, Sealed releases, says what the seal is for.
 
 ```mermaid
 flowchart TD
-  A["release-prepare: pull request<br>chore/release-X.Y.Z"] --> B["Maintainer reviews<br>and squash-merges it"]
+  A["Pull request chore/release-X.Y.Z<br>with release-prepare's changes"] --> B["Maintainer reviews<br>and squash-merges it"]
   B --> C["release workflow: checks, build,<br>draft release vX.Y.Z"]
   C --> D{"Is the draft right?"}
   D -->|no| E["Fix pull request<br>fix/release-X.Y.Z-slug, rerun"]
