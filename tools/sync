@@ -533,11 +533,11 @@ list() {
     list "Changed blocks" "${changed_blocks[@]}"
     list "Removed files" "${removed[@]}"
     printf 'CHANGELOG line, under ### Changed:\n\n%s\n\n' "$line"
-    printf '## Phase\n\nnone\n\n## Release impact\n\nnone\n\n## Checks on the target\n\nnone\n\n'
+    printf '## Release impact\n\nnone\n\n## Checks on the target\n\nnone\n\n'
     printf '## Checklist\n\n'
     # The backticks are Markdown's, as in the pull request template.
     # shellcheck disable=SC2016
-    printf '%s\n' '- [ ] One phase or one change in this pull request' \
+    printf '%s\n' '- [ ] One change in this pull request' \
         '- [ ] `CHANGELOG.md` has an entry under Unreleased, unless this is a release pull request or' \
         '      the fix of a draft release' \
         '- [ ] The checks in CONTRIBUTING.md, Checks, pass, and no test was skipped (no-skips reads bats' \
