@@ -184,7 +184,8 @@ release_repo() {
     grep -q -x 'example-1.0.0/kept/' "$BATS_TEST_TMPDIR/list"
     grep -q -x 'example-1.0.0/kept/file.txt' "$BATS_TEST_TMPDIR/list"
     grep -q -x 'example-1.0.0/example-release.json' "$BATS_TEST_TMPDIR/list"
-    ! grep -q '^example-1.0.0/docs/' "$BATS_TEST_TMPDIR/list"
+    run grep '^example-1.0.0/docs/' "$BATS_TEST_TMPDIR/list"
+    [ "$status" -eq 1 ]
 }
 
 @test "release-build runs ci/release-build and ci/release-check, and holds the hook's SHA256SUMS to its assets" {
