@@ -49,6 +49,16 @@ block_names() {
     grep -q -F 'run sh .github/standard/bin/conf --check' "$T/standard.conf"
 }
 
+# The commented examples are what an adopter copies; with the hash taken away they must parse,
+# with kinds that the rule packs have.
+@test "the config template's PRIVACY examples parse once uncommented" {
+    local conf=$BATS_TEST_TMPDIR/standard.conf
+    sed -E 's/^# (PRIVACY_ALLOW|PRIVACY_HISTORY_ACCEPT)=/\1=/' "$T/standard.conf" > "$conf"
+    [ "$(grep -c -E '^(PRIVACY_ALLOW|PRIVACY_HISTORY_ACCEPT)=' "$conf")" -eq 2 ]
+    run --separate-stderr sh "$REPO_ROOT/.github/standard/bin/conf" --check "$conf"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+}
+
 @test "the CHANGELOG template passes release-meta with VERSION 0.0.0, before the first release" {
     mkdir -p "$BATS_TEST_TMPDIR/r"
     cp "$T/CHANGELOG.md" "$BATS_TEST_TMPDIR/r/CHANGELOG.md"
@@ -183,6 +193,32 @@ block_names() {
 
 # A new pin in install-tools needs no edit in a repository's own PowerShell stages: the starters
 # read the versions from the copied install-tools, as repo-standard's own ci/test.ps1 does.
+# Pester counts a test file that does not load as a failed container, not as a failed test, so
+# the starter must look at the whole result. A stand-in Pester module reports that case; the real
+# one needs no download for this.
+@test "the ci/test.ps1 starter fails when Pester reports a failed container, and passes a clean run" {
+    local dir=$BATS_TEST_TMPDIR/consumer modules=$BATS_TEST_TMPDIR/modules result
+    command -v pwsh > /dev/null 2>&1 || need command pwsh
+    mkdir -p "$dir/ci" "$dir/tests" "$dir/.github/standard/bin" "$modules/Pester/6.2.0"
+    cp "$T/ci/powershell/test.ps1" "$dir/ci/test.ps1"
+    cp "$REPO_ROOT/.github/standard/bin/install-tools" "$dir/.github/standard/bin/install-tools"
+    grep -q '^readonly PESTER_VERSION=6\.2\.0$' "$dir/.github/standard/bin/install-tools"
+    printf '%s\n' "@{ ModuleVersion = '6.2.0'; RootModule = 'Pester.psm1'; FunctionsToExport = @('Invoke-Pester') }" \
+        > "$modules/Pester/6.2.0/Pester.psd1"
+    for result in Failed Passed; do
+        printf '%s\n' 'function Invoke-Pester { param($Path, [switch]$PassThru, $Output)' \
+            "    [pscustomobject]@{ Result = '$result'; PassedCount = 1; FailedCount = 0; SkippedCount = 0;" \
+            '        NotRunCount = 0; InconclusiveCount = 0; FailedContainersCount = 0 } }' \
+            > "$modules/Pester/6.2.0/Pester.psm1"
+        run env PSModulePath="$modules" pwsh -NoProfile -NonInteractive -File "$dir/ci/test.ps1"
+        if [[ $result == Failed ]]; then
+            [ "$status" -ne 0 ] || { echo "a failed container passed" >&2; return 1; }
+        else
+            [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+        fi
+    done
+}
+
 @test "the PowerShell starters read their module versions from install-tools, and name none" {
     local f
     for f in "$T/ci/powershell/test.ps1" "$T/ci/powershell/lint.ps1"; do

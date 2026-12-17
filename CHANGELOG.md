@@ -7,6 +7,16 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- The config template's `PRIVACY_ALLOW` and `PRIVACY_HISTORY_ACCEPT` examples name the kind
+  `ipv4-private`; with `ipv4`, which no pack has, they did not parse once uncommented.
+- The `ci/test.ps1` starter fails when a test file does not load: Pester counts that as a failed
+  container, not a failed test. A repository that copied the starter can add the same check.
+- `standard-check` fails when its search for gitleaks' inline allow marker cannot run.
+- `install-tools` refuses a kept bats clone with changed files.
+- `tools/sync` checks that GitHub's tag names the clone's commit.
+
 ## [2.2.0] - 2026-12-16
 
 ### Migration

@@ -77,6 +77,9 @@ install_bats() {
     fi
     [[ $(git -C "$dir" rev-parse HEAD) == "$BATS_COMMIT" ]] ||
         fail "bats-core v$BATS_VERSION is not at the pinned commit"
+    # Outside Actions the folder is shared and kept, so a file changed in it would run as bats.
+    [[ -z $(git -C "$dir" status --porcelain --untracked-files=all) ]] ||
+        fail "bats-core v$BATS_VERSION in $dir has changes; remove that folder"
     # A small launcher, since bats finds its libexec next to its own script.
     printf '#!/bin/bash\nexec "%s/bin/bats" "$@"\n' "$dir" > "$bin/bats"
     chmod +x "$bin/bats"
