@@ -88,8 +88,10 @@ shell_files() {
 @test "no hook, tool, test or workflow of the standard runs unzip, zipinfo or zip" {
     local found
     local -a files
-    mapfile -t files < <(git -C "$REPO_ROOT" ls-files .githooks .github/standard/bin \
-        .github/standard/tests .github/workflows)
+    # The copied files only, from MANIFEST: a repository's own workflows may well run zip.
+    mapfile -t files < <(cd "$REPO_ROOT" && awk '$1 == "file" &&
+        $5 ~ /^(\.githooks\/|\.github\/standard\/(bin|tests)\/|\.github\/workflows\/)/ { print $5 }' \
+        .github/standard/MANIFEST | while IFS= read -r file; do [[ ! -f $file ]] || printf '%s\n' "$file"; done)
     [ ${#files[@]} -gt 10 ]
     found=$(cd "$REPO_ROOT" && grep -n -E \
         '(^|[;&|(`[:space:]])(unzip|zipinfo)([[:space:]]|$)|(^|[;&|(`[:space:]])zip[[:space:]]+-' \

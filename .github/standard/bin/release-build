@@ -281,7 +281,7 @@ list_archive() {
             # The offset, the packed size and the method say how an entry was packed, not what it
             # holds; so do bits 1 and 2 of the flags, deflate's level.
             LC_ALL=C awk -F '\t' '{
-                printf "made by system %d, version %d.%d\037flags 0x%04x\037modified %s\037CRC-32 %08x\037size %d\037internal attributes 0x%04x\037mode %o\037MS-DOS attributes 0x%04x\037extra field %s\037comment %s\n",
+                printf "made by system %d, version %d.%d\037flags 0x%04x\037modified %s\037CRC-32 %s\037size %s\037internal attributes 0x%04x\037mode %o\037MS-DOS attributes 0x%04x\037extra field %s\037comment %s\n",
                     int($8 / 256), int($8 % 256 / 10), $8 % 10, $4 - int($4 / 2) % 4 * 2, $9, $5, $7,
                     $10, int($11 / 65536), $11 % 65536, $12, $13
             }' "$dir/list" > "$dir/entries"

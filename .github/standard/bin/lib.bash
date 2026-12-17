@@ -23,7 +23,7 @@
 #                         error "cannot read ARCHIVE: REASON" when ARCHIVE cannot be read
 #   zip_list ZIP          print one line per entry of ZIP, from its central directory, with the
 #                         fields apart by tabs: name, offset of the local header, method, flags,
-#                         CRC-32, packed size, size, made by, modified (YYYY-MM-DD hh:mm:ss),
+#                         CRC-32 (8 hex digits), packed size, size, made by, modified (YYYY-MM-DD hh:mm:ss),
 #                         internal and external attributes, extra field and comment (both in
 #                         hex); then a last line "end COMMENT", the zip comment in hex. Status 2
 #                         after an error that says why when ZIP cannot be read
@@ -214,8 +214,10 @@ zip_list() {
                     name = name sprintf("%c", b[k])
                 }
                 t = u16(p + 12); d = u16(p + 14)
-                lines = lines sprintf("%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%04d-%02d-%02d %02d:%02d:%02d\t%d\t%d\t%s\t%s\n",
-                    name, u32(p + 42), u16(p + 10), u16(p + 8), u32(p + 16), u32(p + 20), u32(p + 24), u16(p + 4),
+                # %.0f, not %d: some awks print no number of 2^31 or more with %d.
+                lines = lines sprintf("%s\t%.0f\t%d\t%d\t%02x%02x%02x%02x\t%.0f\t%.0f\t%d\t%04d-%02d-%02d %02d:%02d:%02d\t%d\t%.0f\t%s\t%s\n",
+                    name, u32(p + 42), u16(p + 10), u16(p + 8), b[p + 19], b[p + 18], b[p + 17], b[p + 16],
+                    u32(p + 20), u32(p + 24), u16(p + 4),
                     1980 + int(d / 512), int(d / 32) % 16, d % 32, int(t / 2048), int(t / 32) % 64, t % 32 * 2,
                     u16(p + 36), u32(p + 38), hex(q, extra), hex(q + extra, note))
             }
@@ -265,7 +267,7 @@ zip_read() {
                 (( left > 0 )) || break
             done
         fi
-        zip_le "$crc" 4
+        zip_le $(( 16#$crc )) 4
         zip_le "$unpacked" 4
     } | gzip -dc 2> /dev/null && return 0
     error "cannot read ${zip##*/}: $name does not unpack to its CRC-32 and size"
