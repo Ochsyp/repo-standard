@@ -212,7 +212,7 @@ jobs:
       - name: Probe, temporary - what reads a zip in Git Bash
         run: |
           set +e +o pipefail
-          echo "image: ${ImageOS:-?} ${ImageVersion:-?}"
+          echo "runner os ${ImageOS:-?} version ${ImageVersion:-?}"
           git --version
           uname -a
           echo "PATH=$PATH"
