@@ -39,6 +39,9 @@ them in the job `standard`.
 `lint.bats` uses the ShellCheck on `PATH`, and notes when it is not the version CI runs. On Linux
 x86_64, `install-tools bats shellcheck` in the first line puts that version on `PATH` as well.
 
+`lint.bats` also holds every image in `ci/`, `.github/` and a root `Dockerfile` to its sha256
+digest; a `FROM` line may name `scratch` or an earlier stage.
+
 ## Rules
 
 The rules that the copies hold this repository to. Tools and their error messages point here.

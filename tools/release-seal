@@ -24,10 +24,10 @@
 # base to the release, newest first.
 # seal runs the checks again. When all pass, it signs the seal with git tag -s (gpg.format=ssh,
 # the key SIGNING_KEY names, no agent). It asks for the key's passphrase only through
-# release-seal-askpass beside this file (KDE's ksshaskpass outside Windows, the dialog on
+# release-seal-askpass beside this file (ksshaskpass outside Windows, the dialog on
 # Windows), or the program RELEASE_SEAL_ASKPASS names, set as ssh-keygen's SSH_ASKPASS with
-# SSH_ASKPASS_REQUIRE=force. An SSH_ASKPASS the session exports is ignored: KDE sets one for
-# every terminal, and it would show the key file. It then verifies the seal for the principal
+# SSH_ASKPASS_REQUIRE=force. An SSH_ASKPASS the session exports is ignored: a desktop may set one
+# for every terminal, and it would show the key file. It then verifies the seal for the principal
 # maintainer against ALLOWED_SIGNERS, pushes exactly refs/tags/seal/vX.Y.Z without force, and
 # reads it back from the remote. The mirror keeps a seal only once the remote has it, also when
 # the run is interrupted. The tag carries git's user.name and user.email as its tagger,

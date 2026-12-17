@@ -43,7 +43,7 @@ flowchart TD
      `./release-seal check --repo OWNER/NAME --version X.Y.Z`. Read what it prints: each check
      the tool ran, the release's commit and pull request, and the commits since the last seal.
      Then run the same line with `seal` in place of `check`, and type the passphrase of the
-     offline signing key into KDE's prompt.
+     offline signing key into the tool's passphrase prompt.
    - On Windows, double-click this repository's seal shortcut and check the same in the dialog.
      Click **Seal** and type the passphrase there.
 

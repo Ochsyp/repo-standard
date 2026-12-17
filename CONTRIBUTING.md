@@ -250,8 +250,8 @@ stand for the repository's owner and name, and `TAG-CLONE` for the folder of the
 1. A change brings the tests that prove it, and the MANIFEST rebuilt with `sh tools/manifest`.
    The tool reads the index, so stage the change first. It also rewrites the blocks in this
    repository's own documents from `blocks/`; stage what it names.
-2. No copy names the owner; CI checks it. Here the copies are the source, so under `ROLE=source`
-   pre-commit and rule 7 let a changed copy pass; rule 9 holds the `MANIFEST` instead.
+2. No copy names the owner, except `LICENSE`; CI checks it. The copies are the source here, so
+   under `ROLE=source` pre-commit and rule 7 let them change; rule 9 holds the `MANIFEST`.
 3. Changes collect on `main` until the next release (Releasing below). The kind of change sets
    the part of the version that rises:
 

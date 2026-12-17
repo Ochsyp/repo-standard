@@ -15,6 +15,9 @@ Each version is the GitHub release `vX.Y.Z`.
 - The pull request template, the workflow block and the texts of `release-prepare` and
   `tools/sync` no longer ask for a phase; `changelog-entry` no longer has a form for one. Old
   `(phase N)` lines still pass.
+- `lint.bats` also holds the `FROM` lines of a root `Dockerfile` to their sha256 digest: the one
+  check that gets stricter. Each finding names the file and the line. `scratch` and an earlier
+  stage pass, and an option such as `--platform` is skipped.
 
 ### Fixed
 
@@ -33,6 +36,14 @@ Each version is the GitHub release `vX.Y.Z`.
 - `standard-check` fails when its search for gitleaks' inline allow marker cannot run.
 - `install-tools` refuses a kept bats clone with changed files.
 - `tools/sync` checks that GitHub's tag names the clone's commit.
+- The README no longer says that `image` runs here, and CONTRIBUTING.md names `LICENSE` as the
+  one copy that names the owner.
+- SECURITY.md says that bats is checked by its tag's commit, not by SHA-256.
+- docs/maintainer.md says that the seal update checks for a release drafted by GitHub Actions.
+- `image.yml` says that the push builds again from the layers the smoke builds left, not "no cache".
+- repo-standard's release archive keeps `CONTRIBUTING.md`, which its README sends readers to.
+- The seal tool and its documents name the program `ksshaskpass`, not a desktop.
+- The pull request template's line on private data is two sentences, not one of 38 words.
 
 ## [2.2.0] - 2026-12-16
 

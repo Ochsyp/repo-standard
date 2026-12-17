@@ -55,8 +55,8 @@ PC:
 
 | | Linux | Windows |
 |---|---|---|
-| Needs | bash, git, ssh-keygen, a logged-in `gh` and KDE's `ksshaskpass` | Git for Windows (bash, git, ssh-keygen) and a logged-in `gh` |
-| Asks for the passphrase | in KDE's prompt, in the desktop session | in its own dialog |
+| Needs | bash, git, ssh-keygen, a logged-in `gh` and `ksshaskpass` | Git for Windows (bash, git, ssh-keygen) and a logged-in `gh` |
+| Asks for the passphrase | in `ksshaskpass`, in the desktop session | in its own dialog |
 | Starts | from a terminal, with no shortcut | from a shortcut per repository |
 
 The tool comes only from a published, immutable release, and every file is checked before it
@@ -154,8 +154,8 @@ FOLDER/release-seal update --repo OWNER/repo-standard --version X.Y.Z
 It stops at the first check that fails:
 
 - the three files in `FOLDER` are those of a release; if not, install by hand as above;
-- the release is published, immutable, drafted by the release workflow and newer, and its
-  commit is on `main`;
+- the release is published, immutable, drafted by GitHub Actions (`github-actions[bot]`) and
+  newer, and its commit is on `main`;
 - each commit on `main` since the installed release came from a merged pull request;
 - each new file is an asset of the release, the release workflow built it on `main` from that
   commit, and it equals its file in `tools/` at the tag.

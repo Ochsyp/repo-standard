@@ -30,7 +30,7 @@ flowchart LR
 | Path | What it is |
 |---|---|
 | `.githooks/` | the hooks, `privacy-scan`, `lib.sh` and the rule packs in `rules/` |
-| `.github/workflows/` | the four workflows `ci`, `secret-scan`, `release` and `image`, which also run here |
+| `.github/workflows/` | the four workflows `ci`, `secret-scan`, `release` and `image`; all but `image` run here |
 | `.github/standard/bin/` | `conf`, `standard-check`, `install-tools`, `run-stage`, `no-skips`, `pr-text`, `pr-title`, `changelog-entry`, `doc-check`, `secret-scan`, the release tools and their `lib.bash` |
 | `.github/standard/tests/` | the bats suites of the copied code, their `lib.bash` and the `gh`, `docker` and `gitleaks` stubs |
 | `.github/standard/actions.allow` | the actions the workflows may use |

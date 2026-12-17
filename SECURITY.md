@@ -13,9 +13,10 @@ then **Report a vulnerability**. Do not open a public issue.
 ## Trust model
 
 The standard trusts GitHub, the actions of `.github/standard/actions.allow` pinned by commit, and
-the tools that `install-tools` checks by version and SHA-256. It also trusts the container images
-that CI pulls by digest, from Docker Hub or AWS's public mirror of it. A repository takes a
-release of the standard only on the terms of CONTRIBUTING.md, Release contract.
+the tools that `install-tools` checks by version and SHA-256, bats by its tag's commit. It also
+trusts the container images that CI pulls by digest, from Docker Hub or AWS's public mirror of it.
+A repository takes a release of the standard only on the terms of CONTRIBUTING.md, Release
+contract.
 
 ## Known exposure
 
@@ -35,8 +36,8 @@ tool runs:
   installs only with that code; a first installation trusts the release.
 
 The tool itself:
-- asks the key's passphrase only in the prompt of `release-seal-askpass` (KDE's on Linux, its
-  own dialog on Windows), never in one the desktop session sets, with no ssh agent. Only
+- asks the key's passphrase only in the prompt of `release-seal-askpass` (`ksshaskpass` on Linux,
+  its own dialog on Windows), never in one the desktop session sets, with no ssh agent. Only
   `RELEASE_SEAL_ASKPASS`, set for one run, names another program; the tests use it;
 - fetches the repository it seals into mirrors of its own, where no hook runs and no file of a
   repository is run;

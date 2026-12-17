@@ -543,7 +543,7 @@ list() {
         '- [ ] The checks in CONTRIBUTING.md, Checks, pass, and no test was skipped (no-skips reads bats' \
         '      output only, so check the log of any other test stage)' \
         '- [ ] No private data in the change, the title, this text or the branch name: no personal names,' \
-        '      paths, host names, addresses, hardware or VM identifiers, real logs or secrets; examples' \
+        '      paths, host names, addresses, hardware or VM identifiers, real logs or secrets. Examples' \
         '      use the synthetic values in CONTRIBUTING.md, Test data' '' \
         'CONTRIBUTING.md describes the workflow.'
 } > "$tmp/text"
