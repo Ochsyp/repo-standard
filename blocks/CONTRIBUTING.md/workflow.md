@@ -3,8 +3,7 @@
 Every change reaches `main` through a pull request that the maintainer reviews and merges. This
 holds for the maintainer too.
 
-1. Branch from an up-to-date `main`: `phase/<n>-<slug>` for a phase of the plan, or `fix/`,
-   `feat/`, `docs/` or `chore/` plus a short slug.
+1. Branch from an up-to-date `main`: `fix/`, `feat/`, `docs/` or `chore/` plus a short slug.
 2. Write commit messages and the pull request title as Conventional Commits (`feat:`, `fix:`,
    `docs:`, `chore:`, `ci:`, `test:`, `refactor:`).
 3. Add a line under `## [Unreleased]` in `CHANGELOG.md`. Three kinds of pull request add none
@@ -20,7 +19,6 @@ holds for the maintainer too.
 5. Push the branch and open a pull request against `main`. Before every `gh pr create` and
    `gh pr edit`, run `.github/standard/bin/pr-text` on the title and the body. It refuses
    denylist terms and rule pack hits, and never prints them.
-6. Start the next phase only after the pull request is merged.
 
 One pull request holds one change.
 

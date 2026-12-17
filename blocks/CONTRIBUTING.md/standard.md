@@ -28,13 +28,3 @@ Some changes need a branch of their own kind:
 |---|---|
 | switches `VISIBILITY` or `SEAL`, or moves off `RELEASE_KIND=legacy` | a `chore/standard-*` branch, since it changes blocks or copies |
 | loosens a check by rule 10 in `.github/standard/README.md`, such as a switch to `RELEASE_KIND=legacy` | a `chore/privacy-*` branch, in a pull request of its own |
-
-When a private repository goes public, it does so in this order:
-
-1. A pull request sets `VISIBILITY=public`, and a sync writes the public block texts into it.
-2. The maintainer switches the repository to public on GitHub, and turns on the security settings
-   and the ruleset that those texts promise.
-3. A new commit on that branch reruns its checks. A rerun from the Actions page keeps the old
-   private flag.
-4. That pull request merges before anything else. Until it does, `main` says private while GitHub
-   says public, and both CI on `main` and the maintainer's audit fail.

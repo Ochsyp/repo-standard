@@ -43,5 +43,5 @@ flowchart TD
    clients and updaters ignore it, and ship X.Y.Z+1. For a container image, the tick also moves
    `latest` back.
 
-No one creates a release tag by hand, and no script or automation publishes a release, or edits
-or deletes a published one.
+No one creates a release tag by hand, and no script or automation edits or deletes a published
+release.

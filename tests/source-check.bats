@@ -3,7 +3,7 @@
 # exist: standard-check with ROLE=source, the blocks of this repository's own documents (the
 # check, the hook and tools/manifest's rewrite), every rule pack over this repository's whole
 # tree, the packs its own config names and pre-commit under them, and the order in which the
-# standard block tells a repository to go public.
+# standard's README tells a private repository to go public.
 # The vendored suites run in every repository of the standard and must not need these paths.
 
 # The sh -c scripts are single-quoted, and bats runs each test in a subshell, both on purpose.
@@ -61,13 +61,13 @@ copy_own_tree() {
     [[ $stderr == *"CONTRIBUTING.md#workflow: the block differs from blocks/; run sh tools/manifest"* ]]
 }
 
-@test "the standard block gives the order for going public: pull request, switch, commit, merge" {
+@test "the standard's README gives the order for going public: pull request, switch, commit, merge" {
     # The pull request that sets VISIBILITY=public fails standard-check until GitHub says public.
     # Only these tokens are checked, in order, so the wording around them may change.
     local text
-    text=$(tr '\n' ' ' < "$REPO_ROOT/blocks/CONTRIBUTING.md/standard.md")
-    [[ $text == *'VISIBILITY=public'*'on GitHub'*'settings'*'new commit'*'merges'* ]] ||
-        { echo "blocks/CONTRIBUTING.md/standard.md does not give that order" >&2; return 1; }
+    text=$(tr '\n' ' ' < "$REPO_ROOT/.github/standard/README.md")
+    [[ $text == *'goes public in this order'*'VISIBILITY=public'*'on GitHub'*'settings'*'new commit'*'merges'* ]] ||
+        { echo ".github/standard/README.md does not give that order" >&2; return 1; }
 }
 
 @test "repo-standard's whole tree passes every rule pack" {
