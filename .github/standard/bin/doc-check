@@ -346,6 +346,8 @@ function plain_code(s) {
 function codes(s, ln,    t, r, w, found) {
     if (ck !~ /^(readme|security|docs|page|blocksec|changelog)$/) return
     t = plain(s)
+    # A bare address is no prose: a path such as /r2-tool/ in it is no code.
+    gsub(/[A-Za-z][A-Za-z0-9+.-]*:\/\/[^ \t<>)]*/, "URL", t)
     found = ""
     r = t
     while (match(r, /(^|[^A-Za-z0-9_])[rdci][0-9]+([^A-Za-z0-9_]|$)/)) {

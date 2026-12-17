@@ -15,7 +15,7 @@ file    all      01191cef10a319248b4144cb3011a58e28604e99  100644  .github/stand
 file    all      a29ad273f519ed29d86dd3c3af12f93517b9edba  100644  .github/standard/actions.allow
 file    all      95d7d813eaad4cf4e931ce49a01acd80a209273b  100755  .github/standard/bin/changelog-entry
 file    all      fc72751d21e1839a5a02e764ae8dd5b67bfe97dd  100755  .github/standard/bin/conf
-file    all      f404bd701385f0018cdaa0fac3e22f6a55bd9353  100755  .github/standard/bin/doc-check
+file    all      78d73c88a078a78de20dbc7a75820f4557f91b6f  100755  .github/standard/bin/doc-check
 file    all      fc6528e1b51fa039c18f6d2ce83b53c47077535f  100755  .github/standard/bin/install-tools
 file    all      ec4f1d25f6b0df490319a8ee9672df84dfc87bd8  100644  .github/standard/bin/lib.bash
 file    all      896c9969b818ba9bdbb300858c3fe95058849a25  100755  .github/standard/bin/no-skips
@@ -31,7 +31,7 @@ file    all      9014ed95df1a083e724d091582b6a3acd24f2ec7  100755  .github/stand
 file    all      7c96f4aacb3b0d8cddd410079e9778fa9ac166b4  100755  .github/standard/bin/secret-scan
 file    all      7b4e085b86bdded41a99df303c70074db80340b4  100755  .github/standard/bin/standard-check
 file    all      38307ea4c8afaec8fa04fc8b955ac82d54402619  100755  .github/standard/tests/conf.bats
-file    all      699600415e8c11ca99759e265012f0e4ddd85e89  100755  .github/standard/tests/doc-check.bats
+file    all      c6b9cdc9f163b611fb73a2b7cd07ba87d3845c23  100755  .github/standard/tests/doc-check.bats
 file    all      cb48ddddd4efea4211d8e3f8455b8e98ed2270da  100755  .github/standard/tests/hooks.bats
 file    all      ddd698123db666dae457556c422a77ead95d1fed  100644  .github/standard/tests/lib.bash
 file    all      d919ec340b97f5b3aa23cfa03c033ed6d7cedcb1  100755  .github/standard/tests/lint.bats
@@ -59,7 +59,7 @@ block   public   3e0f3866a06dc925309211c336517a96ea5d0569  -       CONTRIBUTING.
 block   release  74ffd7d47c26a67f807477c6a55a4675179b0ca6  -       CONTRIBUTING.md#releasing
 block   seal     6679ce5c2e2d344922b292e35f47749a405a7c1b  -       CONTRIBUTING.md#releasing@seal
 block   all      83ccf3378da28075a01cdf3430aa39e6693ea3b4  -       CONTRIBUTING.md#standard
-block   all      9f925068a6e62aefa4d16cd531cf202e6dcfae92  -       CONTRIBUTING.md#workflow
+block   all      39f4669f08418edffa6c0428ae2d4ec6eec39a12  -       CONTRIBUTING.md#workflow
 block   private  c380b22875564b9f11f23ef09bacdf87b1b76b04  -       SECURITY.md#automated-checks@private
 block   public   81ad19f8acee5a5f4db8309c167b909ec70f50f4  -       SECURITY.md#automated-checks@public
 block   private  c828e6428c3280d2da931787c7880ebadfd14b54  -       SECURITY.md#reporting@private

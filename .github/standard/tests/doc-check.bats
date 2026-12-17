@@ -394,7 +394,8 @@ EOF
     printf '%s\n' '# Page' '' 'As d7 said.' '' 'See c5.' '' 'From i14.' '' 'We chose Q2 = A.' '' \
         'Also D3=B here.' '' 'Built for i386 and i686, in c99 and c11.' '' \
         'A4 paper, a C4 envelope, the D4 key, an R2 bucket.' '' 'The i18n files and r2d2.' '' \
-        'Set `c5` to `Q2 = A`, then `i14`.' '' 'D1 is the first drive, d is a letter.' | put docs/page.md
+        'Set `c5` to `Q2 = A`, then `i14`.' '' 'D1 is the first drive, d is a letter.' '' \
+        'See https://example.invalid/r2-tool/c5 for it.' | put docs/page.md
     run_check
     has docs/page.md 3 internal-code '"d7" is an internal code'
     has docs/page.md 5 internal-code '"c5"'
