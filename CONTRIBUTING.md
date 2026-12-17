@@ -326,7 +326,8 @@ A release `vX.Y.Z` holds:
 - `SHA256SUMS`.
 
 `tools/sync` takes a release only when it is published and immutable, GitHub's tag names the
-clone's commit, and its MANIFEST equals the release's `MANIFEST` asset. `tools/status` compares each repository's MANIFEST with that asset.
+clone's commit, and its MANIFEST equals the release's `MANIFEST` asset. `tools/status` compares
+each repository's MANIFEST with that asset.
 
 `docs/maintainer.md`, The seal tool, says how the maintainer installs and updates the seal tool.
 

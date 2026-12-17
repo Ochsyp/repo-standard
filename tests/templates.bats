@@ -191,8 +191,6 @@ block_names() {
     grep -q -x '  "verified_allowed": false,' "$T/github/selected-actions.json"
 }
 
-# A new pin in install-tools needs no edit in a repository's own PowerShell stages: the starters
-# read the versions from the copied install-tools, as repo-standard's own ci/test.ps1 does.
 # Pester counts a test file that does not load as a failed container, not as a failed test, so
 # the starter must look at the whole result. A stand-in Pester module reports that case; the real
 # one needs no download for this.
@@ -219,6 +217,8 @@ block_names() {
     done
 }
 
+# A new pin in install-tools needs no edit in a repository's own PowerShell stages: the starters
+# read the versions from the copied install-tools, as repo-standard's own ci/test.ps1 does.
 @test "the PowerShell starters read their module versions from install-tools, and name none" {
     local f
     for f in "$T/ci/powershell/test.ps1" "$T/ci/powershell/lint.ps1"; do
