@@ -168,6 +168,9 @@ of its version:
 
 So a `ci/release-build` that packs a list of its own adds `VERSION` to it.
 
+The tools read a zip with `unzip`. Git Bash has had none since 2026, so on Windows they use
+Windows' own `tar.exe`. `release-build --compare` of a zip needs `unzip`, so it runs on Linux.
+
 ### Documents
 
 `docs/writing.md` holds the writing rules, and `bin/doc-check` checks the documents against them.

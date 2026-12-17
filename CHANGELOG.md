@@ -7,6 +7,17 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- A zip release's dry run failed on Windows with "the archive holds no …/VERSION": Git for
+  Windows dropped `unzip`. `lib.bash` now reads a zip there with Windows' own `tar.exe`.
+- `release-build` and `release-verify` say "the archive holds no FILE" only when the archive reads
+  and lacks FILE; otherwise "cannot read ARCHIVE:" and the reason.
+- `release-build --compare` of a zip says that it needs `unzip` where there is none.
+- The Windows test job reads a real zip, so a program the release tools need that leaves Git
+  Bash fails CI.
+- The `release` workflow's dry run also runs when `lib.bash` or `conf` changes.
+
 ## [2.2.0] - 2026-12-16
 
 ### Migration
