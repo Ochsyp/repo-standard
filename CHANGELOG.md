@@ -18,7 +18,7 @@ Each version is the GitHub release `vX.Y.Z`.
 - The workflow block names no phase branches and no next phase any more
 - The steps for making a private repository public move from CONTRIBUTING's standard block to
   `.github/standard/README.md`, Sync, so a repository created public does not carry them
-- SECURITY's Automated checks promise built, attested and verified releases only where
+- SECURITY's Automated checks say what the release workflow does only where
   `.github/standard.conf` does not set `RELEASE_KIND=legacy`
 - `docs/writing.md` says that a short repository layout, one line per folder, stays in the
   README, and describes internal codes in words instead of examples
@@ -31,7 +31,7 @@ Each version is the GitHub release `vX.Y.Z`.
 - A release archive no longer holds an empty folder, such as `docs/` when export-ignore keeps out
   its only file
 - `doc-check --changed` no longer counts a length finding as the branch's when only its numbers
-  changed, as after a sync that grows a block of an over-long README
+  changed, as after a sync that grows a block of an over-long README. The full check lists it
 - A comment line in `.githooks/lib.sh` is no longer wider than 100 columns
 
 ## [2.2.1] - 2026-12-17

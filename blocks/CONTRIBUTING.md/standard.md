@@ -28,3 +28,5 @@ Some changes need a branch of their own kind:
 |---|---|
 | switches `VISIBILITY` or `SEAL`, or moves off `RELEASE_KIND=legacy` | a `chore/standard-*` branch, since it changes blocks or copies |
 | loosens a check by rule 10 in `.github/standard/README.md`, such as a switch to `RELEASE_KIND=legacy` | a `chore/privacy-*` branch, in a pull request of its own |
+
+`.github/standard/README.md`, Sync, gives the order of the steps when `VISIBILITY` switches.

@@ -172,7 +172,7 @@ The Licence section is needed only where the repository has a `LICENSE` file.
 | CONTRIBUTING, without the standard's blocks | 200 lines | move the rest to docs/ |
 | SECURITY, without the standard's blocks | 120 lines | cut, or link to the README |
 | a docs page | 400 lines, with an overview at the top | split it |
-| a runbook, such as a setup or a migration, marked with the line `<!-- doc-check: runbook -->` | no limit; a map and a progress list at the top | — |
+| a docs page that is a runbook, such as a setup or a migration, marked with the line `<!-- doc-check: runbook -->` | no limit; a map and a progress list at the top | — |
 | a new CHANGELOG bullet | 3 lines | link to the README section |
 
 What moves out of a README, and what is deleted:
@@ -246,7 +246,8 @@ is the branch's when:
 
 A finding of the whole file, as a length budget, is the branch's only when the merge base lacks
 it, as when the file goes over its budget. Its numbers do not count, so a sync that rewrites or
-grows a block of an over-long file brings none.
+grows a block of an over-long file brings none. A branch that makes such a file longer still is
+not shown it either; `doc-check` without `--changed` lists it.
 
 A moved or renamed document counts as new, with all its findings. The output ends with how many
 older findings it hides; `doc-check` without `--changed` lists them all. Without a merge base, or
