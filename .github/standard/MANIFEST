@@ -11,7 +11,7 @@ file    all      0cbb587f8e8aea0fff4b1e61d129f1ccf7ebaacd  100644  .githooks/rul
 file    all      4a58f0f9a3fb9ce5db8f1413e9755e402ddcddb4  100644  .githooks/rules/disk
 file    all      a34753f7f764dd463fe795f388a243da0b1fcf91  100644  .githooks/rules/vm
 file    all      2c84449cc2bcd59e65ff593c4628eb56a261e1a3  100644  .github/pull_request_template.md
-file    all      4af0f11a146e2ff056642fc8a89b1eff28674dc5  100644  .github/standard/README.md
+file    all      f1d41fad8e24f4da8150f732d3296dd8591731f0  100644  .github/standard/README.md
 file    all      a29ad273f519ed29d86dd3c3af12f93517b9edba  100644  .github/standard/actions.allow
 file    all      6d4da1fdd607f3bf9fa007be55a7932deff01f60  100755  .github/standard/bin/changelog-entry
 file    all      fc72751d21e1839a5a02e764ae8dd5b67bfe97dd  100755  .github/standard/bin/conf
@@ -34,7 +34,7 @@ file    all      38307ea4c8afaec8fa04fc8b955ac82d54402619  100755  .github/stand
 file    all      a8473a3e8970d69d46c8f412cfeee0cfca3711a2  100755  .github/standard/tests/doc-check.bats
 file    all      cb48ddddd4efea4211d8e3f8455b8e98ed2270da  100755  .github/standard/tests/hooks.bats
 file    all      ddd698123db666dae457556c422a77ead95d1fed  100644  .github/standard/tests/lib.bash
-file    all      d919ec340b97f5b3aa23cfa03c033ed6d7cedcb1  100755  .github/standard/tests/lint.bats
+file    all      53fd5715112adad06559df21f7ebefd49228e452  100755  .github/standard/tests/lint.bats
 file    all      94cf502b2a142c99c4667ada680e03923768f9f6  100755  .github/standard/tests/privacy-scan.bats
 file    all      43ecb760af6c408d796f120d308d546bde7e5cae  100755  .github/standard/tests/release-meta.bats
 file    all      1e67d8328ffd4b4be33adc27e650b0fd8e6de90e  100755  .github/standard/tests/release-tools.bats
