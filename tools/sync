@@ -94,6 +94,10 @@ state=$(gh api "repos/$slug/releases/tags/$tag" --jq '[.draft, .immutable] | @ts
 IFS=$'\t' read -r draft immutable <<< "$state"
 [[ $draft == false ]] || refuse "$tag is not a published release"
 [[ $immutable == true ]] || refuse "$tag is not immutable"
+# The clone's tag must be GitHub's: a tag moved in the clone would bring its files, the templates
+# too, which the MANIFEST asset does not cover.
+remote=$(gh api "repos/$slug/commits/$tag" --jq .sha) || refuse "cannot read the commit of $tag"
+[[ $remote == "$(git -C "$src" rev-parse HEAD)" ]] || refuse "the clone's $tag is not GitHub's $tag"
 mkdir "$tmp/asset"
 gh release download "$tag" -R "$slug" --pattern MANIFEST --dir "$tmp/asset" > /dev/null ||
     refuse "cannot download the MANIFEST asset of $tag"

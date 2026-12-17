@@ -42,6 +42,7 @@ setup() {
     mkdir -p "$STUB_GH/assets-v1.0.0"
     : > "$STUB_LOG"
     release_says false true
+    tag_says "$(git -C "$SRC" rev-parse 'v1.0.0^{commit}')"
     cp "$SRC/.github/standard/MANIFEST" "$STUB_GH/assets-v1.0.0/MANIFEST"
     unset GITHUB_REPOSITORY STUB_GH_READONLY
 }
@@ -52,6 +53,13 @@ release_says() {
     key=$(printf '%s ' api "repos/$SLUG/releases/tags/v1.0.0" --jq '[.draft, .immutable] | @tsv' |
         sed 's/[^A-Za-z0-9.-]\{1,\}/_/g')
     printf '%s\t%s\n' "$1" "$2" > "$STUB_GH/$key"
+}
+
+# Make the gh stub say GitHub's tag v1.0.0 points at the commit $1.
+tag_says() {
+    local key
+    key=$(printf '%s ' api "repos/$SLUG/commits/v1.0.0" --jq .sha | sed 's/[^A-Za-z0-9.-]\{1,\}/_/g')
+    printf '%s\n' "$1" > "$STUB_GH/$key"
 }
 
 # A new target repository at $TGT with the config lines given, and a README of its own,
@@ -160,6 +168,12 @@ block_of() {
     [ "$status" -eq 1 ]
     [[ $stderr == *"v1.0.0 is not immutable"* ]]
     release_says false true
+    # A tag moved in the clone, or on GitHub: the two must name the same commit.
+    tag_says 1111111111111111111111111111111111111111
+    run_sync --init --to "$TGT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"the clone's v1.0.0 is not GitHub's v1.0.0"* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
+    tag_says "$(git -C "$SRC" rev-parse HEAD)"
     printf 'other\n' > "$STUB_GH/assets-v1.0.0/MANIFEST"
     run_sync --init --to "$TGT"
     [ "$status" -eq 1 ]
@@ -178,6 +192,7 @@ block_of() {
     git -C "$SRC" rm -q --ignore-unmatch config/private-names
     git -C "$SRC" -c core.hooksPath=no-hooks commit -q --allow-empty -m "chore: no private-names list"
     git -C "$SRC" tag -f v1.0.0 > /dev/null
+    tag_says "$(git -C "$SRC" rev-parse HEAD)"
     [ ! -e "$SRC/config/private-names" ]
     run_sync --init --to "$TGT"
     [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
