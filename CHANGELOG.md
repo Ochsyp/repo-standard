@@ -7,6 +7,14 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- `doc-check` finds more internal numbers: `d`, `c` and `i` ones as it found `r` ones, and an
+  answer such as `Q2 = A`. It reads the new `CHANGELOG.md` lines too, which become the release
+  notes.
+- The pull request template, and the texts of `release-prepare` and `tools/sync`, no longer ask
+  for a phase; `changelog-entry` no longer has a form for one. Old `(phase N)` lines still pass.
+
 ## [2.2.0] - 2026-12-16
 
 ### Migration

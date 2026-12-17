@@ -110,6 +110,16 @@ block_names() {
     done
 }
 
+# A phase belongs to a plan that no public text explains; the pull request texts ask for none.
+@test "the pull request template and both tools that write a pull request text ask for no phase" {
+    local file
+    for file in .github/pull_request_template.md tools/sync .github/standard/bin/release-prepare; do
+        ! grep -n -i -e 'phase' "$REPO_ROOT/$file" || { printf '%s names a phase\n' "$file" >&2; return 1; }
+        grep -q -F -e 'One change in this pull request' "$REPO_ROOT/$file" ||
+            { printf '%s lacks the checklist line on one change\n' "$file" >&2; return 1; }
+    done
+}
+
 @test "the tests/helpers.bash template sources the standard's lib.bash and parses" {
     grep -q -F '/../.github/standard/tests/lib.bash' "$T/tests/helpers.bash"
     bash -n "$T/tests/helpers.bash"
