@@ -176,9 +176,10 @@ extract() {
         return 0
     fi
     # No such member: unzip ends with 11, and each tar says "Not found in archive", then that it
-    # fails for that.
+    # fails for that. tar.exe may name itself with a drive letter, so no line is anchored there.
+    # tar.exe also reads the name as a pattern; release names hold no [, * or ?.
     if (( status != 0 )) && [[ $reader != unzip || $status -eq 11 ]] && ! grep -q -v -E \
-        ': Not found in archive$|^[^:]*: (Exiting with failure status|Error exit delayed) |^caution: filename not matched: ' \
+        ': Not found in archive$|: (Exiting with failure status|Error exit delayed) |^caution: filename not matched: ' \
         <<< "$err"; then
         return 1
     fi

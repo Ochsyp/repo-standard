@@ -501,15 +501,18 @@ zip_repo() {
 }
 
 @test "zip: extract says which tool it lacks when it has no zip reader" {
-    local zip=$BATS_TEST_TMPDIR/example.zip
+    local zip=$BATS_TEST_TMPDIR/example.zip bin=$BATS_TEST_TMPDIR/bin
     zip_repo
     git -C "$REPO" archive --format=zip --prefix=example-1.0.0/ HEAD > "$zip"
-    # No PATH and no SYSTEMROOT: neither unzip nor Windows' tar.exe can be found.
-    run --separate-stderr env PATH=/nonexistent SYSTEMROOT= SystemRoot= "$BASH" -c \
+    # A PATH with uname only, and no SYSTEMROOT: neither unzip nor Windows' tar.exe is found.
+    mkdir -p "$bin"
+    ln -s "$(command -v uname)" "$bin/uname"
+    run --separate-stderr env PATH="$bin" SYSTEMROOT= SystemRoot= "$BASH" -c \
         '. "$1/.github/standard/bin/lib.bash" && extract "$2" example-1.0.0/VERSION' extract "$REPO_ROOT" "$zip"
     [ "$status" -eq 2 ]
-    [[ $stderr == *"cannot read example.zip: this host has neither unzip nor Windows' tar.exe"* ]] ||
+    [[ $stderr == *"cannot read example.zip: this host has neither unzip nor Windows' tar.exe" ]] ||
         { printf '%s\n' "$stderr" >&2; return 1; }
+    [[ $stderr != *"not found"* ]]
 }
 
 @test "zip: release-build builds and checks a zip release, and says when it cannot read it" {
