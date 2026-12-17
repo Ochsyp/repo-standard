@@ -93,7 +93,7 @@ CONTRIBUTING.md, Adopting a repository.
 | `standard-check` fails: the config switched `VISIBILITY` or `SEAL` without a sync | sync on `chore/standard-X.Y.Z` |
 | `standard-check` fails: a copy changed on a branch other than `chore/standard-*` | move the change there |
 | `tools/sync` refuses | Get it above says which clone it takes, and CONTRIBUTING.md, Release contract, which releases |
-| a hook refuses a commit on `main`, a changed copy or a file above `MAX_BLOB_KB` | commit on a branch, and change a copy only in repo-standard; CONTRIBUTING.md, Guard rails, lists what each hook refuses |
+| a hook refuses a commit on `main`, a changed copy or a file above `MAX_BLOB_KB` | commit on a branch, change a copy only in repo-standard, and keep a large file out of git; a raised `MAX_BLOB_KB` needs a `chore/privacy-*` pull request (`.github/standard/README.md`, Rules, rule 10) |
 | a hook refuses a private value | use the synthetic values of CONTRIBUTING.md, Test data |
 | `tools/status` says `FAIL` | fix what the reason names in that repository, then run it again |
 

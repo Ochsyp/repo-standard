@@ -10,8 +10,8 @@ worked on. None of it sits in a repository.
 ## Git setup
 
 The settings that CONTRIBUTING.md, Workflow and Guard rails, rely on sit in one file on the
-maintainer's machine. `PATH-TO` stands for a folder of that machine,
-`OWNER` for the GitHub account that owns the repositories, and `NAME` for one repository.
+maintainer's machine. `PATH-TO` stands for a folder of that machine, `OWNER` for the GitHub
+account that owns the repositories, and `NAME` for one repository.
 
 ```
 [core]
@@ -51,8 +51,7 @@ one includeIf line for the repository, and the number of denylist terms.
 The seal tool seals the releases of the repositories with `SEAL=yes`. A seal is a signed tag
 `seal/vX.Y.Z`; the maintainer's hosts install only a release that has one. Such a repository's
 CONTRIBUTING.md carries the sealing form of Releasing, whose step 4 says how to seal; this
-repository seals nothing. The tool runs on the maintainer's
-PC:
+repository seals nothing. The tool runs on the maintainer's PC:
 
 | | Linux | Windows |
 |---|---|---|

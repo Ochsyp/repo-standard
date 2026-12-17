@@ -26,8 +26,9 @@ publishes a release.
 
 The seal tool is code from this repository that runs with the offline release key. A stolen
 token of the maintainer's account could offer a changed tool. The first installation by hand and
-the tool's own update check it first; `docs/maintainer.md`, The seal tool, says what each check
-proves.
+the tool's own update check it first. They verify that each file is an asset that the release
+workflow built on `main`, and they report a commit that reached `main` without a pull request.
+`docs/maintainer.md`, The seal tool, says what each check proves.
 
 Those checks pass a change that was merged through a pull request with the maintainer's own
 account. Only reading how the three files changed catches it. The update prints that change
@@ -51,7 +52,7 @@ and pushes, as Known exposure says.
 
 ## Data that stays private
 
-The denylists are the private data; Automated checks, Hooks, says where they stay. The hooks and
+The denylists stay on the maintainer's machine, as Automated checks, Hooks, says. The hooks and
 the tools print places, counts and kinds, never a term or a matched value.
 
 <!-- standard:begin automated-checks -->
