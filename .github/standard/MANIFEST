@@ -37,7 +37,7 @@ file    all      ddd698123db666dae457556c422a77ead95d1fed  100644  .github/stand
 file    all      c0ee22603a46ec09e8a45621a22a65a4adcf2837  100755  .github/standard/tests/lint.bats
 file    all      94cf502b2a142c99c4667ada680e03923768f9f6  100755  .github/standard/tests/privacy-scan.bats
 file    all      1a2337f00fa1bca03e296d795b37062e2cdf2477  100755  .github/standard/tests/release-meta.bats
-file    all      64b6b729349a1082c9b5220fdc08a1190b0c42c2  100755  .github/standard/tests/release-tools.bats
+file    all      75a2986aab842f2a20facfc532629d5ceaf8fff4  100755  .github/standard/tests/release-tools.bats
 file    all      740269bdf3d9ac8a9879f435496d613eab940b8d  100755  .github/standard/tests/secret-scan.bats
 file    all      6fc929c15159df52d1737aaf71f4ccf344627d7b  100755  .github/standard/tests/standard-check.bats
 file    all      0dc7bf3a939fcbe91f4e89701b19d8374d0f9698  100755  .github/standard/tests/stub-bin/docker
