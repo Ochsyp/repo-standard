@@ -10,8 +10,8 @@ worked on. None of it sits in a repository.
 ## Git setup
 
 The settings that CONTRIBUTING.md, Workflow and Guard rails, rely on sit in one file on the
-maintainer's machine, never in a repository. `PATH-TO` stands for a folder of that machine,
-`OWNER` for the GitHub account that owns the repositories, and `NAME` for one repository.
+maintainer's machine. `PATH-TO` stands for a folder of that machine, `OWNER` for the GitHub
+account that owns the repositories, and `NAME` for one repository.
 
 ```
 [core]
@@ -49,9 +49,9 @@ one includeIf line for the repository, and the number of denylist terms.
 ## The seal tool
 
 The seal tool seals the releases of the repositories with `SEAL=yes`. A seal is a signed tag
-`seal/vX.Y.Z`; the maintainer's hosts install only a release that has one. Step 4 of Releasing,
-in the CONTRIBUTING.md of such a repository, says how to seal. The tool runs on the maintainer's
-PC:
+`seal/vX.Y.Z`; the maintainer's hosts install only a release that has one. Such a repository's
+CONTRIBUTING.md carries the sealing form of Releasing, whose step 4 says how to seal; this
+repository seals nothing. The tool runs on the maintainer's PC:
 
 | | Linux | Windows |
 |---|---|---|
@@ -161,8 +161,7 @@ It stops at the first check that fails:
   commit, and it equals its file in `tools/` at the tag.
 
 Then it prints the pull requests that changed the tool, the change of its three files, and a
-code. A `?` there stands for a control character or a byte outside ASCII, which could hide a
-line on the terminal; the three files hold none.
+code. A `?` there means what it means in step 4 of First installation.
 
 Read the change: it is the only check against a change merged with the maintainer's own
 account (SECURITY.md, Known exposure). The second call checks everything again and installs only

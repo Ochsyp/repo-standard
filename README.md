@@ -34,8 +34,8 @@ flowchart LR
 | `.github/standard/bin/` | `conf`, `standard-check`, `install-tools`, `run-stage`, `no-skips`, `pr-text`, `pr-title`, `changelog-entry`, `doc-check`, `secret-scan`, the release tools and their `lib.bash` |
 | `.github/standard/tests/` | the bats suites of the copied code, their `lib.bash` and the `gh`, `docker` and `gitleaks` stubs |
 | `.github/standard/actions.allow` | the actions the workflows may use |
-| `docs/writing.md` | the writing rules, which every repository gets as a copy |
-| `docs/maintainer.md` | the maintainer's git setup, and the seal tool's install and update; not copied |
+| `docs/writing.md` | the writing rules; every repository gets a copy |
+| `docs/maintainer.md` | the maintainer's own setup; not copied |
 | `blocks/` | the body of each block that repositories carry inside files of their own |
 | `templates/` | the starters of an adoption (CONTRIBUTING.md, Adopting a repository) |
 | `tools/` | the tools below, which run from here and are not copied |
@@ -53,11 +53,9 @@ and so does a server that checks pushed objects.
 
 The tools:
 
-- `tools/sync` and `tools/status`, which How it works and Use it describe; CONTRIBUTING.md,
-  Adopting a repository, has the first sync.
+- `tools/sync` and `tools/status`, which How it works and Use it describe.
 - `tools/manifest` writes `.github/standard/MANIFEST`. `tools/consumer-suite` builds a scratch
-  consumer for the tests: a throwaway repository with only what the `MANIFEST` vendors, plus files
-  of its own (CONTRIBUTING.md, Checks).
+  consumer for the tests (CONTRIBUTING.md, Checks).
 - The seal tool, for the repositories that set `SEAL=yes`, is `tools/release-seal`. It comes with
   `tools/release-seal-askpass`, the passphrase prompt it opens, and `tools/release-seal.ps1`, its
   dialog for Windows (`docs/maintainer.md`, The seal tool).
@@ -65,23 +63,23 @@ The tools:
 ## What you need
 
 - git and bash, on Linux or in Git Bash on Windows.
-- `gh`, logged in, for `tools/sync` and `tools/status`. Both only read GitHub.
+- `gh`, logged in, for `tools/sync` and `tools/status`.
 - The maintainer's git setup, which turns the hooks on and loads the denylists:
   `docs/maintainer.md`.
 
 ## Get it
 
 `tools/sync` runs only from a clone of exactly a release's tag, never from `main`, and takes the
-release on the terms of CONTRIBUTING.md, Release contract. CONTRIBUTING.md, Adopting a
-repository, gives the clone command and every step of a first adoption.
+release on the terms of CONTRIBUTING.md, Release contract. The clone command is step 2 of
+CONTRIBUTING.md, Adopting a repository.
 
 ## Use it
 
 - **Adopt** a repository once: `tools/sync --init`, as CONTRIBUTING.md, Adopting a repository,
   says.
-- **Update** a repository after each release, when its maintainer next works on it. From a clone
-  of the published tag, `tools/sync --to DIR` writes the release into the worktree `DIR`, on its
-  branch `chore/standard-X.Y.Z` (How it works, step 3). It prints the pull request text.
+- **Update** a repository after each release, when its maintainer next works on it:
+  `tools/sync --to DIR`, with `DIR` its worktree, as How it works, step 3, says. It prints the
+  pull request text.
 - **Audit** every repository with `tools/status REPO...`. It prints one line per check,
   `<repo> <check> ok|warn|FAIL <reason>`.
 - **Check** that it works: every line of `tools/status` says `ok`, and in the repository
@@ -94,12 +92,12 @@ repository, gives the clone command and every step of a first adoption.
 | `standard-check` fails: a copy or block was edited here | undo the edit, since a change belongs in repo-standard |
 | `standard-check` fails: the config switched `VISIBILITY` or `SEAL` without a sync | sync on `chore/standard-X.Y.Z` |
 | `standard-check` fails: a copy changed on a branch other than `chore/standard-*` | move the change there |
-| `tools/sync` refuses | the message says why; Get it above says which clone it takes, and CONTRIBUTING.md, Release contract, which releases |
-| a hook refuses a commit on `main`, a changed copy or a file above `MAX_BLOB_KB` | the message names the reason |
+| `tools/sync` refuses | Get it above says which clone it takes, and CONTRIBUTING.md, Release contract, which releases |
+| a hook refuses a commit on `main`, a changed copy or a file above `MAX_BLOB_KB` | commit on a branch, change a copy only in repo-standard, and keep a large file out of git; a raised `MAX_BLOB_KB` needs a `chore/privacy-*` pull request (`.github/standard/README.md`, Rules, rule 10) |
 | a hook refuses a private value | use the synthetic values of CONTRIBUTING.md, Test data |
-| `tools/status` says `FAIL` | the line names the repository, the check and the reason |
+| `tools/status` says `FAIL` | fix what the reason names in that repository, then run it again |
 
-The message of `standard-check` names the rule that failed.
+Each refusal names its reason, and the message of `standard-check` names the rule that failed.
 
 `tools/sync` exits 1 when it refuses and 2 when a step cannot run. `tools/status` exits 1 with a
 `FAIL` and 2 when the run cannot start.
