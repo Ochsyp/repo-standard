@@ -9,6 +9,12 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ### Changed
 
+- `doc-check` finds more internal numbers: `d`, `c` and `i` ones as it found `r` ones, and an
+  answer such as `Q2 = A`. It reads the new `CHANGELOG.md` lines too, which become the release
+  notes.
+- The pull request template, the workflow block and the texts of `release-prepare` and
+  `tools/sync` no longer ask for a phase; `changelog-entry` no longer has a form for one. Old
+  `(phase N)` lines still pass.
 - `lint.bats` also holds the `FROM` lines of a root `Dockerfile` to their sha256 digest: the one
   check that gets stricter. Each finding names the file and the line. `scratch` and an earlier
   stage pass, and an option such as `--platform` is skipped.

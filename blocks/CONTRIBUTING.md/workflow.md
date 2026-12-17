@@ -22,7 +22,7 @@ holds for the maintainer too.
    denylist terms and rule pack hits, and never prints them.
 6. Start the next phase only after the pull request is merged.
 
-One pull request holds one phase or one change.
+One pull request holds one change.
 
 The maintainer works on this repository only on a machine with the maintainer's git
 configuration, never in a hosted environment such as a codespace or a cloud workspace. Guard rails

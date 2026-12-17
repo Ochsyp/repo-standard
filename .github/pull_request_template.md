@@ -1,9 +1,5 @@
 ## What and why
 
-## Phase
-
-<!-- The phase this pull request holds, or "none". -->
-
 ## Release impact
 
 <!-- patch, minor or major by Semantic Versioning, and why, or "none" when nothing that ships
@@ -16,7 +12,7 @@ device, or "none". -->
 
 ## Checklist
 
-- [ ] One phase or one change in this pull request
+- [ ] One change in this pull request
 - [ ] `CHANGELOG.md` has an entry under Unreleased, unless this is a release pull request or
       the fix of a draft release
 - [ ] The checks in CONTRIBUTING.md, Checks, pass, and no test was skipped (no-skips reads bats

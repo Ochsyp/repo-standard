@@ -130,10 +130,6 @@ Release $new. Its notes are the [$new] section of CHANGELOG.md.
 Dependency updates since $since:
 ${updates:-- none}
 
-## Phase
-
-none
-
 ## Release impact
 
 $impact
@@ -144,7 +140,7 @@ none
 
 ## Checklist
 
-- [x] One phase or one change in this pull request
+- [x] One change in this pull request
 - [x] \`CHANGELOG.md\` has an entry under Unreleased, unless this is a release pull request or
       the fix of a draft release
 - [ ] The checks in CONTRIBUTING.md, Checks, pass, and no test was skipped (no-skips reads bats
