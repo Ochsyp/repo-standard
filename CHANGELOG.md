@@ -9,6 +9,17 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ### Fixed
 
+- The README no longer says that `image` runs here, and CONTRIBUTING.md names `LICENSE` as the
+  one copy that names the owner.
+- SECURITY.md says that bats is checked by its tag's commit, not by SHA-256.
+- docs/maintainer.md says that the seal update checks for a release drafted by GitHub Actions.
+- `image.yml` says that the push builds again from the layers the smoke builds left, not "no cache".
+- repo-standard's release archive keeps `CONTRIBUTING.md`, which its README sends readers to.
+- The seal tool and its documents name the program `ksshaskpass`, not a desktop.
+- The pull request template's line on private data is two sentences, not one of 38 words.
+
+### Fixed
+
 - A zip release's dry run failed on Windows with "the archive holds no …/VERSION": Git for
   Windows dropped `unzip`. `lib.bash` now reads a zip there with Windows' own `tar.exe`.
 - `release-build` and `release-verify` say "the archive holds no FILE" only when the archive reads

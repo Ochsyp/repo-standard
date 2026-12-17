@@ -10,7 +10,7 @@ file    all      4f5b3cdb160b8dc2720991a3c2aa569a4e780a23  100755  .githooks/pri
 file    all      0cbb587f8e8aea0fff4b1e61d129f1ccf7ebaacd  100644  .githooks/rules/base
 file    all      4a58f0f9a3fb9ce5db8f1413e9755e402ddcddb4  100644  .githooks/rules/disk
 file    all      a34753f7f764dd463fe795f388a243da0b1fcf91  100644  .githooks/rules/vm
-file    all      2dc9d3d982d55c59265da1521eac6bfab752aa2f  100644  .github/pull_request_template.md
+file    all      2c84449cc2bcd59e65ff593c4628eb56a261e1a3  100644  .github/pull_request_template.md
 file    all      4af0f11a146e2ff056642fc8a89b1eff28674dc5  100644  .github/standard/README.md
 file    all      a29ad273f519ed29d86dd3c3af12f93517b9edba  100644  .github/standard/actions.allow
 file    all      6d4da1fdd607f3bf9fa007be55a7932deff01f60  100755  .github/standard/bin/changelog-entry
@@ -24,7 +24,7 @@ file    all      2862d99e304d411b863b54b91452f44d62749af2  100755  .github/stand
 file    all      85643cf2664dc784a2deaecc67541b5a35657f76  100755  .github/standard/bin/release-build
 file    all      bb7f1ce139499e4cf591772935eeb916168adf05  100755  .github/standard/bin/release-draft
 file    all      011516f4e0fe9f5b1cfb17e719579fb03ad3ac50  100755  .github/standard/bin/release-meta
-file    all      cd030c99dcea29aae9549613dc1e0ac650fe4edb  100755  .github/standard/bin/release-prepare
+file    all      558b0354ec0ed571d176fad760e42410c8307d67  100755  .github/standard/bin/release-prepare
 file    all      be7ebfffaea37ceca710ab077b2f1a22fdffd728  100755  .github/standard/bin/release-promote
 file    all      4e6fc0faf5cf2d9d5b93a343a4787fb01caea0bd  100755  .github/standard/bin/release-verify
 file    all      9014ed95df1a083e724d091582b6a3acd24f2ec7  100755  .github/standard/bin/run-stage
@@ -45,7 +45,7 @@ file    all      25aa0872f9584b3825761bb5082ad6f593e28b6f  100755  .github/stand
 file    all      b9229271396615e2fab9ef1720eeaac20a4bb26f  100755  .github/standard/tests/stub-bin/gitleaks
 file    all      95877a4329a990be6e474c67660b22b540dbb03c  100755  .github/standard/tests/workflows.bats
 file    all      39de340ba09f081d916372fd01c97a3180fdc62b  100644  .github/workflows/ci.yml
-file    release  8d25bcab5f0d32ccb3429b2d2666043746a53027  100644  .github/workflows/image.yml
+file    release  dfbdca398da8c1224efc3b8a402daf07c25edebc  100644  .github/workflows/image.yml
 file    release  16676c3ec25ef5f6b7976e131f0596f48237d900  100644  .github/workflows/release.yml
 file    all      ecbe1d8c58d31984b6d5b673ccc400e1edb2747e  100644  .github/workflows/secret-scan.yml
 file    all      4473cd6f2bab636e1d616909e3617925aed43812  100644  .shellcheckrc
@@ -57,7 +57,7 @@ block   all      c2dd27932badeafcfe63cfd36e3aaccae60a3396  -       .github/depen
 block   private  6e5a9d8e79888af61ab8ab28512ae8af2dcc53dc  -       CONTRIBUTING.md#guard-rails@private
 block   public   3e0f3866a06dc925309211c336517a96ea5d0569  -       CONTRIBUTING.md#guard-rails@public
 block   release  6e980e5708e4901a7a43a5a60ac41367a361e0e3  -       CONTRIBUTING.md#releasing
-block   seal     6959c256848b116c1382f50797477597f2199d9e  -       CONTRIBUTING.md#releasing@seal
+block   seal     c1873f23615ae184502414af96bff67b4c7520ac  -       CONTRIBUTING.md#releasing@seal
 block   all      83ccf3378da28075a01cdf3430aa39e6693ea3b4  -       CONTRIBUTING.md#standard
 block   all      9f925068a6e62aefa4d16cd531cf202e6dcfae92  -       CONTRIBUTING.md#workflow
 block   private  c380b22875564b9f11f23ef09bacdf87b1b76b04  -       SECURITY.md#automated-checks@private

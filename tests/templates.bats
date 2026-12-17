@@ -110,6 +110,17 @@ block_names() {
     done
 }
 
+# The private-data line is one checklist item of two sentences, the same wherever it is printed.
+@test "the checklist line on private data is the same in the template and both tools that print it" {
+    local file line
+    for line in 'real logs or secrets. Examples' 'use the synthetic values in CONTRIBUTING.md, Test data'; do
+        for file in .github/pull_request_template.md tools/sync .github/standard/bin/release-prepare; do
+            grep -q -F -e "$line" "$REPO_ROOT/$file" ||
+                { printf '%s lacks: %s\n' "$file" "$line" >&2; return 1; }
+        done
+    done
+}
+
 @test "the tests/helpers.bash template sources the standard's lib.bash and parses" {
     grep -q -F '/../.github/standard/tests/lib.bash' "$T/tests/helpers.bash"
     bash -n "$T/tests/helpers.bash"

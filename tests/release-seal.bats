@@ -86,7 +86,7 @@ setup() {
     printf '#!/bin/sh\n[ -z "${SEAL_TEST_CANCEL:-}" ] || exit 1\nprintf "%%s\\n" "$SEAL_TEST_PASS"\n' \
         > "$BATS_TEST_TMPDIR/askpass"
     chmod +x "$BATS_TEST_TMPDIR/askpass"
-    # The askpass a desktop session exports for every terminal, as KDE does; the tool must never
+    # The askpass a desktop session may export for every terminal; the tool must never
     # run it. It logs and refuses.
     printf '#!/bin/sh\nprintf "session-askpass\\n" >> "$STUB_LOG"\nexit 1\n' > "$BATS_TEST_TMPDIR/session-askpass"
     chmod +x "$BATS_TEST_TMPDIR/session-askpass"
@@ -378,14 +378,14 @@ run_askpass() {
     run --separate-stderr env PATH="$2" "$(command -v sh)" "$REPO_ROOT/tools/release-seal-askpass" "$1"
 }
 
-@test "outside Windows, seal asks for the passphrase in KDE's ksshaskpass, with a prompt that names no key" {
+@test "outside Windows, seal asks for the passphrase in ksshaskpass, with a prompt that names no key" {
     prompt_stubs Linux
     run_seal seal --repo "$SLUG" --version 1.1.0
     [ "$status" -eq 0 ] || { printf '%s\n%s\n' "$output" "$stderr" >&2; return 1; }
     has $'sealed\tseal/v1.1.0\t'"$(git -C "$ORIGIN" rev-parse refs/tags/seal/v1.1.0)"
     [ "$(grep -c '^ksshaskpass ' "$STUB_LOG")" -eq 1 ]
     grep -qi '^ksshaskpass .*passphrase' "$STUB_LOG"
-    # A key file in the prompt would let ksshaskpass offer to keep the passphrase in KWallet.
+    # A key file in the prompt would let ksshaskpass offer to keep the passphrase in a password wallet.
     [ "$(grep -c -F -e "$BATS_FILE_TMPDIR" -e key "$STUB_LOG")" -eq 0 ]
     [ "$(grep -c -e '^powershell.exe' -e '^session-askpass' "$STUB_LOG")" -eq 0 ]
 }
@@ -434,20 +434,20 @@ run_askpass() {
 }
 
 @test "outside Windows, the askpass without ksshaskpass says so, and seal pushes nothing" {
-    local wrapper=$BATS_TEST_TMPDIR/askpass-no-kde
+    local wrapper=$BATS_TEST_TMPDIR/askpass-missing
     prompt_stubs Linux
     rm "$STUB_BIN/ksshaskpass"
     run_askpass 'Enter passphrase: ' "$STUB_BIN"
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ "$stderr" = "release-seal-askpass: no passphrase prompt: install KDE's ksshaskpass" ]
+    [ "$stderr" = "release-seal-askpass: no passphrase prompt: install ksshaskpass" ]
     # The same askpass under seal, where PATH holds no ksshaskpass, also not the system's.
     printf '#!/bin/sh\nPATH=%q exec %q %q "$@"\n' "$STUB_BIN" "$(command -v sh)" \
         "$REPO_ROOT/tools/release-seal-askpass" > "$wrapper"
     chmod +x "$wrapper"
     RELEASE_SEAL_ASKPASS=$wrapper run_seal seal --repo "$SLUG" --version 1.1.0
     [ "$status" -eq 1 ]
-    [[ $stderr == *"release-seal: release-seal-askpass: no passphrase prompt: install KDE's ksshaskpass"* ]]
+    [[ $stderr == *"release-seal: release-seal-askpass: no passphrase prompt: install ksshaskpass"* ]]
     [[ $stderr == *"the seal could not be signed"* ]]
     refute_sealed 1.1.0
 }
@@ -472,12 +472,12 @@ run_askpass() {
     [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
     [ "$output" = "$PASS" ]
     # Bash's own name for the system, apart from the uname the askpass reads.
-    local dialog kde
+    local dialog prompt
     dialog=$(grep -c '^powershell.exe ' "$STUB_LOG") || true
-    kde=$(grep -c '^ksshaskpass ' "$STUB_LOG") || true
+    prompt=$(grep -c '^ksshaskpass ' "$STUB_LOG") || true
     case $OSTYPE in
-        msys* | cygwin*) [ "$dialog/$kde" = 1/0 ] ;;
-        *) [ "$dialog/$kde" = 0/1 ] ;;
+        msys* | cygwin*) [ "$dialog/$prompt" = 1/0 ] ;;
+        *) [ "$dialog/$prompt" = 0/1 ] ;;
     esac
 }
 

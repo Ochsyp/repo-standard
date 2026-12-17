@@ -319,3 +319,15 @@ write_contributing() {
     (( all > 0 ))
     [ "$filtered" -eq 0 ]
 }
+
+# The release tarball carries the README, so each document it names travels with it.
+@test "every tracked document the README names is in repo-standard's release archive" {
+    local file n=0
+    while read -r file; do
+        git -C "$REPO_ROOT" ls-files --error-unmatch -- "$file" > /dev/null 2>&1 || continue
+        n=$((n + 1))
+        [ "$(git -C "$REPO_ROOT" check-attr export-ignore -- "$file" | awk '{ print $NF }')" != set ] ||
+            { printf 'the README names %s, which the archive leaves out\n' "$file" >&2; return 1; }
+    done < <(grep -o -E '[A-Za-z0-9_./-]+\.md' "$REPO_ROOT/README.md" | sort -u)
+    [ "$n" -ge 4 ]
+}
