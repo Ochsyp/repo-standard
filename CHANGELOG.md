@@ -7,6 +7,26 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-17
+
+### Migration
+
+- A repository that comes from 2.2.0 changes nothing by hand. The sync rewrites the copied files
+  and blocks, the pull request template included, which no longer has a Phase section.
+- One test is stricter: the copied `lint.bats` holds each `FROM` line of a root `Dockerfile` to
+  its sha256 digest. A repository whose root `Dockerfile` names an image without one fails its
+  lint stage until it pins it as `NAME:TAG@sha256:DIGEST`.
+- A repository whose own `ci/test.ps1` came from the PowerShell starter can add the starter's new
+  check `$result.Result -ne 'Passed'`, so that a test file that does not load fails the run.
+  Nothing fails without it.
+- `doc-check` may show more `internal-code` warnings, also for new `CHANGELOG.md` lines. They are
+  warnings unless `DOC_CHECK=fail`, and the sync pull request adds none.
+- A repository that comes from 2.1.1 or older also takes the Migration steps of
+  [2.2.0](https://github.com/Ochsyp/repo-standard/releases/tag/v2.2.0) and those it names.
+- The maintainer's seal tool takes 2.2.1 by `release-seal update`, its first real use. The first
+  call prints the change of the three files and a code; a second call with `--accept CODE`
+  installs them.
+
 ### Changed
 
 - `doc-check` finds more internal numbers: `d`, `c` and `i` ones as it found `r` ones, and an
@@ -625,7 +645,8 @@ Each version is the GitHub release `vX.Y.Z`.
   request passes; `standard-check` still holds the release pull request to the whole MANIFEST
   (phase 2)
 
-[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/Ochsyp/repo-standard/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/Ochsyp/repo-standard/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/Ochsyp/repo-standard/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/Ochsyp/repo-standard/compare/v2.0.0...v2.1.0
