@@ -168,10 +168,8 @@ of its version:
 
 So a `ci/release-build` that packs a list of its own adds `VERSION` to it.
 
-The tools read a zip with `lib.bash`'s own reader, from `od`, `head`, `tail` and `gzip`, so
-they need no `unzip`. It reads what `git archive` writes: files deflated or stored, on one disk,
-without zip64 or encryption. A `ci/release-build` that packs with a zip program of its own keeps
-to that.
+The tools read a zip with `unzip`. Git Bash has had none since 2026, so on Windows they use
+Windows' own `tar.exe`. `release-build --compare` of a zip needs `unzip`, so it runs on Linux.
 
 ### Documents
 

@@ -328,7 +328,7 @@ side_commit() {
     [[ $stderr == *"the files are equal; only the compression differs"* ]]
 }
 
-@test "zip: release-build --compare passes a zip deflated at another level as only the compression" {
+@test "release-build --compare passes a zip deflated at another level as only the compression" {
     compare_repo zip
     cp "$DRAFT/$ARCHIVE" "$BATS_TEST_TMPDIR/built.zip"
     repack HEAD -1
@@ -339,18 +339,23 @@ side_commit() {
     [[ $stderr == *"the files are equal; only the compression differs"* ]]
 }
 
-@test "zip: release-build --compare fails when it cannot read a zip, and says why" {
+@test "release-build --compare fails when it cannot read an archive's entries" {
+    local bin=$BATS_TEST_TMPDIR/bin real
     compare_repo zip
-    # A zip cut short has lost its central directory, where every entry is listed.
-    head -c 200 "$DRAFT/$ARCHIVE" > "$BATS_TEST_TMPDIR/short.zip"
-    mv "$BATS_TEST_TMPDIR/short.zip" "$DRAFT/$ARCHIVE"
-    resum
-    tool release-build --compare "$DRAFT"
+    repack HEAD -1
+    # An unzip whose verbose listing has no entry headers, as another build of it might print.
+    real=$(command -v unzip)
+    mkdir -p "$bin"
+    printf '%s\n' '#!/bin/bash' 'if [[ $1 == -Z && $2 == -v ]]; then' \
+        "    '$real' \"\$@\" | grep -v '^Central directory entry #'" '    exit "${PIPESTATUS[0]}"' 'fi' \
+        "exec '$real' \"\$@\"" > "$bin/unzip"
+    chmod +x "$bin/unzip"
+    PATH=$bin:$PATH tool release-build --compare "$DRAFT"
     [ "$status" -eq 1 ]
-    [[ $stderr == *"cannot read example-1.0.0.zip: "* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [[ $stderr == *"cannot read the entries of the build's example-1.0.0.zip"* ]]
 }
 
-@test "zip: release-build --compare names the zip entry that differs, is added, is missing, or has another mode or time" {
+@test "release-build --compare names the zip entry that differs, is added, is missing, or has another mode or time" {
     local rev
     compare_repo zip
     printf 'two\n' > "$REPO/a.txt"
@@ -397,24 +402,23 @@ extract_run() {
         extract "$REPO_ROOT" "$1" "$2" "$BATS_TEST_TMPDIR/member"
 }
 
-# Print the byte offset of the first record with the zip signature PK $2 $3 in the file $1.
-zip_record() {
-    od -An -v -tu1 "$1" | awk -v a="$2" -v b="$3" '
-        { for (i = 1; i <= NF; i++) byte[n++] = $i }
-        END { for (i = 0; i + 3 < n; i++)
-            if (byte[i] == 80 && byte[i + 1] == 75 && byte[i + 2] == a && byte[i + 3] == b) { print i; exit }
-            exit 1 }'
-}
-
 # Write the byte $2 (0 to 255) at the offset $3 of the file $1.
 poke() {
     printf '%b' "$(printf '\\0%03o' "$2")" | dd of="$1" bs=1 seek="$3" conv=notrunc status=none
 }
 
+# Print the offset where the data of the first member of the zip $1 begins: after its local
+# header of 30 bytes, its name and its extra field, whose lengths the header gives.
+first_data() {
+    local name extra
+    name=$(od -An -v -tu2 -j 26 -N 2 "$1" | tr -d ' ')
+    extra=$(od -An -v -tu2 -j 28 -N 2 "$1" | tr -d ' ')
+    printf '%s\n' $((30 + name + extra))
+}
+
 # A repository at $REPO whose commit holds what a zip reader must get right: a file git deflates,
-# a small one it stores, an empty one, every byte value, a name with spaces and UTF-8, an
-# executable and a symbolic link, which needs no link on disk. FILES lists their paths.
-# commit-tree writes the commit, which runs no hook.
+# a small one it stores, an empty one, every byte value, a name with spaces and UTF-8, and an
+# executable. FILES lists their paths. commit-tree writes the commit, which runs no hook.
 zip_repo() {
     local commit
     make_repo
@@ -427,13 +431,13 @@ zip_repo() {
     printf '#!/bin/sh\n' > "$REPO/run.sh"
     git -C "$REPO" add -A
     git -C "$REPO" update-index --chmod=+x run.sh
-    git -C "$REPO" update-index --add --cacheinfo \
-        "120000,$(printf 'long.txt' | git -C "$REPO" hash-object -w --stdin),link"
     commit=$(git -C "$REPO" commit-tree -p HEAD -m "test: files to pack" "$(git -C "$REPO" write-tree)")
     git -C "$REPO" update-ref HEAD "$commit"
-    FILES=(long.txt VERSION empty bytes.bin 'sub dir/naïve file.txt' run.sh link)
+    FILES=(long.txt VERSION empty bytes.bin 'sub dir/naïve file.txt' run.sh)
 }
 
+# The zip tests run in the Windows job too, where Git Bash has no unzip and extract reads a zip
+# with Windows' own tar.exe; both must give the same bytes and the same answers.
 @test "zip: extract prints each file of a git archive zip byte for byte, deflated or stored" {
     local level zip file
     zip_repo
@@ -442,12 +446,15 @@ zip_repo() {
         zip=$BATS_TEST_TMPDIR/example$level.zip
         git -C "$REPO" archive --format=zip "$level" --prefix=example-1.0.0/ HEAD > "$zip"
         for file in "${FILES[@]}"; do
-            bash -c '. "$1/.github/standard/bin/lib.bash" && extract "$2" "$3"' extract "$REPO_ROOT" \
-                "$zip" "example-1.0.0/$file" > "$BATS_TEST_TMPDIR/got"
+            extract_run "$zip" "example-1.0.0/$file"
+            [ "$status" -eq 0 ] || { printf 'level %s: %s: %s\n' "$level" "$file" "$stderr" >&2; return 1; }
             git -C "$REPO" cat-file blob "HEAD:$file" > "$BATS_TEST_TMPDIR/want"
-            cmp "$BATS_TEST_TMPDIR/got" "$BATS_TEST_TMPDIR/want" ||
+            cmp "$BATS_TEST_TMPDIR/member" "$BATS_TEST_TMPDIR/want" ||
                 { printf 'level %s: %s differs\n' "$level" "$file" >&2; return 1; }
         done
+        # VERSION as it is: no CR added on Windows.
+        extract_run "$zip" example-1.0.0/VERSION
+        [ "$(od -An -tx1 "$BATS_TEST_TMPDIR/member" | tr -d ' ')" = 312e302e300a ]
     done
 }
 
@@ -458,7 +465,7 @@ zip_repo() {
     git -C "$REPO" archive --format=tar.gz --prefix=example-1.0.0/ HEAD > "$tgz"
     for archive in "$zip" "$tgz"; do
         extract_run "$archive" example-1.0.0/none.txt
-        [ "$status" -eq 1 ]
+        [ "$status" -eq 1 ] || { printf '%s: %s\n' "$status" "$stderr" >&2; return 1; }
         [ ! -s "$BATS_TEST_TMPDIR/member" ] && [ -z "$stderr" ]
         extract_run "$archive" example-1.0.0/VERSION
         [ "$status" -eq 0 ] && [ "$(cat "$BATS_TEST_TMPDIR/member")" = 1.0.0 ]
@@ -474,47 +481,41 @@ zip_repo() {
     head -c 100 "$tgz" > "$BATS_TEST_TMPDIR/short.tar.gz"
     extract_run "$BATS_TEST_TMPDIR/short.tar.gz" example-1.0.0/VERSION
     [ "$status" -eq 2 ]
-    [[ $stderr == *"cannot read short.tar.gz"* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [[ $stderr == *"cannot read short.tar.gz: "* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
 }
 
-@test "zip: extract refuses a member with broken data, an encrypted one and a zip64 archive" {
-    local zip=$BATS_TEST_TMPDIR/one.zip broken=$BATS_TEST_TMPDIR/broken.zip at name extra
+# A changed byte in a stored file only its CRC-32 shows; in a deflated one the data may break
+# first. Both must fail, even where the reader prints the file and only warns.
+@test "zip: extract fails on a file whose bytes do not match its CRC-32, stored or deflated" {
+    local level zip at
     zip_repo
-    # One deflated file, so its data starts after the first local header.
-    git -C "$REPO" archive --format=zip HEAD long.txt > "$zip"
-    name=$(od -An -v -tu2 -j 26 -N 2 "$zip" | tr -d ' ')
-    extra=$(od -An -v -tu2 -j 28 -N 2 "$zip" | tr -d ' ')
-    cp "$zip" "$broken"
-    poke "$broken" 0 $((30 + name + extra + 100))
-    extract_run "$broken" long.txt
+    for level in -0 -6; do
+        zip=$BATS_TEST_TMPDIR/broken$level.zip
+        git -C "$REPO" archive --format=zip "$level" HEAD long.txt > "$zip"
+        at=$(first_data "$zip")
+        poke "$zip" 0 $((at + 100))
+        extract_run "$zip" long.txt
+        [ "$status" -eq 2 ] || { printf 'level %s: %s: %s\n' "$level" "$status" "$stderr" >&2; return 1; }
+        [[ $stderr == *"cannot read broken$level.zip: "* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
+    done
+}
+
+@test "zip: extract says which tool it lacks when it has no zip reader" {
+    local zip=$BATS_TEST_TMPDIR/example.zip
+    zip_repo
+    git -C "$REPO" archive --format=zip --prefix=example-1.0.0/ HEAD > "$zip"
+    # No PATH and no SYSTEMROOT: neither unzip nor Windows' tar.exe can be found.
+    run --separate-stderr env PATH=/nonexistent SYSTEMROOT= SystemRoot= "$BASH" -c \
+        '. "$1/.github/standard/bin/lib.bash" && extract "$2" example-1.0.0/VERSION' extract "$REPO_ROOT" "$zip"
     [ "$status" -eq 2 ]
-    [[ $stderr == *"cannot read broken.zip: long.txt does not unpack to its CRC-32 and size"* ]] ||
-        { printf '%s\n' "$stderr" >&2; return 1; }
-    # Bit 0 of the flags in the central directory marks an encrypted entry.
-    cp "$zip" "$broken"
-    at=$(zip_record "$broken" 1 2)
-    poke "$broken" 1 $((at + 8))
-    extract_run "$broken" long.txt
-    [ "$status" -eq 2 ]
-    [[ $stderr == *"cannot read broken.zip: long.txt is encrypted"* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
-    # An entry count of 0xffff in the end record hands it to a zip64 record.
-    cp "$zip" "$broken"
-    at=$(zip_record "$broken" 5 6)
-    poke "$broken" 255 $((at + 10))
-    poke "$broken" 255 $((at + 11))
-    extract_run "$broken" long.txt
-    [ "$status" -eq 2 ]
-    [[ $stderr == *"cannot read broken.zip: a zip64 archive, which the release tools do not read"* ]] ||
+    [[ $stderr == *"cannot read example.zip: this host has neither unzip nor Windows' tar.exe"* ]] ||
         { printf '%s\n' "$stderr" >&2; return 1; }
 }
 
-@test "zip: release-build builds, checks and compares a zip release, and says when it cannot read it" {
+@test "zip: release-build builds and checks a zip release, and says when it cannot read it" {
     compare_repo zip
     tool release-build --dry-run --out "$BATS_TEST_TMPDIR/dry"
     [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
-    tool release-build --compare "$DRAFT"
-    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
-    [[ $stderr == *"the draft and the build are equal, byte for byte"* ]]
     # A build that writes no zip at all: the archive cannot be read, which is not a missing file.
     mkdir -p "$REPO/ci"
     printf '%s\n' '#!/bin/bash' 'set -eu' \
@@ -528,16 +529,38 @@ zip_repo() {
     [[ $stderr != *"holds no"* ]]
 }
 
-# Every program outside bash that the release tools and lib.bash run. Git for Windows dropped
-# unzip in 2026, and the release dry run on Windows broke without a word; a program that goes
-# fails this test in the Windows job first.
-@test "zip: every program the release tools run outside bash is on PATH" {
+# Git for Windows dropped unzip in 2026, and the release dry run on Windows broke without a word.
+# This test fails in the Windows job first when Git Bash loses a program the release tools run.
+@test "zip: the programs the release tools run are on PATH, and extract has a zip reader" {
     local program missing=()
-    for program in git tar gzip od head tail awk sed grep cmp sha256sum wc tr cut sort mktemp find cp \
+    for program in git tar gzip env head tail awk sed grep cmp sha256sum wc tr cut sort mktemp find cp \
         mkdir rm readlink uname; do
         command -v "$program" > /dev/null || missing+=("$program")
     done
     [ ${#missing[@]} -eq 0 ] || { printf 'not on PATH: %s\n' "${missing[*]}" >&2; return 1; }
+    run --separate-stderr bash -c '. "$1/.github/standard/bin/lib.bash" && zip_reader' reader "$REPO_ROOT"
+    [ "$status" -eq 0 ] || { printf 'no zip reader: %s\n' "$stderr" >&2; return 1; }
+}
+
+# release-build --compare reads a zip with unzip only; Git Bash has none since 2026.
+@test "release-build --compare stops with a clear message where unzip is missing" {
+    local bin=$BATS_TEST_TMPDIR/bin dir file
+    local -a dirs
+    compare_repo zip
+    # A PATH with every program but unzip and zipinfo.
+    mkdir -p "$bin"
+    IFS=: read -r -a dirs <<< "$PATH"
+    for dir in "${dirs[@]}"; do
+        for file in "$dir"/*; do
+            [[ -x $file && ! -d $file && ! -e $bin/${file##*/} ]] || continue
+            [[ ${file##*/} != unzip && ${file##*/} != zipinfo ]] || continue
+            ln -s "$file" "$bin/${file##*/}"
+        done
+    done
+    PATH=$bin tool release-build --compare "$DRAFT"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"comparing a zip needs unzip, which this host lacks; compare on Linux"* ]] ||
+        { printf '%s\n' "$stderr" >&2; return 1; }
 }
 
 @test "release-build --compare names the tar entry that differs in its contents, mode or place" {

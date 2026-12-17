@@ -23,8 +23,8 @@ flowchart TD
 
    For a zip, tar or stack release, the dry run of the `release` workflow builds it twice and
    compares the builds. It runs on every pull request that touches the release files:
-   `VERSION`, `.gitattributes`, the config, the `release` and `image` workflows, and
-   `.github/standard/bin/release-*` or `ci/release-*`.
+   `VERSION`, `.gitattributes`, the config, the `release` and `image` workflows,
+   `.github/standard/bin/release-*`, the `lib.bash` and `conf` they use, or `ci/release-*`.
 2. The maintainer reviews and squash-merges it. The push to `main` that changes `VERSION` runs
    the `release` workflow on that commit:
    - the checks of `ci`;

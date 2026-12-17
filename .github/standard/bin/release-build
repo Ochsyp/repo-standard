@@ -268,24 +268,24 @@ first_difference() {
 
 # Write the listings of the archive $1 into the folder $2: names (one entry a line, in the
 # archive's order), entries (their attributes in the same order, fields apart by \037) and
-# outside (what the archive holds beside its entries). A zip leaves zip_list's lines of its
-# entries in $2/list, a tar.gz its tar stream in $2/stream.
+# outside (what the archive holds beside its entries). A tar.gz leaves its tar stream in
+# $2/stream.
 list_archive() {
     local file=$1 dir=$2 names entries
     mkdir -p "$dir"
     case $file in
         *.zip)
-            zip_list "$file" > "$dir/all" || exit 1
-            sed '$d' "$dir/all" > "$dir/list"
-            cut -f 1 "$dir/list" > "$dir/names"
-            # The offset, the packed size and the method say how an entry was packed, not what it
-            # holds; so do bits 1 and 2 of the flags, deflate's level.
-            LC_ALL=C awk -F '\t' '{
-                printf "made by system %d, version %d.%d\037flags 0x%04x\037modified %s\037CRC-32 %s\037size %s\037internal attributes 0x%04x\037mode %o\037MS-DOS attributes 0x%04x\037extra field %s\037comment %s\n",
-                    int($8 / 256), int($8 % 256 / 10), $8 % 10, $4 - int($4 / 2) % 4 * 2, $9, $5, $7,
-                    $10, int($11 / 65536), $11 % 65536, $12, $13
-            }' "$dir/list" > "$dir/entries"
-            tail -n 1 "$dir/all" > "$dir/outside"
+            unzip -Z1 "$file" > "$dir/names" || die "cannot read ${file##*/}"
+            # The offsets, the compressed sizes and the method say how the entries were packed,
+            # not what they hold. TZ=UTC: the listing writes the time in the local zone too.
+            TZ=UTC unzip -Z -v "$file" > "$dir/verbose" || die "cannot read ${file##*/}"
+            awk '/^Central directory entry #[0-9]+:$/ { if (n++) print rec; rec = ""; next }
+                !n || /^-+$/ || /^ *$/ || /^ +\([0-9A-F]+h\) bytes$/ { next }
+                /^  (offset of local header|compressed size|compression method|compression sub-type|minimum software version required to extract)/ { next }
+                { sub(/^ +/, ""); gsub(/  +/, " "); rec = rec (rec == "" ? "" : "\037") $0 }
+                END { if (n) print rec }' "$dir/verbose" > "$dir/entries"
+            awk '/zipfile comment ends/ { exit } p { print } /zipfile comment begins/ { p = 1 }' \
+                "$dir/verbose" > "$dir/outside"
             ;;
         *)
             # Literal names, so each one is the path its file unpacks to, in any locale.
@@ -305,26 +305,13 @@ list_archive() {
     fi
 }
 
-# Unpack the tar.gz archive $1, listed in the folder $2, into $2/files.
+# Unpack the archive $1, listed in the folder $2, into $2/files.
 unpack_archive() {
     mkdir -p "$2/files"
-    tar -xf "$2/stream" -C "$2/files" || die "cannot unpack ${1##*/}"
-}
-
-# Compare the contents of each file of the zip $1 of the build, listed in the folder $2, with
-# the zip $3 of the draft, listed in $4; their names, CRC-32 and sizes are equal by then.
-compare_zip_files() {
-    local i
-    local -a one two names
-    mapfile -t one < "$2/list"
-    mapfile -t two < "$4/list"
-    mapfile -t names < "$2/names"
-    for i in "${!names[@]}"; do
-        [[ ${names[i]} != */ ]] || continue
-        zip_read "$1" "${one[i]}" > "$tmp/compare/one" || exit 1
-        zip_read "$3" "${two[i]}" > "$tmp/compare/two" || exit 1
-        cmp -s "$tmp/compare/one" "$tmp/compare/two" || die "the entry ${names[i]} differs in its contents"
-    done
+    case $1 in
+        *.zip) unzip -q -o "$1" -d "$2/files" ;;
+        *) tar -xf "$2/stream" -C "$2/files" ;;
+    esac || die "cannot unpack ${1##*/}"
 }
 
 # Compare the archive $2 of the draft with the archive $1 of the build; exit 1 at the first
@@ -362,11 +349,6 @@ compare_archive() {
         done
         die "the entry ${names[at - 1]} differs: the build has '$one', the draft '$two'"
     fi
-    if [[ $1 == *.zip ]]; then
-        compare_zip_files "$1" "$build" "$2" "$draft"
-        cmp -s "$build/outside" "$draft/outside" || die "the zip comments differ"
-        return 0
-    fi
     unpack_archive "$1" "$build"
     unpack_archive "$2" "$draft"
     for name in "${names[@]}"; do
@@ -378,11 +360,16 @@ compare_archive() {
             if [[ ! -f $one || ! -f $two ]] || ! cmp -s -- "$one" "$two"; then
                 die "the entry $name differs in its contents"
             fi
-        elif [[ $name != */ ]]; then
+        elif [[ $name != */ && $1 != *.zip ]]; then
+            # unzip may store a name under another spelling; there CRC-32 and size stand in.
             die "the entry $name has no file after unpacking, so its contents cannot be compared"
         fi
     done
-    die "the tar streams differ outside their entries"
+    if [[ $1 == *.zip ]]; then
+        cmp -s "$build/outside" "$draft/outside" || die "the zip comments differ"
+    else
+        die "the tar streams differ outside their entries"
+    fi
 }
 
 # Compare the draft's assets in the folder $1 with the build's in $2. Exit 1 at the first
@@ -421,6 +408,10 @@ compare_draft() {
 }
 
 if [[ -n $draft ]]; then
+    # extract falls back on Windows' tar.exe where unzip is missing; the comparison has none.
+    if [[ $archive_name == *.zip ]] && ! command -v unzip > /dev/null 2>&1; then
+        die "comparing a zip needs unzip, which this host lacks; compare on Linux"
+    fi
     dir=${out:-$tmp/build}
     build "$dir"
     [[ -z $out ]] || say "wrote the build of $commit to $out"
