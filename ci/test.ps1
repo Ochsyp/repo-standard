@@ -47,9 +47,11 @@ try {
 
 $suite = Join-Path -Path $PSScriptRoot -ChildPath '..\tests\release-seal.Tests.ps1'
 $result = Invoke-Pester -Path $suite -PassThru -Output Detailed
-if ($result.FailedCount -ne 0 -or $result.PassedCount -eq 0 -or $result.SkippedCount -ne 0 -or
-    $result.NotRunCount -ne 0 -or $result.InconclusiveCount -ne 0) {
-    throw ('tests/release-seal.Tests.ps1: {0} passed, {1} failed, {2} skipped, {3} not run' -f
-        $result.PassedCount, $result.FailedCount, $result.SkippedCount, $result.NotRunCount)
+# Result is Failed too when the file does not load, which no count of tests shows.
+if ($result.Result -ne 'Passed' -or $result.FailedCount -ne 0 -or $result.PassedCount -eq 0 -or
+    $result.SkippedCount -ne 0 -or $result.NotRunCount -ne 0 -or $result.InconclusiveCount -ne 0) {
+    throw ('tests/release-seal.Tests.ps1: {0}, {1} passed, {2} failed, {3} skipped, {4} not run' -f
+        $result.Result, $result.PassedCount, $result.FailedCount, $result.SkippedCount,
+        $result.NotRunCount)
 }
 Write-Output ('ci/test.ps1: tests/release-seal.Tests.ps1 passed {0} tests' -f $result.PassedCount)
