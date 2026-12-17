@@ -219,8 +219,7 @@ jobs:
           for t in unzip zipinfo zip tar bsdtar perl python python3 gzip xz cygpath powershell.exe pwsh; do
             printf '%-12s %s\n' "$t" "$(type -a -p "$t" 2> /dev/null | tr '\n' ' ')"
           done
-          ls -l /usr/bin/ | grep -i -E 'zip|tar' 
-          ls -l /mingw64/bin/ 2> /dev/null | grep -i -E 'zip|tar'
+          ls -l /usr/bin/*zip* /usr/bin/*tar* /mingw64/bin/*zip* /mingw64/bin/*archive* 2>&1
           git archive --format=zip --prefix=p/ HEAD -- VERSION > "$RUNNER_TEMP/p.zip"
           ls -l "$RUNNER_TEMP/p.zip"
           echo "--- unzip -p"; unzip -p "$RUNNER_TEMP/p.zip" p/VERSION; echo "exit=$?"
