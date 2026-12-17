@@ -23,6 +23,13 @@ Each version is the GitHub release `vX.Y.Z`.
 - The Windows test job reads a real zip, so a program the release tools need that leaves Git
   Bash fails CI.
 - The `release` workflow's dry run also runs when `lib.bash` or `conf` changes.
+- The config template's `PRIVACY_ALLOW` and `PRIVACY_HISTORY_ACCEPT` examples name the kind
+  `ipv4-private`; with `ipv4`, which no pack has, they did not parse once uncommented.
+- The `ci/test.ps1` starter fails when a test file does not load: Pester counts that as a failed
+  container, not a failed test. A repository that copied the starter can add the same check.
+- `standard-check` fails when its search for gitleaks' inline allow marker cannot run.
+- `install-tools` refuses a kept bats clone with changed files.
+- `tools/sync` checks that GitHub's tag names the clone's commit.
 - The README no longer says that `image` runs here, and CONTRIBUTING.md names `LICENSE` as the
   one copy that names the owner.
 - SECURITY.md says that bats is checked by its tag's commit, not by SHA-256.

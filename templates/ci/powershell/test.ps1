@@ -21,4 +21,6 @@ function Get-Pin {
 
 Import-Module -Name Pester -RequiredVersion (Get-Pin -Name PESTER)
 $result = Invoke-Pester -Path tests -PassThru -Output Detailed
-if ($result.FailedCount -gt 0 -or $result.SkippedCount -gt 0 -or $result.PassedCount -eq 0) { exit 1 }
+# Result is Failed too when a test file does not load, which no count of tests shows.
+if ($result.Result -ne 'Passed' -or $result.FailedCount -gt 0 -or $result.SkippedCount -gt 0 -or
+    $result.PassedCount -eq 0) { exit 1 }

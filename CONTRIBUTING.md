@@ -250,9 +250,8 @@ stand for the repository's owner and name, and `TAG-CLONE` for the folder of the
 1. A change brings the tests that prove it, and the MANIFEST rebuilt with `sh tools/manifest`.
    The tool reads the index, so stage the change first. It also rewrites the blocks in this
    repository's own documents from `blocks/`; stage what it names.
-2. No copy names the owner, except `LICENSE`; CI checks it. Here the copies are the source, so
-   under `ROLE=source` pre-commit and rule 7 let a changed copy pass; rule 9 holds the `MANIFEST`
-   instead.
+2. No copy names the owner, except `LICENSE`; CI checks it. The copies are the source here, so
+   under `ROLE=source` pre-commit and rule 7 let them change; rule 9 holds the `MANIFEST`.
 3. Changes collect on `main` until the next release (Releasing below). The kind of change sets
    the part of the version that rises:
 
@@ -326,8 +325,9 @@ A release `vX.Y.Z` holds:
   byte its file in `tools/` of the archive;
 - `SHA256SUMS`.
 
-`tools/sync` takes a release only when it is published and immutable and its MANIFEST equals the
-release's `MANIFEST` asset. `tools/status` compares each repository's MANIFEST with that asset.
+`tools/sync` takes a release only when it is published and immutable, GitHub's tag names the
+clone's commit, and its MANIFEST equals the release's `MANIFEST` asset. `tools/status` compares
+each repository's MANIFEST with that asset.
 
 `docs/maintainer.md`, The seal tool, says how the maintainer installs and updates the seal tool.
 
