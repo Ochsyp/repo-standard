@@ -150,9 +150,10 @@ zip_bytes() {
 
 # Print the number $1 as $2 bytes, the lowest first, as a zip and gzip write it.
 zip_le() {
-    local value=$1 count=$2 out=''
+    local value=$1 count=$2 out='' byte
     while (( count-- )); do
-        out+=$(printf '\\0%03o' $(( value & 255 )))
+        printf -v byte '\\0%03o' $(( value & 255 ))
+        out+=$byte
         value=$(( value >> 8 ))
     done
     printf '%b' "$out"
@@ -236,8 +237,12 @@ zip_read() {
         error "cannot read ${zip##*/}: $name is encrypted"
         return 2
     fi
-    if (( method != 0 && method != 8 )) || (( method == 0 && packed != unpacked )); then
+    if (( method != 0 && method != 8 )); then
         error "cannot read ${zip##*/}: $name is packed with method $method, which the release tools do not read"
+        return 2
+    fi
+    if (( method == 0 && packed != unpacked )); then
+        error "cannot read ${zip##*/}: $name is stored, but its packed size and its size differ"
         return 2
     fi
     # od writes 16 numbers a line; -d '' reads them all.
@@ -247,8 +252,10 @@ zip_read() {
         return 2
     fi
     # The data follows the header, the name and the extra field, whose lengths the header gives.
+    # head stops the output at the size the central directory gives; gzip, the second command,
+    # fails on more, as on a wrong CRC-32 or size.
     at=$(( offset + 30 + fields[26] + 256 * fields[27] + fields[28] + 256 * fields[29] ))
-    {
+    if {
         printf '\037\213\010\000\000\000\000\000\000\377'
         if (( method == 8 )); then
             zip_cut "$zip" "$at" "$packed"
@@ -269,14 +276,16 @@ zip_read() {
         fi
         zip_le $(( 16#$crc )) 4
         zip_le "$unpacked" 4
-    } | gzip -dc 2> /dev/null && return 0
+    } | gzip -dc 2> /dev/null | head -c "$unpacked"; (( PIPESTATUS[1] == 0 )); then
+        return 0
+    fi
     error "cannot read ${zip##*/}: $name does not unpack to its CRC-32 and size"
     return 2
 }
 
 # tar reads the archive on stdin, so it never takes a path with a colon for a remote tape host.
 extract() {
-    local list line
+    local list line reason
     case $1 in
         *.zip)
             list=$(zip_list "$1") || return 2
@@ -286,7 +295,9 @@ extract() {
             ;;
         *)
             if ! list=$(tar -tzf - --quoting-style=literal < "$1" 2>&1); then
-                error "cannot read ${1##*/}: ${list%%$'\n'*}"
+                # tar lists the members before the damage; the reason is its or gzip's first word.
+                reason=$(grep -m 1 -E '^(gzip|tar): ' <<< "$list" || :)
+                error "cannot read ${1##*/}: ${reason:-tar cannot list it}"
                 return 2
             fi
             LC_ALL=C grep -q -x -F -- "$2" <<< "$list" || return 1
