@@ -186,9 +186,9 @@ stand for the repository's owner and name, and `TAG-CLONE` for the folder of the
      list, an old `tests.yml` among them, and `.gitleaks.toml`;
    - the repository's own tests of an older privacy scan;
    - lines of `.gitattributes` and `.editorconfig` that repeat a block.
-7. Test values come from the synthetic ranges of Test data above, which the repository's own
-   `CONTRIBUTING.md`, Test data, lists as its starter asks. A real value is replaced, never
-   accepted.
+7. Test values come from the synthetic ranges in Test data above. The repository's own
+   `CONTRIBUTING.md` lists them in its Test data section, as its starter asks. A real value is
+   replaced, never accepted.
 8. Run these until they are clean, with the repository's own tests:
 
    ```sh
@@ -318,8 +318,8 @@ or deletes a published one.
 A release `vX.Y.Z` holds:
 
 - `repo-standard-X.Y.Z.tar.gz`: the tree at the tag with the manifest `repo-standard-release.json`
-  added. `.gitattributes` keeps `.editorconfig`, `.gitattributes` and `CONTRIBUTING.md` out of
-  it;
+  added. `.gitattributes` keeps `.editorconfig`, `.gitattributes`, `.gitignore` and
+  `.gitleaksignore` out of it;
 - the `MANIFEST` asset, byte for byte the `.github/standard/MANIFEST` of the tag;
 - the seal tool's `release-seal`, `release-seal-askpass` and `release-seal.ps1`, each byte for
   byte its file in `tools/` of the archive;
@@ -328,6 +328,3 @@ A release `vX.Y.Z` holds:
 `tools/sync` takes a release only when it is published and immutable, GitHub's tag names the
 clone's commit, and its MANIFEST equals the release's `MANIFEST` asset. `tools/status` compares
 each repository's MANIFEST with that asset.
-
-`docs/maintainer.md`, The seal tool, says how the maintainer installs and updates the seal tool.
-

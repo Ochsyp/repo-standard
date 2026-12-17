@@ -21,24 +21,22 @@ contract.
 ## Known exposure
 
 A change here reaches every repository at its next sync. The maintainer's review of each pull
-request here and of each sync pull request is the gate. Only the maintainer publishes a release,
-in the browser.
+request here and of each sync pull request is the gate. CONTRIBUTING.md, Releasing, says who
+publishes a release.
 
 The seal tool is code from this repository that runs with the offline release key. A stolen
 token of the maintainer's account could offer a changed tool. The first installation by hand and
-the tool's own update, in `docs/maintainer.md`, The seal tool, check it before it lies where the
-tool runs:
-- Verifying a file proves that it is an asset of a release here and that the release workflow
-  built it on `main`. A release made by hand fails.
-- `tools/status`, and the update, report a commit that reached `main` without a pull request.
-- A change merged through a pull request with the maintainer's own account passes both. Only
-  reading the change of the three files catches it. The update prints it with a code and
-  installs only with that code; a first installation trusts the release.
+the tool's own update check it first; `docs/maintainer.md`, The seal tool, says what each check
+proves.
+
+Those checks pass a change that was merged through a pull request with the maintainer's own
+account. Only reading how the three files changed catches it. The update prints that change
+with a code and installs only with that code; a first installation trusts the release.
 
 The tool itself:
-- asks the key's passphrase only in the prompt of `release-seal-askpass` (`ksshaskpass` on Linux,
-  its own dialog on Windows), never in one the desktop session sets, with no ssh agent. Only
-  `RELEASE_SEAL_ASKPASS`, set for one run, names another program; the tests use it;
+- asks the key's passphrase only in the prompt of `release-seal-askpass`, never in one the
+  desktop session sets, with no ssh agent. Only `RELEASE_SEAL_ASKPASS`, set for one run, names
+  another program; the tests use it;
 - fetches the repository it seals into mirrors of its own, where no hook runs and no file of a
   repository is run;
 - verifies each new seal for `maintainer` against the hosts' allowed signers before the push;
@@ -53,8 +51,8 @@ and pushes, as Known exposure says.
 
 ## Data that stays private
 
-The denylists stay on the maintainer's machine. The hooks and the tools print places, counts and
-kinds, never a term or a matched value.
+The denylists are the private data; Automated checks, Hooks, says where they stay. The hooks and
+the tools print places, counts and kinds, never a term or a matched value.
 
 <!-- standard:begin automated-checks -->
 ## Automated checks

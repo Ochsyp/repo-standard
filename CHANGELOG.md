@@ -7,6 +7,16 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Changed
+
+- README, SECURITY, `docs/maintainer.md` and CONTRIBUTING's own text say each thing once; the
+  other places point there. Two hard sentences are simpler
+
+### Fixed
+
+- CONTRIBUTING's Release contract no longer says that the archive leaves out `CONTRIBUTING.md`; it
+  leaves out `.gitignore` and `.gitleaksignore` too
+
 ## [2.2.1] - 2026-12-17
 
 ### Migration
