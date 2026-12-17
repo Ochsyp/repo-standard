@@ -154,8 +154,8 @@ FOLDER/release-seal update --repo OWNER/repo-standard --version X.Y.Z
 It stops at the first check that fails:
 
 - the three files in `FOLDER` are those of a release; if not, install by hand as above;
-- the release is published, immutable, drafted by GitHub Actions (`github-actions[bot]`) and newer, and its
-  commit is on `main`;
+- the release is published, immutable, drafted by GitHub Actions (`github-actions[bot]`) and
+  newer, and its commit is on `main`;
 - each commit on `main` since the installed release came from a merged pull request;
 - each new file is an asset of the release, the release workflow built it on `main` from that
   commit, and it equals its file in `tools/` at the tag.

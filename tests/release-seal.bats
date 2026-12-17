@@ -385,7 +385,7 @@ run_askpass() {
     has $'sealed\tseal/v1.1.0\t'"$(git -C "$ORIGIN" rev-parse refs/tags/seal/v1.1.0)"
     [ "$(grep -c '^ksshaskpass ' "$STUB_LOG")" -eq 1 ]
     grep -qi '^ksshaskpass .*passphrase' "$STUB_LOG"
-    # A key file in the prompt would let ksshaskpass offer to keep the passphrase in a password wallet.
+    # A key file in the prompt would let ksshaskpass offer to keep the passphrase in a wallet.
     [ "$(grep -c -F -e "$BATS_FILE_TMPDIR" -e key "$STUB_LOG")" -eq 0 ]
     [ "$(grep -c -e '^powershell.exe' -e '^session-askpass' "$STUB_LOG")" -eq 0 ]
 }

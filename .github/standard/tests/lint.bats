@@ -167,16 +167,17 @@ shell_files() {
 
 # Print "FILE:LINE: REFERENCE" for each image reference without @sha256: in the files given, FILE
 # as given: a FROM line, an image: key, a docker:// reference, and an image= option such as
-# buildx's driver-opts. FROM counts in capitals only, as prose says "from". A FROM line may name
-# "scratch" or an earlier stage of its file, and skips options such as --platform. A reference
-# built from a workflow expression is left to the rule that builds it; one built from a Dockerfile
-# ARG is found, as its default cannot be read here.
+# buildx's driver-opts. FROM counts in capitals, as prose says "from", and in any case in a file
+# named Dockerfile, where Docker reads both. A FROM line may name "scratch" or an earlier stage of
+# its file, and skips options such as --platform. A reference built from a workflow expression is
+# left to the rule that builds it; one built from a Dockerfile ARG is found, as its default cannot
+# be read here.
 unpinned_images() {
     local path
     for path in "$@"; do
-        awk -v file="$path" '
+        awk -v file="$path" -v dockerfile="$([[ ${path##*/} == Dockerfile* ]] && echo 1)" '
             { line = $0; sub(/\r$/, "", line) }
-            line ~ /^[ \t]*FROM[ \t]/ {
+            line ~ /^[ \t]*FROM[ \t]/ || (dockerfile && toupper(line) ~ /^[ \t]*FROM[ \t]/) {
                 n = split(line, w, /[ \t]+/)
                 i = (w[1] == "") ? 2 : 1
                 for (i++; i <= n && w[i] ~ /^--/; i++) ;
@@ -244,11 +245,12 @@ image_files() {
 @test "a FROM line passes for scratch and an earlier stage, and is found for an image after an option" {
     printf '%s\r\n' 'FROM debian:13@sha256:0123 AS build' 'FROM build' 'FROM Build as test' 'FROM scratch' \
         'COPY --from=build /x /x' 'FROM --platform=$BUILDPLATFORM alpine:3.22 AS tools' \
-        'FROM ${BASE}' 'FROM later' 'FROM python:3.13 AS later' > "$BATS_TEST_TMPDIR/Dockerfile"
-    run unpinned_images "$BATS_TEST_TMPDIR/Dockerfile"
+        'FROM ${BASE}' 'FROM later' 'FROM python:3.13 AS later' 'from node:24' > "$BATS_TEST_TMPDIR/Dockerfile"
+    printf 'description: from node:24 on\nfrom node:24\n' > "$BATS_TEST_TMPDIR/notes.yml"
+    run unpinned_images "$BATS_TEST_TMPDIR/Dockerfile" "$BATS_TEST_TMPDIR/notes.yml"
     # shellcheck disable=SC2016
     [ "$output" = "$(printf "$BATS_TEST_TMPDIR/Dockerfile:%s\n" '6: FROM alpine:3.22' '7: FROM ${BASE}' \
-        '8: FROM later' '9: FROM python:3.13')" ] ||
+        '8: FROM later' '9: FROM python:3.13' '10: FROM node:24')" ] ||
         { printf '%s\n' "$output" >&2; return 1; }
 }
 
