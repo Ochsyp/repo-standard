@@ -7,15 +7,32 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Migration
+
+- Nothing by hand: the sync to this version brings every change below
+
 ### Changed
 
 - README, SECURITY, `docs/maintainer.md` and CONTRIBUTING's own text say each thing once; the
   other places point there. Two hard sentences are simpler
+- The workflow block names no phase branches and no next phase any more
+- The steps for making a private repository public move from CONTRIBUTING's standard block to
+  `.github/standard/README.md`, Sync, so a repository created public does not carry them
+- SECURITY's Automated checks say what the release workflow does only where
+  `.github/standard.conf` does not set `RELEASE_KIND=legacy`
+- `docs/writing.md` says that a short repository layout, one line per folder, stays in the
+  README, and describes internal codes in words instead of examples
+- The shipped texts say seven things once instead of twice, and one hard sentence is simpler
 
 ### Fixed
 
 - CONTRIBUTING's Release contract no longer says that the archive leaves out `CONTRIBUTING.md`; it
   leaves out `.gitignore` and `.gitleaksignore` too
+- A release archive no longer holds an empty folder, such as `docs/` when export-ignore keeps out
+  its only file
+- `doc-check --changed` no longer counts a length finding as the branch's when only its numbers
+  changed, as after a sync that grows a block of an over-long README. The full check lists it
+- A comment line in `.githooks/lib.sh` is no longer wider than 100 columns
 
 ## [2.2.1] - 2026-12-17
 
