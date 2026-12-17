@@ -168,6 +168,11 @@ of its version:
 
 So a `ci/release-build` that packs a list of its own adds `VERSION` to it.
 
+The tools read a zip with `lib.bash`'s own reader, from `od`, `head`, `tail` and `gzip`, so
+they need no `unzip`. It reads what `git archive` writes: files deflated or stored, on one disk,
+without zip64 or encryption. A `ci/release-build` that packs with a zip program of its own keeps
+to that.
+
 ### Documents
 
 `docs/writing.md` holds the writing rules, and `bin/doc-check` checks the documents against them.

@@ -328,7 +328,7 @@ side_commit() {
     [[ $stderr == *"the files are equal; only the compression differs"* ]]
 }
 
-@test "release-build --compare passes a zip deflated at another level as only the compression" {
+@test "zip: release-build --compare passes a zip deflated at another level as only the compression" {
     compare_repo zip
     cp "$DRAFT/$ARCHIVE" "$BATS_TEST_TMPDIR/built.zip"
     repack HEAD -1
@@ -339,23 +339,18 @@ side_commit() {
     [[ $stderr == *"the files are equal; only the compression differs"* ]]
 }
 
-@test "release-build --compare fails when it cannot read an archive's entries" {
-    local bin=$BATS_TEST_TMPDIR/bin real
+@test "zip: release-build --compare fails when it cannot read a zip, and says why" {
     compare_repo zip
-    repack HEAD -1
-    # An unzip whose verbose listing has no entry headers, as another build of it might print.
-    real=$(command -v unzip)
-    mkdir -p "$bin"
-    printf '%s\n' '#!/bin/bash' 'if [[ $1 == -Z && $2 == -v ]]; then' \
-        "    '$real' \"\$@\" | grep -v '^Central directory entry #'" '    exit "${PIPESTATUS[0]}"' 'fi' \
-        "exec '$real' \"\$@\"" > "$bin/unzip"
-    chmod +x "$bin/unzip"
-    PATH=$bin:$PATH tool release-build --compare "$DRAFT"
+    # A zip cut short has lost its central directory, where every entry is listed.
+    head -c 200 "$DRAFT/$ARCHIVE" > "$BATS_TEST_TMPDIR/short.zip"
+    mv "$BATS_TEST_TMPDIR/short.zip" "$DRAFT/$ARCHIVE"
+    resum
+    tool release-build --compare "$DRAFT"
     [ "$status" -eq 1 ]
-    [[ $stderr == *"cannot read the entries of the build's example-1.0.0.zip"* ]]
+    [[ $stderr == *"cannot read example-1.0.0.zip: "* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
 }
 
-@test "release-build --compare names the zip entry that differs, is added, is missing, or has another mode or time" {
+@test "zip: release-build --compare names the zip entry that differs, is added, is missing, or has another mode or time" {
     local rev
     compare_repo zip
     printf 'two\n' > "$REPO/a.txt"
@@ -393,6 +388,156 @@ side_commit() {
     tool release-build --compare "$DRAFT"
     [ "$status" -eq 1 ]
     [[ $stderr == *"the zip comments differ"* ]]
+}
+
+# Run extract of lib.bash on the archive $1 and the member $2, through bats `run`, with stdout
+# into the file $BATS_TEST_TMPDIR/member and stderr apart.
+extract_run() {
+    run --separate-stderr bash -c '. "$1/.github/standard/bin/lib.bash" && extract "$2" "$3" > "$4"' \
+        extract "$REPO_ROOT" "$1" "$2" "$BATS_TEST_TMPDIR/member"
+}
+
+# Print the byte offset of the first record with the zip signature PK $2 $3 in the file $1.
+zip_record() {
+    od -An -v -tu1 "$1" | awk -v a="$2" -v b="$3" '
+        { for (i = 1; i <= NF; i++) byte[n++] = $i }
+        END { for (i = 0; i + 3 < n; i++)
+            if (byte[i] == 80 && byte[i + 1] == 75 && byte[i + 2] == a && byte[i + 3] == b) { print i; exit }
+            exit 1 }'
+}
+
+# Write the byte $2 (0 to 255) at the offset $3 of the file $1.
+poke() {
+    printf '%b' "$(printf '\\0%03o' "$2")" | dd of="$1" bs=1 seek="$3" conv=notrunc status=none
+}
+
+# A repository at $REPO whose commit holds what a zip reader must get right: a file git deflates,
+# a small one it stores, an empty one, every byte value, a name with spaces and UTF-8, an
+# executable and a symbolic link, which needs no link on disk. FILES lists their paths.
+# commit-tree writes the commit, which runs no hook.
+zip_repo() {
+    local commit
+    make_repo
+    mkdir -p "$REPO/sub dir"
+    seq 1 40000 > "$REPO/long.txt"
+    printf '1.0.0\n' > "$REPO/VERSION"
+    : > "$REPO/empty"
+    printf '%b' "$(printf '\\0%03o' {0..255})" > "$REPO/bytes.bin"
+    printf 'café\n' > "$REPO/sub dir/naïve file.txt"
+    printf '#!/bin/sh\n' > "$REPO/run.sh"
+    git -C "$REPO" add -A
+    git -C "$REPO" update-index --chmod=+x run.sh
+    git -C "$REPO" update-index --add --cacheinfo \
+        "120000,$(printf 'long.txt' | git -C "$REPO" hash-object -w --stdin),link"
+    commit=$(git -C "$REPO" commit-tree -p HEAD -m "test: files to pack" "$(git -C "$REPO" write-tree)")
+    git -C "$REPO" update-ref HEAD "$commit"
+    FILES=(long.txt VERSION empty bytes.bin 'sub dir/naïve file.txt' run.sh link)
+}
+
+@test "zip: extract prints each file of a git archive zip byte for byte, deflated or stored" {
+    local level zip file
+    zip_repo
+    [ "$(wc -c < "$REPO/bytes.bin")" -eq 256 ]
+    for level in -6 -0; do
+        zip=$BATS_TEST_TMPDIR/example$level.zip
+        git -C "$REPO" archive --format=zip "$level" --prefix=example-1.0.0/ HEAD > "$zip"
+        for file in "${FILES[@]}"; do
+            bash -c '. "$1/.github/standard/bin/lib.bash" && extract "$2" "$3"' extract "$REPO_ROOT" \
+                "$zip" "example-1.0.0/$file" > "$BATS_TEST_TMPDIR/got"
+            git -C "$REPO" cat-file blob "HEAD:$file" > "$BATS_TEST_TMPDIR/want"
+            cmp "$BATS_TEST_TMPDIR/got" "$BATS_TEST_TMPDIR/want" ||
+                { printf 'level %s: %s differs\n' "$level" "$file" >&2; return 1; }
+        done
+    done
+}
+
+@test "zip: extract exits 1 without a word for a missing member, and 2 with the reason for an archive it cannot read" {
+    local zip=$BATS_TEST_TMPDIR/example.zip tgz=$BATS_TEST_TMPDIR/example.tar.gz archive
+    zip_repo
+    git -C "$REPO" archive --format=zip --prefix=example-1.0.0/ HEAD > "$zip"
+    git -C "$REPO" archive --format=tar.gz --prefix=example-1.0.0/ HEAD > "$tgz"
+    for archive in "$zip" "$tgz"; do
+        extract_run "$archive" example-1.0.0/none.txt
+        [ "$status" -eq 1 ]
+        [ ! -s "$BATS_TEST_TMPDIR/member" ] && [ -z "$stderr" ]
+        extract_run "$archive" example-1.0.0/VERSION
+        [ "$status" -eq 0 ] && [ "$(cat "$BATS_TEST_TMPDIR/member")" = 1.0.0 ]
+    done
+    head -c 100 "$zip" > "$BATS_TEST_TMPDIR/short.zip"
+    extract_run "$BATS_TEST_TMPDIR/short.zip" example-1.0.0/VERSION
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"cannot read short.zip: "* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
+    printf 'not an archive\n' > "$BATS_TEST_TMPDIR/text.zip"
+    extract_run "$BATS_TEST_TMPDIR/text.zip" example-1.0.0/VERSION
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"cannot read text.zip: "* ]]
+    head -c 100 "$tgz" > "$BATS_TEST_TMPDIR/short.tar.gz"
+    extract_run "$BATS_TEST_TMPDIR/short.tar.gz" example-1.0.0/VERSION
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"cannot read short.tar.gz"* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
+}
+
+@test "zip: extract refuses a member with broken data, an encrypted one and a zip64 archive" {
+    local zip=$BATS_TEST_TMPDIR/one.zip broken=$BATS_TEST_TMPDIR/broken.zip at name extra
+    zip_repo
+    # One deflated file, so its data starts after the first local header.
+    git -C "$REPO" archive --format=zip HEAD long.txt > "$zip"
+    name=$(od -An -v -tu2 -j 26 -N 2 "$zip" | tr -d ' ')
+    extra=$(od -An -v -tu2 -j 28 -N 2 "$zip" | tr -d ' ')
+    cp "$zip" "$broken"
+    poke "$broken" 0 $((30 + name + extra + 100))
+    extract_run "$broken" long.txt
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"cannot read broken.zip: long.txt does not unpack to its CRC-32 and size"* ]] ||
+        { printf '%s\n' "$stderr" >&2; return 1; }
+    # Bit 0 of the flags in the central directory marks an encrypted entry.
+    cp "$zip" "$broken"
+    at=$(zip_record "$broken" 1 2)
+    poke "$broken" 1 $((at + 8))
+    extract_run "$broken" long.txt
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"cannot read broken.zip: long.txt is encrypted"* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
+    # An entry count of 0xffff in the end record hands it to a zip64 record.
+    cp "$zip" "$broken"
+    at=$(zip_record "$broken" 5 6)
+    poke "$broken" 255 $((at + 10))
+    poke "$broken" 255 $((at + 11))
+    extract_run "$broken" long.txt
+    [ "$status" -eq 2 ]
+    [[ $stderr == *"cannot read broken.zip: a zip64 archive, which the release tools do not read"* ]] ||
+        { printf '%s\n' "$stderr" >&2; return 1; }
+}
+
+@test "zip: release-build builds, checks and compares a zip release, and says when it cannot read it" {
+    compare_repo zip
+    tool release-build --dry-run --out "$BATS_TEST_TMPDIR/dry"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    tool release-build --compare "$DRAFT"
+    [ "$status" -eq 0 ] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [[ $stderr == *"the draft and the build are equal, byte for byte"* ]]
+    # A build that writes no zip at all: the archive cannot be read, which is not a missing file.
+    mkdir -p "$REPO/ci"
+    printf '%s\n' '#!/bin/bash' 'set -eu' \
+        'while (( $# )); do case $1 in --out) out=$2; shift ;; --version) version=$2; shift ;; esac; shift; done' \
+        'mkdir -p "$out/assets"' 'printf "not a zip\n" > "$out/assets/example-$version.zip"' > "$REPO/ci/release-build"
+    chmod +x "$REPO/ci/release-build"
+    commit_all "build: a release build of its own"
+    tool release-build --dry-run --out "$BATS_TEST_TMPDIR/dry2"
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"cannot read example-"*".zip: "* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [[ $stderr != *"holds no"* ]]
+}
+
+# Every program outside bash that the release tools and lib.bash run. Git for Windows dropped
+# unzip in 2026, and the release dry run on Windows broke without a word; a program that goes
+# fails this test in the Windows job first.
+@test "zip: every program the release tools run outside bash is on PATH" {
+    local program missing=()
+    for program in git tar gzip od head tail awk sed grep cmp sha256sum wc tr cut sort mktemp find cp \
+        mkdir rm readlink uname; do
+        command -v "$program" > /dev/null || missing+=("$program")
+    done
+    [ ${#missing[@]} -eq 0 ] || { printf 'not on PATH: %s\n' "${missing[*]}" >&2; return 1; }
 }
 
 @test "release-build --compare names the tar entry that differs in its contents, mode or place" {
@@ -800,4 +945,10 @@ published_tar() {
     tool release-verify --tag v1.0.0
     [ "$status" -eq 1 ]
     [[ $stderr == *"the archive holds no example-1.0.0/VERSION"* ]]
+    printf 'not a zip\n' > "$STUB_GH/assets-v1.0.0/example-1.0.0.zip"
+    (cd "$STUB_GH/assets-v1.0.0" && sha256sum example-1.0.0.zip > SHA256SUMS)
+    tool release-verify --tag v1.0.0
+    [ "$status" -eq 1 ]
+    [[ $stderr == *"cannot read example-1.0.0.zip: "* ]] || { printf '%s\n' "$stderr" >&2; return 1; }
+    [[ $stderr != *"holds no"* ]]
 }

@@ -209,29 +209,6 @@ jobs:
         with:
           persist-credentials: false
       - run: .github/standard/bin/install-tools bats
-      - name: Probe, temporary - what reads a zip in Git Bash
-        run: |
-          set +e +o pipefail
-          echo "runner os ${ImageOS:-?} version ${ImageVersion:-?}"
-          git --version
-          uname -a
-          echo "PATH=$PATH"
-          for t in unzip zipinfo zip tar bsdtar perl python python3 gzip xz cygpath powershell.exe pwsh; do
-            printf '%-12s %s\n' "$t" "$(type -a -p "$t" 2> /dev/null | tr '\n' ' ')"
-          done
-          ls -l /usr/bin/*zip* /usr/bin/*tar* /mingw64/bin/*zip* /mingw64/bin/*archive* 2>&1
-          git archive --format=zip --prefix=p/ HEAD -- VERSION > "$RUNNER_TEMP/p.zip"
-          ls -l "$RUNNER_TEMP/p.zip"
-          echo "--- unzip -p"; unzip -p "$RUNNER_TEMP/p.zip" p/VERSION; echo "exit=$?"
-          echo "--- unzip -v"; unzip -v 2>&1 | head -3; echo "exit=$?"
-          echo "--- unzip -Z1"; unzip -Z1 "$RUNNER_TEMP/p.zip"; echo "exit=$?"
-          echo "--- tar in PATH"; tar --version | head -1; tar -xOf "$RUNNER_TEMP/p.zip" p/VERSION; echo "exit=$?"
-          w=/c/Windows/System32/tar.exe
-          echo "--- $w"; "$w" --version; "$w" -xOf "$(cygpath -w "$RUNNER_TEMP/p.zip")" p/VERSION; echo "exit=$?"
-          echo "--- $w list"; "$w" -tf "$(cygpath -w "$RUNNER_TEMP/p.zip")"; echo "exit=$?"
-          echo "--- perl"; perl -MIO::Uncompress::Unzip -e 'print "IO::Uncompress::Unzip ok\n"'; echo "exit=$?"
-          echo "--- package list"; grep -i -E 'unzip|zip' /etc/package-versions.txt 2> /dev/null; pacman -Q 2> /dev/null | grep -i -E 'zip|tar|libarchive'
-          exit 0
       - name: The hook and privacy-scan tests in Git Bash
         run: >-
           bats --tap .github/standard/tests/hooks.bats .github/standard/tests/privacy-scan.bats

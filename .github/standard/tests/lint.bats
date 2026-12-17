@@ -82,6 +82,21 @@ shell_files() {
     PATH="$STUB_BIN:$PATH" shellcheck_version_note 3>&- 2> /dev/null
 }
 
+# Git for Windows dropped unzip and zipinfo in 2026, and the release dry run on Windows broke
+# without a word. The release tools read a zip with lib.bash's own reader, from od, tail, head and
+# gzip, so no hook, tool, test or workflow of the standard runs either program, or zip.
+@test "no hook, tool, test or workflow of the standard runs unzip, zipinfo or zip" {
+    local found
+    local -a files
+    mapfile -t files < <(git -C "$REPO_ROOT" ls-files .githooks .github/standard/bin \
+        .github/standard/tests .github/workflows)
+    [ ${#files[@]} -gt 10 ]
+    found=$(cd "$REPO_ROOT" && grep -n -E \
+        '(^|[;&|(`[:space:]])(unzip|zipinfo)([[:space:]]|$)|(^|[;&|(`[:space:]])zip[[:space:]]+-' \
+        "${files[@]}" | grep -v -E '^[^:]+:[0-9]+:([[:space:]]*#|@test )' || true)
+    [ -z "$found" ] || { printf '%s\n' "$found" >&2; return 1; }
+}
+
 # grep -q, -m and -L stop reading at their answer, so the writer before them can die of SIGPIPE,
 # and pipefail then turns a match into a failure (ShellCheck 0.12.0's SC2337). The standard's
 # bash tools (bin/, lib.bash included, which runs under its callers' pipefail) and its tests that
