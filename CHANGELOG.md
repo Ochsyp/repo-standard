@@ -7,9 +7,25 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [2.2.2] - 2026-12-18
+
 ### Migration
 
-- Nothing by hand: the sync to this version brings every change below
+- A repository that comes from 2.2.1 changes nothing by hand. The sync rewrites the copied files
+  and the blocks of `CONTRIBUTING.md` and `SECURITY.md`
+- The workflow block no longer names `phase/` branches. The hooks never checked branch kinds, so
+  a branch named that way still works
+- A private repository that goes public later follows the order of steps in
+  `.github/standard/README.md`, Sync. The CONTRIBUTING standard block no longer holds them
+- A zip, tar or stack release that the generic archive builds, with no `ci/release-build` of its
+  own, loses a folder whose every file export-ignore keeps out, such as `docs/` with only
+  `docs/writing.md` in it. Every other file of the archive stays the same, byte for byte
+- A repository whose README lacks a short layout, one line per folder, can add one, as
+  `docs/writing.md` now says. No check asks for it
+- A repository that comes from 2.2.0 or older also takes the Migration steps of
+  [2.2.1](https://github.com/Ochsyp/repo-standard/releases/tag/v2.2.1) and those it names
+- The seal tool's files are the same as in 2.2.1. A seal tool on 2.2.1 needs no update; an older
+  one takes `release-seal update` to 2.2.2, which installs the same files as 2.2.1
 
 ### Changed
 
@@ -28,8 +44,8 @@ Each version is the GitHub release `vX.Y.Z`.
 
 - CONTRIBUTING's Release contract no longer says that the archive leaves out `CONTRIBUTING.md`; it
   leaves out `.gitignore` and `.gitleaksignore` too
-- A release archive no longer holds an empty folder, such as `docs/` when export-ignore keeps out
-  its only file
+- A generic release archive no longer holds an empty folder, such as `docs/` when export-ignore
+  keeps out its only file
 - `doc-check --changed` no longer counts a length finding as the branch's when only its numbers
   changed, as after a sync that grows a block of an over-long README. The full check lists it
 - A comment line in `.githooks/lib.sh` is no longer wider than 100 columns
@@ -672,7 +688,8 @@ Each version is the GitHub release `vX.Y.Z`.
   request passes; `standard-check` still holds the release pull request to the whole MANIFEST
   (phase 2)
 
-[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v2.2.1...HEAD
+[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v2.2.2...HEAD
+[2.2.2]: https://github.com/Ochsyp/repo-standard/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/Ochsyp/repo-standard/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/Ochsyp/repo-standard/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/Ochsyp/repo-standard/compare/v2.1.0...v2.1.1
