@@ -7,9 +7,23 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [2.2.2] - 2026-12-18
+
 ### Migration
 
-- Nothing by hand: the sync to this version brings every change below
+- A repository that comes from 2.2.1 changes nothing by hand. The sync rewrites the copied files
+  and the blocks of `CONTRIBUTING.md` and `SECURITY.md`
+- The workflow block no longer names `phase/` branches. The hooks never checked branch kinds, so
+  a branch named that way still works
+- A private repository that goes public later follows the order of steps in
+  `.github/standard/README.md`, Sync. The CONTRIBUTING standard block no longer holds them
+- A zip or tar release loses a folder whose every file export-ignore keeps out, such as `docs/`
+  with only `docs/writing.md` in it. Every other file of the archive stays the same, byte for byte
+- A repository whose README lacks a short layout, one line per folder, can add one, as
+  `docs/writing.md` now says. No check asks for it
+- A repository that comes from 2.2.0 or older also takes the Migration steps of
+  [2.2.1](https://github.com/Ochsyp/repo-standard/releases/tag/v2.2.1) and those it names
+- The seal tool's files are the same as in 2.2.1, so the maintainer's seal tool needs no update
 
 ### Changed
 
@@ -672,7 +686,8 @@ Each version is the GitHub release `vX.Y.Z`.
   request passes; `standard-check` still holds the release pull request to the whole MANIFEST
   (phase 2)
 
-[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v2.2.1...HEAD
+[Unreleased]: https://github.com/Ochsyp/repo-standard/compare/v2.2.2...HEAD
+[2.2.2]: https://github.com/Ochsyp/repo-standard/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/Ochsyp/repo-standard/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/Ochsyp/repo-standard/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/Ochsyp/repo-standard/compare/v2.1.0...v2.1.1
