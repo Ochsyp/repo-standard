@@ -7,6 +7,11 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `tools/status` no longer counts a repository's first commit as a direct push to `main` when
+  that commit has no parent and already holds the MANIFEST. The history line names that commit
+
 ## [2.2.2] - 2026-12-18
 
 ### Migration

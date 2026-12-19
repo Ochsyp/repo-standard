@@ -26,7 +26,8 @@
 #   history   commits on main since the adoption that no pull request merged into main brought
 #             in: a direct push, by short SHA only. Where the config says VISIBILITY=public,
 #             GitHub's own signed commits pass without a lookup, since the ruleset blocks direct
-#             pushes there
+#             pushes there. A first commit without a parent that already holds the MANIFEST
+#             passes, and the ok line names it
 #   seal      only where the config on main says SEAL=yes: the newest published release that is
 #             not a pre-release and that github-actions[bot] drafted has its seal/vX.Y.Z, else a
 #             warn for 24 hours after the publish and a FAIL from then on; each seal is an
@@ -54,8 +55,8 @@ JQ_TAG='.tag_name'
 JQ_RUN='.workflow_runs[0] | if . == null then "none" elif .status != "completed" then .status else (.conclusion // "none") end'
 JQ_STATE='.state'
 JQ_SCHEDULED='.workflow_runs[0].created_at // ""'
-JQ_DATES='.[].commit.committer.date'
-JQ_DIRECT='.[] | [.sha, (.committer.login // ""), (.commit.verification.verified // false)] | @tsv'
+JQ_ADOPTION='.[] | [.commit.committer.date, .sha] | @tsv'
+JQ_DIRECT='.[] | [.sha, (.committer.login // ""), (.commit.verification.verified // false), (.parents | length)] | @tsv'
 JQ_MERGED='[.[] | select(.merged_at != null and .base.ref == "main")] | length'
 JQ_REPO='[.private, .allow_squash_merge, .allow_merge_commit, .allow_rebase_merge, .squash_merge_commit_title, .squash_merge_commit_message, .delete_branch_on_merge, .allow_auto_merge, (.security_and_analysis.secret_scanning.status // "none"), (.security_and_analysis.secret_scanning_push_protection.status // "none")] | @tsv'
 JQ_ENABLED='.enabled'
@@ -571,16 +572,20 @@ check_health() {
 }
 
 check_history() {
-    local r=$1 s=$owner/$1 since='' rows sha login verified merged direct='' unknown='' strict=1 rc=0
+    local r=$1 s=$owner/$1 since='' adoption='' first='' rows sha login verified parents merged
+    local direct='' unknown='' strict=1 rc=0 text
     # GitHub answers 404 when there is no branch main: then nothing has been adopted.
     gh_to "$tmp/$r.adoption" api --paginate \
-        "repos/$s/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES" || rc=$?
+        "repos/$s/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_ADOPTION" || rc=$?
     if (( rc == 1 )); then
         note FAIL "cannot read the commits of main"
         emit "$r" history ""
         return
     fi
-    (( rc == 4 )) || since=$(tail -n 1 "$tmp/$r.adoption")
+    # An empty list (a main without the MANIFEST) leaves both empty: not adopted yet.
+    if (( rc != 4 )); then
+        IFS=$'\t' read -r since adoption < <(tail -n 1 "$tmp/$r.adoption") || true
+    fi
     if [[ -z $since ]]; then
         emit "$r" history "not adopted yet"
         return
@@ -598,8 +603,12 @@ check_history() {
     fi
     if rows=$(ghr api --paginate "repos/$s/commits?sha=main&since=$since&per_page=100" \
         --jq "$JQ_DIRECT" 2> /dev/null); then
-        while IFS=$'\t' read -r sha login verified; do
+        while IFS=$'\t' read -r sha login verified parents; do
             [[ -n $sha ]] || continue
+            # A repository created with a first commit that already holds the MANIFEST: that
+            # commit cannot come through a pull request. Only the adoption commit passes, and
+            # only without a parent; the ok line names it.
+            if [[ $sha == "$adoption" && $parents == 0 ]]; then first=${sha:0:7}; continue; fi
             if (( ! strict )) && [[ $login == web-flow && $verified == true ]]; then continue; fi
             if merged=$(ghr api "repos/$s/commits/$sha/pulls" --jq "$JQ_MERGED" 2> /dev/null); then
                 [[ $merged =~ ^[1-9][0-9]*$ ]] && continue
@@ -614,7 +623,10 @@ check_history() {
     else
         note FAIL "cannot read the commits of main"
     fi
-    emit "$r" history "every commit since the adoption came through a pull request"
+    text="every commit since the adoption came through a pull request"
+    [[ -z $first ]] ||
+        text="the first commit $first holds the standard; every later one came through a pull request"
+    emit "$r" history "$text"
 }
 
 check_clone() {
