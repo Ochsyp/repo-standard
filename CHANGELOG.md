@@ -7,6 +7,12 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `tools/status` no longer counts a parentless first commit that holds the MANIFEST as a direct
+  push to `main`. The history line names it; in a private repository, with no ruleset against a
+  force push, a new first commit shows only as a new SHA there
+
 ## [2.2.2] - 2026-12-18
 
 ### Migration

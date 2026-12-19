@@ -85,7 +85,7 @@ repo_ok() {
         printf '2026-11-09T05:41:00Z\n' |
             gh_reply api "$w/runs?event=schedule&per_page=1" --jq "$JQ_SCHEDULED"
         : | gh_reply api "$w/runs?event=workflow_dispatch&branch=main&per_page=1" --jq "$JQ_SCHEDULED"
-        printf '2026-11-01T10:00:00Z\n' | gh_reply api --paginate "repos/$r/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES"
+        printf '2026-11-01T10:00:00Z\t0a0a0a0a\n' | gh_reply api --paginate "repos/$r/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_ADOPTION"
         : | gh_reply api --paginate "repos/$r/commits?sha=main&since=2026-11-01T10:00:00Z&per_page=100" --jq "$JQ_DIRECT"
     else
         RC=1 ERR=$NOT_FOUND gh_reply api "repos/$r/contents/.github/standard/MANIFEST?ref=main" --jq "$JQ_SHA" < /dev/null
@@ -541,7 +541,7 @@ has_line() {
 @test "standard, health and history: a MANIFEST or commit list that cannot be read is a FAIL, not 'not adopted'" {
     repo_ok example
     RC=1 ERR=$OFFLINE gh_reply api "repos/$OWNER/example/contents/.github/standard/MANIFEST?ref=main" --jq "$JQ_SHA" < /dev/null
-    RC=1 ERR=$OFFLINE gh_reply api --paginate "repos/$OWNER/example/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES" < /dev/null
+    RC=1 ERR=$OFFLINE gh_reply api --paginate "repos/$OWNER/example/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_ADOPTION" < /dev/null
     run_status --checks standard,health,history example
     [ "$status" -eq 1 ] || { printf '%s\n' "$output" >&2; return 1; }
     has_line example standard FAIL "cannot read the MANIFEST"
@@ -554,10 +554,18 @@ has_line() {
 # branch is not main has not adopted.
 @test "history: a repository without main (404) is not adopted yet" {
     ADOPTED=no repo_ok other
-    RC=1 ERR=$NOT_FOUND gh_reply api --paginate "repos/$OWNER/other/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_DATES" < /dev/null
+    RC=1 ERR=$NOT_FOUND gh_reply api --paginate "repos/$OWNER/other/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_ADOPTION" < /dev/null
     run_status --checks history other
     [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
     has_line other history ok "not adopted yet"
+}
+
+@test "history: a main whose commits never touched the MANIFEST is not adopted yet" {
+    repo_ok example
+    : | gh_reply api --paginate "repos/$OWNER/example/commits?sha=main&path=.github/standard/MANIFEST&per_page=100" --jq "$JQ_ADOPTION"
+    run_status --checks history example
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example history ok "not adopted yet"
 }
 
 # A private repository has no ruleset, so a commit made in the browser straight on main is
@@ -613,6 +621,74 @@ has_line() {
     run_status --checks history example
     [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
     has_line example history ok
+}
+
+# A repository created with one root commit that already holds the MANIFEST cannot bring that
+# commit through a pull request. Only that commit passes, and only while it has no parent.
+@test "history: a first commit that holds the standard passes; every later commit is judged as before" {
+    local c="repos/$OWNER/example/commits" m since=2026-12-18T07:00:00Z
+    m="$c?sha=main&path=.github/standard/MANIFEST&per_page=100"
+    for vis in public private; do
+        : > "$STUB_LOG"
+        VIS=$vis repo_ok example
+        printf '%s\t1111111a\n' "$since" | gh_reply api --paginate "$m" --jq "$JQ_ADOPTION"
+        printf '1111111a\tsomeone\tfalse\t0\n' |
+            gh_reply api --paginate "$c?sha=main&since=$since&per_page=100" --jq "$JQ_DIRECT"
+        run_status --checks history example
+        [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+        has_line example history ok "the first commit 1111111 holds the standard"
+        [ "$(grep -c '/pulls' "$STUB_LOG")" -eq 0 ]
+
+        # A direct commit after the root still fails.
+        printf '%s\n' $'2222222b\tsomeone\ttrue\t1' $'1111111a\tsomeone\tfalse\t0' |
+            gh_reply api --paginate "$c?sha=main&since=$since&per_page=100" --jq "$JQ_DIRECT"
+        printf '0\n' | gh_reply api "$c/2222222b/pulls" --jq "$JQ_MERGED"
+        run_status --checks history example
+        [ "$status" -eq 1 ]
+        has_line example history FAIL "a direct push to main: 2222222"
+        [[ $output != *1111111* ]]
+    done
+}
+
+@test "history: only the adoption commit passes for having no parent" {
+    local c="repos/$OWNER/example/commits" m since=2026-12-18T07:00:00Z
+    m="$c?sha=main&path=.github/standard/MANIFEST&per_page=100"
+    VIS=public repo_ok example
+    # The adoption commit has a parent: it needs its pull request, as before.
+    printf '%s\t1111111a\n' "$since" | gh_reply api --paginate "$m" --jq "$JQ_ADOPTION"
+    printf '1111111a\tsomeone\ttrue\t1\n' |
+        gh_reply api --paginate "$c?sha=main&since=$since&per_page=100" --jq "$JQ_DIRECT"
+    printf '0\n' | gh_reply api "$c/1111111a/pulls" --jq "$JQ_MERGED"
+    run_status --checks history example
+    [ "$status" -eq 1 ]
+    has_line example history FAIL "a direct push to main: 1111111"
+    # A second root, brought in after the adoption, is not the adoption commit.
+    printf '%s\n' $'3333333c\tsomeone\ttrue\t0' $'1111111a\tweb-flow\ttrue\t1' |
+        gh_reply api --paginate "$c?sha=main&since=$since&per_page=100" --jq "$JQ_DIRECT"
+    printf '0\n' | gh_reply api "$c/3333333c/pulls" --jq "$JQ_MERGED"
+    run_status --checks history example
+    [ "$status" -eq 1 ]
+    has_line example history FAIL "a direct push to main: 3333333"
+    [[ $output != *1111111* ]]
+}
+
+@test "history: a repository adopted through a pull request reads as before" {
+    VIS=public repo_ok example
+    run_status --checks history example
+    [ "$status" -eq 0 ] || { printf '%s\n' "$output" >&2; return 1; }
+    has_line example history ok "every commit since the adoption came through a pull request"
+    [[ $output != *"first commit"* ]]
+}
+
+@test "history: the filters give the adoption commit's date and SHA, and each commit's parents" {
+    need command jq
+    run jq -r "$JQ_ADOPTION" <<< '[{"sha":"b2","commit":{"committer":{"date":"2026-12-18T08:00:00Z"}}},
+        {"sha":"a1","commit":{"committer":{"date":"2026-12-18T07:00:00Z"}}}]'
+    [ "$output" == $'2026-12-18T08:00:00Z\tb2\n2026-12-18T07:00:00Z\ta1' ]
+    run jq -r "$JQ_DIRECT" <<< '[{"sha":"b2","committer":{"login":"web-flow"},
+        "commit":{"verification":{"verified":true}},"parents":[{"sha":"a1"}]},
+        {"sha":"a1","committer":null,"commit":{"verification":{"verified":false}},"parents":[]}]'
+    [ "$output" == $'b2\tweb-flow\ttrue\t1\na1\t\tfalse\t0' ]
 }
 
 @test "history: the merged-pull-request filter counts only pull requests merged into main" {
