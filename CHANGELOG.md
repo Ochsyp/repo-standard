@@ -9,8 +9,9 @@ Each version is the GitHub release `vX.Y.Z`.
 
 ### Fixed
 
-- `tools/status` no longer counts a repository's first commit as a direct push to `main` when
-  that commit has no parent and already holds the MANIFEST. The history line names that commit
+- `tools/status` no longer counts a parentless first commit that holds the MANIFEST as a direct
+  push to `main`. The history line names it; in a private repository, with no ruleset against a
+  force push, a new first commit shows only as a new SHA there
 
 ## [2.2.2] - 2026-12-18
 

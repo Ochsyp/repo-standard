@@ -27,7 +27,8 @@
 #             in: a direct push, by short SHA only. Where the config says VISIBILITY=public,
 #             GitHub's own signed commits pass without a lookup, since the ruleset blocks direct
 #             pushes there. A first commit without a parent that already holds the MANIFEST
-#             passes, and the ok line names it
+#             passes, and the ok line names it. A private repository has no ruleset against a
+#             force push, so there that short SHA is the trace of a new first commit
 #   seal      only where the config on main says SEAL=yes: the newest published release that is
 #             not a pre-release and that github-actions[bot] drafted has its seal/vX.Y.Z, else a
 #             warn for 24 hours after the publish and a FAIL from then on; each seal is an
